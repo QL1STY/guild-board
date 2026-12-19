@@ -1,0 +1,31 @@
+<!-- @dsCard group="Marks" height=150 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pips</title>
+<style>
+  body { margin: 0; padding: 18px 22px; }
+  .ds-rows { display: grid; gap: 14px; width: 420px; padding: 14px 16px; border: 1px solid var(--w-border); border-radius: var(--radius-12); background: var(--w-bg); color: var(--w-ink); }
+  .ds-row { display: grid; grid-template-columns: 150px auto 1fr; align-items: center; gap: 12px; font-size: 13px; }
+  .ds-row b { font-weight: 800; }
+  .ds-row small { color: var(--w-muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement;
+  function row(label, pips, value) {
+    return h('div', { className: 'ds-row' }, h('span', null, label), pips, value);
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'ds-rows' },
+      row('Commissions', h(G.Pips, { total: 4, filled: 3, label: '3 of 4 done' }), h('span', null, h('b', null, '3'), ' of 4 done')),
+      row('Boss discounts', h(G.Pips, { total: 3, filled: 1, label: '1 of 3 left' }), h('span', null, h('b', null, '1'), ' of 3 left')),
+      row('Not read yet', h(G.Pips, { total: 4, filled: 0, unknown: true, label: 'Not read since 04:00' }), h('small', null, 'Not read since 04:00'))
+    )
+  );
+</script>
+</body>
+</html>

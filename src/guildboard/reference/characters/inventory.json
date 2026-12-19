@@ -1,6 +1,78 @@
 {
  "characters": [
   {
+   "key": "danica",
+   "name": "Danica",
+   "entry": "13836",
+   "element": "Electro",
+   "weapon_type": "Claymore",
+   "rarity": 5,
+   "released": true,
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/ce78a684ef724590c3f773297182f123_7618918717149949644.png",
+   "version": "7.3",
+   "ascension_stat": "ATK",
+   "specialty": {
+    "key": "flockingweed",
+    "name": "Flockingweed"
+   },
+   "art": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/d1f816035a5f7b649a362db9ecdfca93_6745443811073925167.png",
+   "chart": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/b1873401783a7bb73651285ad6044ca4_7699946165242247325.png"
+  },
+  {
+   "key": "anastasya",
+   "name": "Anastasya",
+   "entry": "13830",
+   "element": "Cryo",
+   "weapon_type": "Bow",
+   "rarity": 5,
+   "released": true,
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/11/06/59ecadfb0b385845f10b4be2546b98a2_2874657880257844904.png",
+   "version": "7.3",
+   "ascension_stat": "CRIT DMG",
+   "specialty": {
+    "key": "fairy-wormwood",
+    "name": "Fairy Wormwood"
+   },
+   "art": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/72b9bee848c596092457faca2695c789_3205931026794343617.png",
+   "chart": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/2095d79e98f8626ef595e701e7c88cd8_5535945103611772179.png"
+  },
+  {
+   "key": "valeriy",
+   "name": "Valeriy",
+   "entry": "11828",
+   "element": "Electro",
+   "weapon_type": "Sword",
+   "rarity": 4,
+   "released": true,
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/11/04/08b8d6675d4ddf956f7d46aba8d51fd1_3498151149710385733.png",
+   "version": "7.2",
+   "ascension_stat": "ATK",
+   "specialty": {
+    "key": "fairy-wormwood",
+    "name": "Fairy Wormwood"
+   },
+   "art": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/11/04/ec04f059f2bb720cefa926f4d79316be_3214186607664927482.png",
+   "chart": null
+  },
+  {
+   "key": "mitya",
+   "name": "Mitya",
+   "entry": "11827",
+   "element": "Electro",
+   "weapon_type": "Catalyst",
+   "rarity": 5,
+   "released": true,
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/11/02/2a47d99d2fa2eb30907e823a96c7d8c5_8356923139176660487.png",
+   "version": "7.2",
+   "ascension_stat": "CRIT DMG",
+   "specialty": {
+    "key": "kristallfold",
+    "name": "Kristallfold"
+   },
+   "art": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/11/02/c7d6cec86b7c276abb19cb73cdac2103_2559379456201779380.png",
+   "chart": null
+  },
+  {
    "key": "vodyanitsa",
    "name": "Vodyanitsa",
    "entry": "11702",
@@ -2289,6 +2361,30 @@
  ],
  "weapons": [
   {
+   "key": "torrents-of-spring",
+   "name": "Torrents of Spring",
+   "entry": "13918",
+   "type": "Claymore",
+   "rarity": 5,
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/c129e3e89298a2b007bd09964a806968_6234435346786334627.png"
+  },
+  {
+   "key": "silverdawn",
+   "name": "Silverdawn",
+   "entry": "13917",
+   "type": "Bow",
+   "rarity": 5,
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/9520ceff39371e3957a4a771654c5e41_6783123127145142952.png"
+  },
+  {
+   "key": "starsealed-edict",
+   "name": "Starsealed Edict",
+   "entry": "13625",
+   "type": "Catalyst",
+   "rarity": 5,
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/10/30/165d542eb68ed98ac0c95357bdc8f4e3_48790734948082307.png"
+  },
+  {
    "key": "breezeborne-refrain",
    "name": "Breezeborne Refrain",
    "entry": "11733",
@@ -4306,6 +4402,18 @@
   }
  ],
  "sets": [
+  {
+   "key": "empyrean-sojourn",
+   "name": "Empyrean Sojourn",
+   "entry": "13916",
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/0aa8c95e02a8bdd0b2ea25e4b094ff9e_3000149088026768536.png"
+  },
+  {
+   "key": "epochal-advent",
+   "name": "Epochal Advent",
+   "entry": "13915",
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/692f611a181203f3d26a5488db0f7c83_1419304807114283817.png"
+  },
   {
    "key": "heart-of-the-furnace",
    "name": "Heart of the Furnace",

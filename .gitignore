@@ -40,3 +40,6 @@ web/memory-results/
 
 # setup.ps1's copy of Electron's program named for Guild Board (shell/scripts/make-app-dev.mjs)
 /shell/app-dev/
+
+# The design system for Claude (tools/design-system/build.mjs)
+/build/design-system/

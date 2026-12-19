@@ -562,7 +562,7 @@ def test_the_demo_core_holds_the_list_and_made_up_progress(tmp_path, clock):
     core = Core(AppPaths(tmp_path / "data"), demo=True, clock=clock, sleep=FakeSleep(clock), process_lister=lambda: set())
     try:
         model = core.achievements(Query())
-        assert model["list"]["stages"] == 1854 and model["list"]["source"] == "bundled"
+        assert model["list"]["stages"] == 1923 and model["list"]["source"] == "bundled"
         assert model["query"]["category"] == "0"  # Wonders of the World has something left
         assert model["hoyolab"]["count"] > 1000
         assert "astra" not in model

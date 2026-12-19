@@ -237,11 +237,13 @@ test.describe('Your profile', () => {
   })
 
   test('the buttons of the right panel are one size', async ({ page }) => {
-    const sizes = await finding(page).getByRole('button').evaluateAll((buttons) =>
-      buttons.filter((button) => button.classList.contains('gb-btn')).map((button) => Math.round(button.getBoundingClientRect().width)),
-    )
-    expect(sizes.length).toBeGreaterThanOrEqual(3)
-    expect(new Set(sizes).size).toBe(1)
+    // The widths settle once the fonts and the panel have laid out: under many workers a first read can come too soon.
+    const widths = () =>
+      finding(page).getByRole('button').evaluateAll((buttons) =>
+        buttons.filter((button) => button.classList.contains('gb-btn')).map((button) => Math.round(button.getBoundingClientRect().width)),
+      )
+    await expect.poll(async () => (await widths()).length).toBeGreaterThanOrEqual(3)
+    await expect.poll(async () => new Set(await widths()).size).toBe(1)
   })
 
   test('signed out, the page says to sign in', async ({ page, api }) => {

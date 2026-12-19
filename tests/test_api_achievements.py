@@ -1,3 +1,4 @@
+import collections
 import json
 import sqlite3
 from datetime import date
@@ -6,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from achievement_samples import paimon_export
-from guildboard.achievements.catalog import bundled_raw
+from guildboard.achievements.catalog import bundled_raw, version_key
 from guildboard.api.app import create_app
 from guildboard.config import AppPaths
 from guildboard.core import Core
@@ -96,13 +97,13 @@ def test_an_achievement_is_unpinned_in_one_change(core, client):
 
 
 def test_checking_installing_and_undoing_the_list_in_the_demo(client):
-    assert client.get("/api/achievements/list").json()["stages"] == 1854
+    assert client.get("/api/achievements/list").json()["stages"] == 1923
     preview = client.post("/api/achievements/list/check").json()
     assert [a["id"] for a in preview["added"]] == [99901, 99902, 99903]
     assert client.post("/api/achievements/list/install", json={"sha256": "nope"}).status_code == 409
     meta = client.post("/api/achievements/list/install", json={"sha256": preview["sha256"]}).json()
-    assert meta["version"] == "7.2" and meta["stages"] == 1857
-    assert client.post("/api/achievements/list/undo").json()["version"] == "7.1"
+    assert meta["version"] == "7.4" and meta["stages"] == 1926
+    assert client.post("/api/achievements/list/undo").json()["version"] == "7.3"
     assert client.post("/api/achievements/list/undo").status_code == 409
 
 
@@ -147,11 +148,39 @@ def _post_escaped(client, path: str, body: dict):
 
 def test_the_page_model_follows_the_query(client):
     model = client.get("/api/achievements", params={
-        "view": "done", "category": "2", "q": "zoo", "unlisted": "true", "keep": [82055, 81732],
+        "view": "done", "category": "2", "q": "zoo", "v": "7.1", "unlisted": "true", "keep": [82055, 81732],
     })
     assert model.json()["query"] == {
-        "view": "done", "category": "2", "pinned": False, "search": "zoo", "unlisted": True, "keep": [81732, 82055],
+        "view": "done", "category": "2", "pinned": False, "search": "zoo", "version": "7.1", "unlisted": True,
+        "keep": [81732, 82055],
     }
+    assert client.get("/api/achievements").json()["query"]["version"] is None
+    assert client.get("/api/achievements", params={"v": ""}).json()["query"]["version"] is None
+
+
+def test_a_version_shows_only_its_achievements_within_the_view(client):
+    model = client.get("/api/achievements", params={"category": "all", "view": "all", "v": "1.1"}).json()
+    assert model["groups"] and {s["version"] for g in model["groups"] for s in g["stages"]} == {"1.1"}
+    left = client.get("/api/achievements", params={"category": "all", "v": "1.1"}).json()
+    assert [g["id"] for g in left["groups"]] == [
+        g["id"] for g in model["groups"] if any(s["status"] != "done" for s in g["stages"])
+    ]
+    unknown = client.get("/api/achievements", params={"category": "all", "view": "all", "v": "9.9"})
+    assert unknown.status_code == 200 and unknown.json()["groups"] == []
+
+
+def test_the_answer_counts_the_stages_of_each_version_newest_first(core, client):
+    versions = client.get("/api/achievements").json()["versions"]
+    keys = [version_key(v["version"]) for v in versions]
+    assert keys == sorted(keys, reverse=True) and len(set(keys)) == len(keys)
+    stages = collections.Counter(stage.version for stage in core.lists.current().stages)
+    assert {v["version"]: v["stages"] for v in versions} == stages
+
+
+def test_a_search_of_a_version_finds_its_achievements(client):
+    for search in ("1.1", "v1.1", "Version 1.1"):
+        groups = client.get("/api/achievements", params={"category": "all", "view": "all", "q": search}).json()["groups"]
+        assert groups and {s["version"] for g in groups for s in g["stages"]} == {"1.1"}
 
 
 def test_a_group_kept_after_its_tick_is_in_the_left_answer(client):

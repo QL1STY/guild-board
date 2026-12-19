@@ -724,7 +724,7 @@ function OverlaySettings({ live, settings, id }: { live: Live; settings: Setting
 }
 
 /**
- * The window's theme (the themes design, section 2): thirteen tiles in one row that scrolls sideways, and a click saves at once. The site's browser demo has no core
+ * The window's theme (the themes design, section 2): sixteen tiles in one row that scrolls sideways, and a click saves at once. The site's browser demo has no core
  * to write to, so there the choice is the visitor's own, kept in their browser.
  */
 function ThemeRow({ live, settings }: { live: Live; settings: SettingsModel }) {
@@ -741,6 +741,39 @@ function ThemeRow({ live, settings }: { live: Live; settings: SettingsModel }) {
         className="tp-row"
       >
         <ThemePicker value={shownTheme(siteDemo, kept, visitor)} choose={choose} />
+      </Row>
+      <Notice text={notice} />
+    </>
+  )
+}
+
+/** Where the winter snow falls (the winter design, section 9). */
+const SNOW_PLACES: readonly { value: SettingsModel['winter_snow']; label: string }[] = [
+  { value: 'behind', label: 'Behind the cards' },
+  { value: 'front', label: 'In front' },
+  { value: 'off', label: 'Off' },
+]
+
+/**
+ * The winter decorations (the winter design, section 9): the lights, the snow caps and the snow, from 18 December to 7 January,
+ * on by default; the setting stays all year, and says when it shows. Where the snow falls is a second choice, under the switch.
+ */
+function WinterRow({ live, settings }: { live: Live; settings: SettingsModel }) {
+  const { notice, run } = useAction(live)
+  const [on, chooseOn] = useSetting(live, settings, 'winter_decorations', run)
+  const [snow, chooseSnow] = useSetting(live, settings, 'winter_snow', run)
+  return (
+    <>
+      <Row name="Winter decorations" sentence="Shown from 18 December to 7 January.">
+        <span className="set-winter">
+          <Switch on={on} label="Winter decorations" className="set-switch" onPress={() => chooseOn(!on)} />
+          <span className="set-winter-snow">
+            <span aria-hidden="true">Snow</span>
+            <span className="set-equal">
+              <Segmented label="Snow" options={SNOW_PLACES} value={snow ?? 'behind'} onChange={chooseSnow} />
+            </span>
+          </span>
+        </span>
       </Row>
       <Notice text={notice} />
     </>
@@ -1116,6 +1149,8 @@ function Achievements({ live, settings }: { live: Live; settings: SettingsModel 
   const { notice, run } = useAction(live)
   const [region, chooseRegion] = useSetting(live, settings, 'commission_region', run)
   const [fishing, chooseFishing] = useSetting(live, settings, 'fishing_rule', run)
+  const [onPlate, chooseOnPlate] = useSetting(live, settings, 'streak_on_plate', run)
+  const [inProfile, chooseInProfile] = useSetting(live, settings, 'streak_in_profile', run)
   const { data, error, read } = useModel<AchievementsModel>(LIST_ONLY, live.version)
   const updates = useListUpdates()
   return (
@@ -1139,6 +1174,22 @@ function Achievements({ live, settings }: { live: Live; settings: SettingsModel 
       </Row>
       <Row name="Fishing spots come back" sentence="Guides disagree. Pick what you see in the game; every fishing spot follows it.">
         <Segmented label="Fishing spots come back" options={FISHING_RULES} value={fishing} onChange={chooseFishing} />
+      </Row>
+      {/* The winter design, 7.5: where the streak shows; the Board's widget is added from the Board's Edit. */}
+      <Row name="Commission streak" sentence="Days in a row with the daily commissions done, counted from your primogem history.">
+        <span className="set-streak">
+          On the top bar
+          <Switch on={onPlate} label="Commission streak on the top bar" className="set-switch" onPress={() => chooseOnPlate(!onPlate)} />
+        </span>
+        <span className="set-streak">
+          In the profile card
+          <Switch
+            on={inProfile}
+            label="Commission streak in the profile card"
+            className="set-switch"
+            onPress={() => chooseInProfile(!inProfile)}
+          />
+        </span>
       </Row>
       <Notice text={notice} />
       <div className="set-row set-held">
@@ -1470,6 +1521,7 @@ export function Settings({ live }: { live: Live }) {
           <Sync live={live} settings={settings} />
           <Group name="Guild Board" sign="star">
             <ThemeRow live={live} settings={settings} />
+            <WinterRow live={live} settings={settings} />
             <StartWithWindows live={live} status={status} settings={settings} />
             <Notifications live={live} settings={settings} />
             <PageSizes live={live} status={status} settings={settings} />

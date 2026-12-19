@@ -1,0 +1,27 @@
+<!-- @dsCard group="Marks" height=440 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign</title>
+<style>
+  body { margin: 0; padding: 14px 18px; }
+  .ds-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px 8px; }
+  .ds-cell { display: grid; justify-items: center; gap: 3px; padding: 6px 2px; }
+  .ds-cell .sign { width: 24px; height: 24px; color: var(--ink); }
+  .ds-cell:nth-child(8n + 1) .sign, .ds-cell:nth-child(8n + 5) .sign { color: var(--w-icon); }
+  .ds-cell small { font-size: 11.5px; color: var(--ink); }
+</style>
+</head>
+<body>
+<div id="root" class="ds-grid"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h(React.Fragment, null, G.signNames.map(function (name) {
+      return h('div', { className: 'ds-cell', key: name }, h(G.Sign, { name: name }), h('small', null, name));
+    }))
+  );
+</script>
+</body>
+</html>

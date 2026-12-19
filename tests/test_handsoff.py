@@ -672,7 +672,7 @@ def test_a_demo_session_writes_only_inside_its_data_folder(tmp_path, clock):
             assert checked.status_code == 200
             installed = client.post("/api/achievements/list/install", json={"sha256": checked.json()["sha256"]})
             assert installed.status_code == 200
-            assert client.get("/api/achievements/list").json()["version"] == "7.2"  # the demo's newer list is in
+            assert client.get("/api/achievements/list").json()["version"] == "7.4"  # the demo's newer list is in
             assert client.post("/api/sync").json()["started"] is True
             _wait_until_idle(client)
             client.put("/api/settings", json={"in_session_interval_min": 30})

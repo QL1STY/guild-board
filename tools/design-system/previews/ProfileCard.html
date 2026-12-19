@@ -1,0 +1,25 @@
+<!-- @dsCard group="Frame" height=320 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ProfileCard</title>
+<style>
+  body { margin: 0; padding: 26px 22px 18px; }
+  .ds-row { display: flex; align-items: flex-start; gap: 24px; }
+</style>
+</head>
+<body>
+<div id="root" class="ds-row"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h(React.Fragment, null,
+      h(G.ProfileCard, { name: 'Traveler', line: 'UID 700000001 · Europe', ar: 'AR 60' }),
+      h(G.ProfileCard, { streak: G.demoStreaks.done, now: G.demoNow, snow: true }),
+      h(G.ProfileCard, { streak: G.demoStreaks.broken, now: G.demoNow }),
+      h(G.ProfileCard, { name: 'Not logged in', line: '', ar: null }))
+  );
+</script>
+</body>
+</html>

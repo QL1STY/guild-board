@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
-  applyInitialTheme, applyTheme, FADE_CLASS, FADE_MS, resolveTheme, setSiteTheme, siteTheme, startTheme, subscribeSiteTheme,
-  type ThemeSetting,
+  applyInitialTheme, applyTheme, DARK_THEME_NAMES, FADE_CLASS, FADE_MS, MOVING_THEMES, resolveTheme, setSiteTheme, siteTheme, startTheme,
+  subscribeSiteTheme, THEME_NAMES, type ThemeSetting,
 } from './theme.ts'
 
 /** The few things of `<html>` the theme touches, and a window's `matchMedia` that Windows can change. */
@@ -52,10 +52,27 @@ test('a setting resolves to a theme, Match Windows by Windows', () => {
     expect(resolveTheme(nation, true)).toBe(nation)
     expect(resolveTheme(nation, false)).toBe(nation)
   }
+  for (const winter of ['snezhnaya-night', 'anastasya', 'anastasya-night'] as const) {
+    expect(resolveTheme(winter, true)).toBe(winter)
+    expect(resolveTheme(winter, false)).toBe(winter)
+  }
   expect(resolveTheme('system', true)).toBe('midnight')
   expect(resolveTheme('system', false)).toBe('parchment')
   expect(resolveTheme(undefined, true)).toBe('parchment')
   expect(resolveTheme('neon' as ThemeSetting, false)).toBe('parchment')
+  expect(resolveTheme('anastasya_night' as ThemeSetting, false)).toBe('parchment')
+})
+
+test('the winter themes (2.3.0): Snezhnaya night after Snezhnaya, then Anastasya and Anastasya night; the two nights are dark', () => {
+  expect(THEME_NAMES.slice(-4)).toEqual(['snezhnaya', 'snezhnaya-night', 'anastasya', 'anastasya-night'])
+  expect(DARK_THEME_NAMES).toContain('snezhnaya-night')
+  expect(DARK_THEME_NAMES).toContain('anastasya-night')
+  expect(DARK_THEME_NAMES).not.toContain('anastasya')
+})
+
+test("the moving themes are Anastasya's two, the only themes whose window moves", () => {
+  expect([...MOVING_THEMES]).toEqual(['anastasya', 'anastasya-night'])
+  for (const name of MOVING_THEMES) expect(THEME_NAMES).toContain(name)
 })
 
 test('Match Windows follows Windows while the window is open, and stops listening when the setting changes', () => {

@@ -185,14 +185,15 @@ def test_the_picture_quality_is_high_by_default_and_one_of_three_words():
         assert settings_from_dict({"picture_quality": refused}).picture_quality == "high"
 
 
-def test_the_theme_is_parchment_by_default_and_one_of_thirteen_words():
+def test_the_theme_is_parchment_by_default_and_one_of_sixteen_words():
     assert Settings().theme == "parchment"
     for theme in (
         "parchment", "midnight", "slate", "dusk", "mist", "system",
         "mondstadt", "liyue", "inazuma", "sumeru", "fontaine", "natlan", "snezhnaya",
+        "snezhnaya-night", "anastasya", "anastasya-night",
     ):
         assert settings_from_dict({"theme": theme}).theme == theme
-    for refused in ("Midnight", "dark", "", 3, None):
+    for refused in ("Midnight", "dark", "", 3, None, "anastasya_night", "Anastasya", "snezhnaya night"):
         assert settings_from_dict({"theme": refused}).theme == "parchment"
     assert settings_from_dict({}).theme == "parchment"
 
@@ -253,7 +254,64 @@ def test_the_themes_are_the_interfaces_theme_names_and_match_windows():
     source = (Path(__file__).resolve().parent.parent / "web" / "src" / "theme.ts").read_text(encoding="utf-8")
     names = re.search(r"THEME_NAMES[^=]*=\s*\[([^\]]*)\]", source)
     assert names is not None
-    interface = re.findall(r"'([a-z]+)'", names.group(1))
+    interface = re.findall(r"'([a-z-]+)'", names.group(1))  # a name may have a hyphen: snezhnaya-night
     assert interface
     assert sorted(t for t in THEMES if t != "system") == sorted(interface)
     assert "system" in THEMES
+
+
+# ------------------------------------------------------------------ the commission streak and the winter (2.3.0)
+RESTORE = {"uid": 700000001, "day": "2026-12-16", "at": "2026-12-17T19:02:11+00:00"}
+
+
+def test_the_streak_and_winter_settings_have_their_defaults():
+    settings = Settings()
+    assert settings.streak_restores == []
+    assert (settings.streak_on_plate, settings.streak_in_profile) == (False, True)
+    assert (settings.winter_decorations, settings.winter_snow) == (True, "behind")
+    assert Settings().streak_restores is not settings.streak_restores  # each its own list
+
+
+def test_the_streak_and_winter_switches_are_plain_true_or_false():
+    chosen = settings_from_dict({"streak_on_plate": True, "streak_in_profile": False, "winter_decorations": False})
+    assert (chosen.streak_on_plate, chosen.streak_in_profile, chosen.winter_decorations) == (True, False, False)
+    for refused in ("yes", 1, None, []):
+        kept = settings_from_dict({"streak_on_plate": refused, "streak_in_profile": refused, "winter_decorations": refused})
+        assert (kept.streak_on_plate, kept.streak_in_profile, kept.winter_decorations) == (False, True, True)
+
+
+def test_the_snow_is_behind_in_front_or_off():
+    for place in ("behind", "front", "off"):
+        assert settings_from_dict({"winter_snow": place}).winter_snow == place
+    for refused in ("Front", "", "above", None, 1, True, ["off"]):
+        assert settings_from_dict({"winter_snow": refused}).winter_snow == "behind"
+
+
+def test_the_restores_keep_a_list_of_objects_as_given():
+    # A newer version's entry, of another shape, is an object as well: it is kept as it came (the winter design, 7.4).
+    newer = {**RESTORE, "kind": "streak", "more": {"days": [1, 2]}}
+    other = {"uid": 700000002, "day": "2026-12-15", "at": "2026-12-16T08:00:00+00:00"}
+    assert settings_from_dict({"streak_restores": [RESTORE, newer, other, {}]}).streak_restores == [
+        RESTORE, newer, other, {},
+    ]
+    assert settings_from_dict({"streak_restores": [RESTORE] * 500}).streak_restores == [RESTORE] * 500
+    for refused in (
+        [RESTORE] * 501, [RESTORE, "2026-12-16"], [RESTORE, None], [RESTORE, 5], [[RESTORE]], {"0": RESTORE},
+        RESTORE, "2026-12-16", None, 5, True,
+    ):
+        assert settings_from_dict({"streak_restores": refused}).streak_restores == [], refused
+
+
+def test_the_restores_come_back_from_the_file(tmp_path):
+    path = tmp_path / "settings.json"
+    newer = {**RESTORE, "kind": "streak"}
+    save_settings(path, Settings(streak_restores=[RESTORE, newer]))
+    assert load_settings(path).streak_restores == [RESTORE, newer]
+
+
+def test_the_restores_sync_and_the_switches_stay_on_this_pc():
+    # The restores change only through Restore and its undo, which check them first, as the gallery's folders change
+    # only through their own routes.
+    assert "streak_restores" in SYNCED_SETTINGS and "streak_restores" not in EDITABLE_SETTINGS
+    for name in ("streak_on_plate", "streak_in_profile", "winter_decorations", "winter_snow"):
+        assert name in EDITABLE_SETTINGS and name not in SYNCED_SETTINGS

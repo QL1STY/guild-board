@@ -222,9 +222,15 @@ def test_the_real_kits_json_has_the_numbers_at_level_90_of_every_weapon_that_rea
     folder = ROOT / "src" / "guildboard" / "reference" / "characters"
     real = json.loads((folder / "kits.json").read_text(encoding="utf-8"))["weapons"]
     reference = json.loads((folder / "weapons.json").read_text(encoding="utf-8"))["weapons"]
+    # 7.3's two weapons are newer than GO's pinned commit (GO had no 7.3 content on 2026-12-17): kits.json is made again, and
+    # this list goes, when the pin moves past 7.3. The app then reads the wiki's rounded numbers for them.
+    newer = {"silverdawn", "torrents-of-spring"}
+    assert newer <= set(reference) and not newer & set(real), "the pin holds 7.3 now: drop the list"
     # 1- and 2-star weapons stop at level 70; every other one the reference holds has them, with the reference's substat, and the
     # reference's numbers are these rounded
     for key, ref in reference.items():
+        if key in newer:
+            continue
         exact = real[key].get("level_90")
         if ref["rarity"] < 3:
             assert exact is None, key

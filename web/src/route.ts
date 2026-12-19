@@ -175,7 +175,18 @@ export function placeOfHash(hash: string): SpecialPlace | null {
     : null
 }
 
-/** The address of a special category, or of the Achievements page itself for every other place on it. */
-export function hashOfPlace(special: SpecialPlace | null): string {
-  return special === null ? hashOf('achievements') : `${hashOf('achievements')}/${special}`
+/**
+ * The address of a special category, or of the Achievements page itself for every other place on it, with the version
+ * filter's version after it ("#/achievements?v=7.3"), so that a reload keeps the filter (winter design, section 6).
+ */
+export function hashOfPlace(special: SpecialPlace | null, version: string | null = null): string {
+  const place = special === null ? hashOf('achievements') : `${hashOf('achievements')}/${special}`
+  return version === null ? place : `${place}?${new URLSearchParams({ v: version })}`
+}
+
+/** The version filter's version an Achievements address keeps (hashOfPlace), or null for none. */
+export function versionOfHash(hash: string): string | null {
+  const at = hash.indexOf('?')
+  const version = at === -1 ? '' : (new URLSearchParams(hash.slice(at + 1)).get('v') ?? '').trim()
+  return version === '' ? null : version
 }

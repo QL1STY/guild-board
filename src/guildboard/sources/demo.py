@@ -369,22 +369,27 @@ def _calendar_board(now: datetime) -> CalendarBoardRecord:
     shift = _shift(now)
     starts, ends = BANNERS_START + shift, BANNERS_END + shift
     phase = timedelta(days=21)
+    # 7.3's banners as Game8 listed them on 2026-12-17: Anastasya and Danica, then the reruns of Nicole and Varka with their
+    # weapons, whose 4★ HoYoverse had not named yet.
     banners = (
         CalendarBanner(
-            "character", ("Skirk", "Escoffier"), _utc_text(starts), _utc_text(ends),
-            _faces(("Skirk", 5), ("Escoffier", 5), ("Xiangling", 4), ("Layla", 4), ("Kaeya", 4)),
+            "character", ("Anastasya", "Danica"), _utc_text(starts), _utc_text(ends),
+            _faces(("Anastasya", 5), ("Danica", 5), ("Alyosha", 4), ("Sucrose", 4), ("Layla", 4)),
         ),
         CalendarBanner(
-            "weapon", ("Azurelight", "Symphonist of Scents"), _utc_text(starts), _utc_text(ends),
-            _faces(("Azurelight", 5), ("Symphonist of Scents", 5), ("The Flute", 4), ("Rainslasher", 4)),
+            "weapon", ("Silverdawn", "Torrents of Spring"), _utc_text(starts), _utc_text(ends),
+            _faces(
+                ("Silverdawn", 5), ("Torrents of Spring", 5), ("Breezeborne Refrain", 4), ("Lion's Roar", 4),
+                ("Rainslasher", 4), ("Favonius Lance", 4), ("Sacrificial Fragments", 4),
+            ),
         ),
         CalendarBanner(  # the next phase
-            "character", ("Furina", "Zhongli"), _utc_text(ends), _utc_text(ends + phase),
-            _faces(("Furina", 5), ("Zhongli", 5), ("Bennett", 4), ("Fischl", 4), ("Sucrose", 4)),
+            "character", ("Nicole", "Varka"), _utc_text(ends), _utc_text(ends + phase),
+            _faces(("Nicole", 5), ("Varka", 5)),
         ),
         CalendarBanner(
-            "weapon", ("Splendor of Tranquil Waters", "Vortex Vanquisher"), _utc_text(ends), _utc_text(ends + phase),
-            _faces(("Splendor of Tranquil Waters", 5), ("Vortex Vanquisher", 5), ("Favonius Sword", 4)),
+            "weapon", ("Angelos' Heptades", "Gest of the Mighty Wolf"), _utc_text(ends), _utc_text(ends + phase),
+            _faces(("Angelos' Heptades", 5), ("Gest of the Mighty Wolf", 5)),
         ),
     )
     moment = now.replace(microsecond=0)
@@ -712,13 +717,15 @@ DEMO_PULLS_NOW = datetime(2026, 10, 13, 8, 0, tzinfo=timezone.utc)
 DEMO_ABOUT = date(2026, 11, 11)  # the wishlist entry's day
 BANNERS_START = datetime(2026, 9, 23, 5, 0, tzinfo=timezone.utc)
 BANNERS_END = datetime(2026, 10, 24, 6, 0, tzinfo=timezone.utc)
+# The banners are 7.3's (2026-12-16) at the demo's own times and ids. Each picture is the `banner` of its announcement in
+# HoYoverse's own list (getAnnList, lang en, region os_euro, read without a login on 2026-12-17): 22037, 22038 and 22043.
 DEMO_BANNERS = (  # announcement id, name, pool, featured, the official picture of the announcement
-    (33201, "Void Star's Advent", "character", ("Skirk",),
-     "https://sdk.hoyoverse.com/upload/ann/2026/09/23/8668a2e84580c1426c290a447320bcd9_5708783295049261864_transformed.jpg"),
-    (33202, "La Chanson Cerise", "character", ("Escoffier",),
-     "https://sdk.hoyoverse.com/upload/ann/2026/09/23/e77eb5aab52127e55989bb8162d671d8_5676769242945454268_transformed.jpg"),
-    (33203, "Epitome Invocation", "weapon", ("Azurelight", "Symphonist of Scents"),
-     "https://sdk.hoyoverse.com/upload/ann/2026/09/23/ccc187c09296b4a1990c8cf98dcadb46_5421147638874447905_transformed.jpg"),
+    (33201, "Darkest Night Turns to Dawn", "character", ("Anastasya",),
+     "https://sdk.hoyoverse.com/upload/ann/2026/12/03/b6853f032fb09cb2b643964c18e80467_3774562794291537879_transformed.jpg"),
+    (33202, "In the Pale Star's Service", "character", ("Danica",),
+     "https://sdk.hoyoverse.com/upload/ann/2026/12/03/21950242dbca340cba011181ad3c433a_272234883063065089_transformed.jpg"),
+    (33203, "Epitome Invocation", "weapon", ("Silverdawn", "Torrents of Spring"),
+     "https://sdk.hoyoverse.com/upload/ann/2026/12/09/6a4b2f5dda237ccec23fa888d4057c94_3102694493107309613_transformed.jpg"),
 )
 
 
@@ -795,7 +802,7 @@ def seed_wishes(store: Store, now: datetime) -> None:
         store.finish_wish_import(run, now, "ok", uid, len(draws), 20, None, ALL_POOLS)
         corrections = {pool: {"pity": 0, "guaranteed": False, "from": window[pool]} for pool in ALL_POOLS}
         # The made-up player has the Blessing of the Welkin Moon, and not the Gnostic Hymn.
-        store.put_pulls_account(PullsAccountRow(uid, "Azurelight", "", 9840, 14, now, corrections, {}, welkin=True))
+        store.put_pulls_account(PullsAccountRow(uid, "Silverdawn", "", 9840, 14, now, corrections, {}, welkin=True))
         store.add_wishlist(uid, "Citlali", "character", about, 1, now)
         store.set_meta(PULLS_SEEDED, "1")
 

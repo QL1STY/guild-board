@@ -99,15 +99,15 @@ test('Wishing now follows its chosen banner', async ({ page, api }) => {
   ])
   // Without a choice, the first banner running; its time left is in the heading.
   const first = widgetById(page, 'first')
-  await expect(first).toContainText("Void Star's Advent")
-  await expect(first).toContainText('Skirk · your pity 61 · guaranteed')
+  await expect(first).toContainText('Darkest Night Turns to Dawn')
+  await expect(first).toContainText('Anastasya · your pity 61 · guaranteed')
   await expect(first.locator('.w-meta')).toHaveText(/^ends in 10 d 2[12] h$/)
   // The demo downloads no art: the banner's sign shows on the plate.
   await expect(first.locator('img')).toBeHidden()
   await expect(first.locator('.wn-art .sign')).toBeVisible()
   await expect(widgetById(page, 'weapon')).toContainText('Epitome Invocation')
-  await expect(widgetById(page, 'weapon')).toContainText('Azurelight · Symphonist of Scents · pity 23')
-  await expect(widgetById(page, 'second')).toContainText('Escoffier · shares the same pity')
+  await expect(widgetById(page, 'weapon')).toContainText('Silverdawn · Torrents of Spring · pity 23')
+  await expect(widgetById(page, 'second')).toContainText('Danica · shares the same pity')
 
   // Its Settings list the banners by name.
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
@@ -115,11 +115,11 @@ test('Wishing now follows its chosen banner', async ({ page, api }) => {
   const sheet = page.getByRole('region', { name: 'Settings of Wishing now' })
   const banner = sheet.getByRole('combobox', { name: 'Banner' })
   await expect(banner.locator('option')).toHaveText([
-    'The first running banner', "Void Star's Advent", 'La Chanson Cerise', 'Epitome Invocation',
+    'The first running banner', 'Darkest Night Turns to Dawn', "In the Pale Star's Service", 'Epitome Invocation',
   ])
-  await banner.selectOption({ label: 'La Chanson Cerise' })
+  await banner.selectOption({ label: "In the Pale Star's Service" })
   await page.getByRole('button', { name: 'Done' }).click()
-  await expect(first).toContainText('La Chanson Cerise')
+  await expect(first).toContainText("In the Pale Star's Service")
   const saved = await api.get<Layout>('/api/layouts/board')
   expect(saved.widgets.find((one) => one.id === 'first')!.settings).toEqual({ banner: '33202' })
 })
@@ -153,7 +153,7 @@ test('the other widgets show the savings, the wishlist, the last pulls and the l
   await expect(wishes).toHaveCount(1)
   await expect(wishes.nth(0)).toContainText('Citlali · about 11 Nov, certain')
   await expect(wishes.locator('.wl-face.r5')).toHaveCount(1)
-  await expect(widgetById(page, 'wishlist')).not.toContainText('Skirk')
+  await expect(widgetById(page, 'wishlist')).not.toContainText('Anastasya')
   // The newest twelve as faces, newest first, each titled; the demo's newest 5★, Diluc, is among them.
   const last = widgetById(page, 'last')
   await expect(last.locator('.w-meta')).toHaveText('445 kept')

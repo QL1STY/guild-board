@@ -33,7 +33,8 @@ def main() -> None:
         parser.error("--data-dir must be a new, empty folder.")
     paths = AppPaths(args.data_dir)
     paths.ensure()
-    core = Core(paths, demo=True, demo_now=datetime.fromisoformat(args.demo_now))
+    # An empty process list: the demo's pictures never show a game being played on this PC.
+    core = Core(paths, demo=True, demo_now=datetime.fromisoformat(args.demo_now), process_lister=lambda: set())
     source = core.art.demo_dir
     folder = args.data_dir / "real-charts"
     (folder / "pictures").mkdir(parents=True, exist_ok=True)

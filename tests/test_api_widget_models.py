@@ -32,7 +32,7 @@ def test_the_calendar_answers_from_the_demo_at_start(client, core):
     answer = client.get("/api/calendar").json()
     assert answer["read"] is True and answer["read_at"] is not None
     assert [b["kind"] for b in answer["banners"]] == ["character", "weapon", "character", "weapon"]
-    assert answer["banners"][0]["name"] == "Skirk · Escoffier" and answer["banners"][0]["faces"][0]["icon"] is None
+    assert answer["banners"][0]["name"] == "Anastasya · Danica" and answer["banners"][0]["faces"][0]["icon"] is None
     assert len(answer["events"]) == 4 and answer["left"] == 1  # one is running and not finished; one is done
     assert set(answer["events"][0]) == {
         "id", "name", "starts", "ends", "finished", "primogems", "explored", "double", "soon", "status", "source",

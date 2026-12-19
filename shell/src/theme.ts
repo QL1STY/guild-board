@@ -9,7 +9,8 @@
 /** The names the setting `theme` keeps and the interface's `data-theme` carries (`web/src/theme.ts`). */
 export const THEMES = [
   'parchment', 'midnight', 'slate', 'dusk', 'mist',
-  'mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'snezhnaya',
+  'mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'snezhnaya', 'snezhnaya-night',
+  'anastasya', 'anastasya-night',
 ] as const
 export type ThemeName = (typeof THEMES)[number]
 
@@ -27,6 +28,9 @@ const BACKGROUNDS: Record<ThemeName, string> = {
   fontaine: '#101A30',
   natlan: '#1B1513',
   snezhnaya: '#E5ECF1',
+  'snezhnaya-night': '#171F2C',
+  anastasya: '#DFE7F5',
+  'anastasya-night': '#151E4B',
 }
 
 function isThemeName(value: unknown): value is ThemeName {
@@ -45,11 +49,13 @@ export function backgroundOf(theme: ThemeName): string {
 }
 
 /**
- * What Electron's `nativeTheme.themeSource` is set to: the dark themes (Midnight, Slate, Dusk and the dark nations Liyue,
- * Inazuma, Fontaine and Natlan) darken the title bar and the menus; every other setting, Match Windows included, leaves them
- * to Windows.
+ * What Electron's `nativeTheme.themeSource` is set to: the dark themes (Midnight, Slate, Dusk, the dark nations Liyue,
+ * Inazuma, Fontaine and Natlan, and the winter nights Snezhnaya night and Anastasya night) darken the title bar and the menus;
+ * every other setting, Match Windows included, leaves them to Windows.
  */
-const DARK_THEMES: readonly string[] = ['midnight', 'slate', 'dusk', 'liyue', 'inazuma', 'fontaine', 'natlan']
+const DARK_THEMES: readonly string[] = [
+  'midnight', 'slate', 'dusk', 'liyue', 'inazuma', 'fontaine', 'natlan', 'snezhnaya-night', 'anastasya-night',
+]
 
 export function themeSourceOf(setting: unknown): 'dark' | 'system' {
   return typeof setting === 'string' && DARK_THEMES.includes(setting) ? 'dark' : 'system'

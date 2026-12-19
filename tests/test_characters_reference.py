@@ -220,3 +220,27 @@ def test_the_tables_schema_asks_for_the_verdicts_constants_and_names_the_reactio
     for key in ("amplifying", "additive", "lunar"):
         assert json_schema.problem_with({**tables, key: {**tables[key], "invented": 1}}, schema) is not None, key
         assert json_schema.problem_with({**tables, key: dict(list(tables[key].items())[1:])}, schema) is not None, key
+
+
+def test_the_reference_knows_version_7_3():
+    # 7.3 (2026-12-16): Anastasya (the Tsaritsa) and Danica, their weapons and the two new sets, read from the wiki on
+    # 2026-12-17; the cards are written from Game8 and Icy Veins, as KQM had no quick guide for either yet.
+    inventory = _read(FOLDER / "inventory.json")
+    characters = {c["key"]: c for c in inventory["characters"]}
+    assert {key: (c["entry"], c["element"], c["weapon_type"], c["rarity"], c["version"]) for key, c in characters.items()
+            if key in ("anastasya", "danica")} == {
+        "anastasya": ("13830", "Cryo", "Bow", 5, "7.3"), "danica": ("13836", "Electro", "Claymore", 5, "7.3"),
+    }
+    assert {"mitya", "valeriy"} <= set(characters)  # 7.2's, which the wiki now describes in full
+    stars = _read(FOLDER / "stars.json")
+    assert {"anastasya", "danica"} <= set(stars)
+    for key in ("anastasya", "danica"):
+        card = _read(FOLDER / "cards" / f"{key}.json")
+        assert card["checked"] == "2026-12-17" and card["early"] is False and card["sources"]
+    weapons = _read(FOLDER / "weapons.json")["weapons"]
+    assert [weapons[key]["effects"][0]["stat"] for key in ("silverdawn", "torrents-of-spring", "starsealed-edict")] == [
+        "atk_pct", "atk_pct", "cd",
+    ]
+    sets = _read(FOLDER / "sets.json")["sets"]
+    assert (sets["epochal-advent"]["two"][0]["stat"], sets["epochal-advent"]["four"][0]["stat"]) == ("atk_pct", "cr")
+    assert (sets["empyrean-sojourn"]["two"][0]["stat"], sets["empyrean-sojourn"]["four"][0]["stat"]) == ("er", "dmg")

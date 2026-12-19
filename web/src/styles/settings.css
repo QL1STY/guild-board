@@ -72,6 +72,8 @@
 .set-switch[aria-pressed='true'] .pl-knob::after { transform: translateX(18px); }
 .set-switch:hover .pl-knob { box-shadow: inset 0 0 0 1px var(--gold); }
 .set-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The commission streak's row (the winter design, 7.5): two switches, each with its words, "On the top bar" and "In the profile card". */
+.set-streak { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink2); }
 
 .set-select,
 .set-keys,
@@ -150,6 +152,9 @@
 /* A choice of a few words whose buttons are all as wide as the widest (the picture quality). */
 .set-equal .gb-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .set-equal .gb-seg button { text-align: center; }
+/* The winter decorations' switch, with where the snow falls under it (Settings.tsx, WinterRow). */
+.set-winter { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.set-winter-snow { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
 
 /* The gallery's folder, pasted. */
 .set-path { margin-top: 8px; }

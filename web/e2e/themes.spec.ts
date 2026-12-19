@@ -15,9 +15,16 @@ type Setting = ThemeSetting
 /** Every theme of the window and the dark ones: the interface's own lists (src/theme.ts), so a theme added there is in every loop below. */
 const ALL_THEMES = THEME_NAMES
 const isDark = (theme: Setting) => DARK_THEME_NAMES.includes(theme as ThemeName)
-const NATIONS: Record<string, string> = {
+/** The tiles whose names are not the theme's word with a capital: the nations, Snezhnaya night and Anastasya's two. */
+const NAMED: Record<string, string> = {
   mondstadt: 'Mondstadt', liyue: 'Liyue', inazuma: 'Inazuma', sumeru: 'Sumeru', fontaine: 'Fontaine', natlan: 'Natlan', snezhnaya: 'Snezhnaya',
+  'snezhnaya-night': 'Snezhnaya night', anastasya: 'Anastasya', 'anastasya-night': 'Anastasya night',
 }
+/** The marks of the row, each standing between two tiles: a label only (the themes design, section 12; the winter design, section 8). */
+const MARKS = [
+  { testId: 'tp-nations', text: 'Nations', before: 'mondstadt', after: 'system' },
+  { testId: 'tp-characters', text: 'Characters', before: 'anastasya', after: 'snezhnaya-night' },
+] as const
 
 const setTheme = (api: Api, theme: Setting) => api.put('/api/settings', { theme })
 const themeOf = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme ?? null)
@@ -41,14 +48,17 @@ test.describe('the picker', () => {
     await page.goto(`${core.origin}/#/settings`)
   })
 
-  test('Theme is the first row of the Guild Board group, a radio group of thirteen tiles in one row that scrolls sideways, and the page does not', async ({ page }) => {
+  test('Theme is the first row of the Guild Board group, a radio group of sixteen tiles in one row that scrolls sideways, and the page does not', async ({ page }) => {
     await page.setViewportSize({ width: 1640, height: 1100 })
     const first = guildBoard(page).locator('.set-row').first()
     await expect(first).toContainText('Theme')
     const group = first.getByRole('radiogroup', { name: 'Theme' })
-    await expect(group.getByRole('radio')).toHaveCount(13)
+    await expect(group.getByRole('radio')).toHaveCount(16)
     const tops = await group.getByRole('radio').evaluateAll((tiles) => tiles.map((one) => Math.round(one.getBoundingClientRect().top)))
-    expect(new Set(tops).size, `the thirteen tiles' tops: ${tops.join(', ')}`).toBe(1)
+    expect(new Set(tops).size, `the sixteen tiles' tops: ${tops.join(', ')}`).toBe(1)
+    // Every name stands on one line, the longest ("Snezhnaya night", "Anastasya night") too.
+    const names = await group.locator('.tp-name').evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().height)))
+    expect([...new Set(names)], `the names' heights: ${names.join(', ')}`).toHaveLength(1)
     await expect(tile(page, 'Parchment')).toHaveAttribute('aria-checked', 'true')
     const style = await group.evaluate((row) => ({ overflowX: getComputedStyle(row).overflowX, snap: getComputedStyle(row).scrollSnapType }))
     expect(style.overflowX).toBe('auto')
@@ -61,25 +71,50 @@ test.describe('the picker', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   })
 
-  test('the small Nations mark stands before Mondstadt and is a label only: no radio, no tab stop', async ({ page }) => {
-    const mark = guildBoard(page).getByTestId('tp-nations')
-    await expect(mark).toHaveText('Nations')
-    expect(await mark.evaluate((one) => one.nextElementSibling?.getAttribute('data-theme-option'))).toBe('mondstadt')
-    expect(await mark.evaluate((one) => one.previousElementSibling?.getAttribute('data-theme-option'))).toBe('system')
-    expect(await mark.evaluate((one) => one.matches('button, [tabindex], [role]') || one.querySelector('button, [tabindex], [role]') !== null)).toBe(false)
-    await expect(mark).toHaveAttribute('aria-hidden', 'true')
-    expect(await mark.getAttribute('tabindex')).toBeNull()
-    expect(await mark.getAttribute('role')).toBeNull()
-    const fontSize = await mark.locator('span').evaluate((one) => parseFloat(getComputedStyle(one).fontSize))
-    expect(fontSize).toBeGreaterThanOrEqual(13)
+  test('the small marks stand between their tiles, Nations before Mondstadt and Characters before Anastasya, and are labels only: no radio, no tab stop', async ({ page }) => {
+    await expect(guildBoard(page).locator('.tp-sep')).toHaveCount(MARKS.length)
+    const tileHeight = await page.locator('.tp-tile').first().evaluate((one) => one.getBoundingClientRect().height)
+    for (const { testId, text, before, after } of MARKS) {
+      const mark = guildBoard(page).getByTestId(testId)
+      await expect(mark).toHaveText(text)
+      expect(await mark.evaluate((one) => one.nextElementSibling?.getAttribute('data-theme-option')), testId).toBe(before)
+      expect(await mark.evaluate((one) => one.previousElementSibling?.getAttribute('data-theme-option')), testId).toBe(after)
+      expect(await mark.evaluate((one) => one.matches('button, [tabindex], [role]') || one.querySelector('button, [tabindex], [role]') !== null)).toBe(false)
+      await expect(mark).toHaveAttribute('aria-hidden', 'true')
+      expect(await mark.getAttribute('tabindex')).toBeNull()
+      expect(await mark.getAttribute('role')).toBeNull()
+      const fontSize = await mark.locator('span').evaluate((one) => parseFloat(getComputedStyle(one).fontSize))
+      expect(fontSize).toBeGreaterThanOrEqual(13)
+      // Its words fit beside the tiles: the mark never makes the row taller than a tile.
+      const wordsHeight = await mark.locator('span').evaluate((one) => one.getBoundingClientRect().height)
+      expect(wordsHeight, `${testId}'s words`).toBeLessThanOrEqual(tileHeight)
+    }
+  })
+
+  test('the two Anastasya tiles say "Moves", and no other tile does; the note is inside the tile, 13 pixels or larger, and read as the tile\'s description', async ({ page }) => {
+    await expect(page.locator('.tp-moves')).toHaveCount(2)
+    await expect(tile(page, 'Snezhnaya night')).toHaveAccessibleDescription('')
+    for (const [value, label] of [['anastasya', 'Anastasya, Pale Star light'], ['anastasya-night', 'Anastasya night, Pale Star night']] as const) {
+      const one = page.locator(`[data-theme-option="${value}"]`)
+      await expect(one.locator('.tp-moves')).toHaveText('Moves')
+      await expect(one).toHaveAccessibleName(label)
+      await expect(one).toHaveAccessibleDescription('Moves')
+      const fits = await one.evaluate((tileElement) => {
+        const note = tileElement.querySelector('.tp-moves')!.getBoundingClientRect()
+        const mini = tileElement.querySelector('.tp-mini')!.getBoundingClientRect()
+        return { inside: note.left >= mini.left && note.right <= mini.right && note.top >= mini.top && note.bottom <= mini.bottom, size: parseFloat(getComputedStyle(tileElement.querySelector('.tp-moves')!).fontSize) }
+      })
+      expect(fits.inside, value).toBe(true)
+      expect(fits.size, value).toBeGreaterThanOrEqual(13)
+    }
   })
 
   test('the chosen tile is scrolled into view when Settings opens, and the fade stands while more is to the right', async ({ page, api, core }) => {
     await page.setViewportSize({ width: 1100, height: 900 })
-    await setTheme(api, 'snezhnaya')
+    await setTheme(api, 'anastasya-night')
     await page.goto('about:blank')
     await page.goto(`${core.origin}/#/settings`)
-    await expect.poll(() => themeOf(page)).toBe('snezhnaya')
+    await expect.poll(() => themeOf(page)).toBe('anastasya-night')
     const row = page.getByRole('radiogroup', { name: 'Theme' })
     await expect.poll(() => row.evaluate((one) => one.scrollLeft)).toBeGreaterThan(0)
     await expect.poll(() => chosenShows(page)).toBe(true)
@@ -149,8 +184,8 @@ test.describe('the picker', () => {
   })
 
   test('each tile repaints, and the arrow keys choose', async ({ page }) => {
-    for (const theme of [...Object.keys(NATIONS), 'dusk', 'mist', 'parchment']) {
-      const name = NATIONS[theme] ?? theme[0].toUpperCase() + theme.slice(1)
+    for (const theme of [...Object.keys(NAMED), 'dusk', 'mist', 'parchment']) {
+      const name = NAMED[theme] ?? theme[0].toUpperCase() + theme.slice(1)
       await tile(page, name).scrollIntoViewIfNeeded()
       await tile(page, name).click()
       await expect.poll(() => themeOf(page)).toBe(theme)

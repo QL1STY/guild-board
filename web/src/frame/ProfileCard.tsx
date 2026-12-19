@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { Live } from '../live.ts'
 import { hashOf } from '../route.ts'
+import { StreakFoot } from '../streak/StreakFoot.tsx'
 import type { Status } from '../types.ts'
 import { Picture } from '../ui/Picture.tsx'
+import { SnowCap } from '../sky/SnowCap.tsx'
 import { Panel, PanelRows, usePanel } from './Panel.tsx'
 import { plural } from '../format.ts'
 import { primogemsText } from '../pages/codesview.ts'
@@ -61,7 +64,7 @@ function WhoLine({ line }: { line: string }) {
  * server. It is a button that opens a panel beside it with the account's rows and a button to Settings. With no account
  * the card says so, and a press opens Settings in place of the panel.
  */
-export function ProfileCard({ status }: { status: Status }) {
+export function ProfileCard({ status, live }: { status: Status; live: Live }) {
   const account = status.account
   const panel = usePanel()
   const text = cardText(account)
@@ -97,6 +100,9 @@ export function ProfileCard({ status }: { status: Status }) {
         <span className="gb-who-name">{text.name}</span>
         {text.line !== '' && <WhoLine line={text.line} />}
       </button>
+      {/* The commission streak at the card's foot, while its switch is on (the winter design, 7.5). */}
+      <StreakFoot live={live} status={status} />
+      <SnowCap seed={7} icicles={2} />
       {account !== null && panel.opener !== null && (
         <Panel label="Profile" testId="profile-panel" className="gb-pop-rail" opener={panel.opener} scope={panel.scope} onClose={panel.close}>
           <div className="gb-pop-head">

@@ -5,7 +5,7 @@ Run: uv run python tools/research/weapons.py            builds out/weapons.json 
      uv run python tools/research/weapons.py --draft A B  prints the passives of the weapons at positions A..B of the 4 and 5 star list
 
 Source: https://sg-wiki-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page?entry_page_id=<id> for each weapon entry in
-out/inventory.json, checked 2026-10-29 (the game's own text, as the plan's source order puts first). The text is the
+out/inventory.json, checked 2026-12-17 (the game's own text, as the plan's source order puts first). The text is the
 checker's working data under out/ and is not shipped: the shipped weapons.json holds the numbers only, and the app reads a
 passive's words from the wiki at runtime.
 """
@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import effects_lib as fx  # noqa: E402
 import wikiapi as w  # noqa: E402
 
-CHECKED = "2026-10-29"
+CHECKED = "2026-12-17"
 SHIPPED = w.HERE.parents[1] / "src" / "guildboard" / "reference" / "characters" / "weapons.json"   # the schema's shape; out/weapons.json keeps the fuller record
 GENERIC = {"Name", "Source", "Type", "Region", "Version Released", "Secondary Attributes", "TCG Action Card",
            "Refinement Material", "Forging Blueprint", "Forging Material"}
@@ -29,8 +29,8 @@ SUBS = {"ATK Percentage": "atk_pct", "CRIT Rate": "cr", "Energy Recharge": "er",
         "Elemental Mastery": "em", "HP Percentage": "hp_pct", "DEF Percentage": "def_pct",
         "Physical DMG Bonus": "phys"}
 SOURCES = [
-    "https://sg-wiki-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page?entry_page_id=<id> (each weapon's entry: base ATK, "
-    "substat; its passive's numbers were read into `effects`, and its text is read from the wiki at runtime), checked 2026-10-29",
+    "https://sg-wiki-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page?entry_page_id=<id> (each weapon's entry: base ATK and "
+    f"substat; its passive's numbers were read into `effects`, and its text is read from the wiki at runtime), checked {CHECKED}",
 ]
 
 

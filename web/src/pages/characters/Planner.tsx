@@ -16,6 +16,7 @@ import { verdictShown } from './hidden.ts'
 import { PieceEditor } from './PieceEditor.tsx'
 import { Picker, type PickTile } from './Picker.tsx'
 import { floorsOf, listStale, stepLevel, stepTarget, withTalent } from './plannerview.ts'
+import { agree } from './profileview.ts'
 import { scaleStyle, useCharactersScale } from './scale.ts'
 import { SimStats } from './SimStats.tsx'
 import {
@@ -479,7 +480,9 @@ export function PlannerView({ model, plan, error, version = 0, verdict: verdictO
           ) : (
             <section className="pp-col pp-wide" aria-label="Artifacts">
               <h2>Artifacts</h2>
-              <p className="pp-note">{cap(her)} is not on your account yet, so there are no artifacts to test.</p>
+              <p className="pp-note">
+                {cap(agree(model.pronouns, 'is', 'are'))} not on your account yet, so there are no artifacts to test.
+              </p>
             </section>
           )}
         </div>

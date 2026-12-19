@@ -253,7 +253,18 @@ const roles: [role: string, parchment: string, dark: string, stands: string | nu
   ['--w-kind-reset', '#6A6659', '#A9B0C0', null],
   ['--w-kind-banner', '#A6751F', '#E2C98F', null],
   ['--w-kind-event', '#B0573F', '#E89A84', null],
+  // The winter plan, Task 4: the warning ink of the commission streak's words while today is due ("resets in 5 h 12 min"),
+  // the page's --warn-ink on parchment, and the light gold the dark themes give --warn-ink in the dark panel.
+  ['--w-warn', '#7A5418', '#E8CB84', '--warn-ink'],
 ]
+
+test("the streak's warning ink (--w-warn) reads 4.5:1 as text, on parchment and over a white and a black game", () => {
+  expect(contrast(t['--w-warn'], t['--w-bg'])).toBeGreaterThanOrEqual(4.5)
+  expect(contrast(t['--w-warn'], t['--w-plate'])).toBeGreaterThanOrEqual(4.5)
+  for (const game of ['#FFFFFF', '#000000']) {
+    expect(contrast('#E8CB84', over('#2B3142', 0.93, game)), `over a ${game} game`).toBeGreaterThanOrEqual(4.5)
+  }
+})
 
 test("the soft pity's mark reaches 3:1 on the ring's track, on parchment and over a white and a black game", () => {
   expect(contrast(t['--w-gold-ink'], t['--w-track'])).toBeGreaterThanOrEqual(3)

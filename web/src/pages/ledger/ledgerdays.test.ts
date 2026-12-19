@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest'
 
 import type { LedgerEntry, LedgerKind } from '../../ledgertypes.ts'
-import { calendarCells, groupByDay, longDate } from './ledgerdays.ts'
+import {
+  calendarCells, commissionCell, commissionCounts, commissionDays, commissionLabel, commissionLead, groupByDay, longDate,
+} from './ledgerdays.ts'
 
 const TODAY = '2026-10-27'
 
@@ -231,5 +233,44 @@ describe('calendarCells', () => {
 
   test('a month with nothing in it is empty', () => {
     expect(calendarCells({ ...OCT_COMMISSIONS, days: [] })).toEqual({ pad: 0, cells: [] })
+  })
+})
+
+describe('a commissions cell', () => {
+  test('is drawn as done, missed, not known or to come, and a restored day as done with its ring', () => {
+    expect(commissionCell('2026-10-20', 'done', false)).toEqual({ className: 'l2', title: '20 October, done' })
+    expect(commissionCell('2026-10-09', 'missed', false)).toEqual({ className: '', title: '9 October, missed' })
+    expect(commissionCell('2026-10-14', 'unknown', false)).toEqual({ className: 'lx', title: '14 October, not known' })
+    expect(commissionCell('2026-10-31', 'future', false)).toEqual({ className: 'pad', title: '31 October, to come' })
+    expect(commissionCell('2026-10-16', 'restored', false)).toEqual({ className: 'l2 restored', title: '16 October, missed, restored' })
+    expect(commissionCell('2026-10-27', 'done', true).className).toBe('l2 today')
+  })
+
+  test('the month counts a restored day among the days known, and not as done or missed', () => {
+    const days = OCT_COMMISSIONS.days.map((cell, index) => (index === 8 ? { ...cell, state: 'restored' as const } : cell))
+    expect(commissionCounts(OCT_COMMISSIONS.days)).toEqual({ done: 29, known: 30, restored: 0 })
+    expect(commissionCounts(days)).toEqual({ done: 29, known: 30, restored: 1 })
+  })
+
+  test('the lead names the restored days, so that done, restored and missed add up to the days known', () => {
+    expect(commissionLead({ done: 0, known: 0, restored: 0 })).toBe('No day recorded yet.')
+    expect(commissionLead({ done: 29, known: 30, restored: 0 })).toBe('Done on 29 of 30 days.')
+    // 29 done and 1 restored of 30: none missed.
+    expect(commissionLead({ done: 29, known: 30, restored: 1 })).toBe('Done on 29 of 30 days, 1 restored.')
+    // 13 done, 1 restored and 3 missed of 17.
+    expect(commissionLead({ done: 13, known: 17, restored: 1 })).toBe('Done on 13 of 17 days, 1 restored.')
+    expect(commissionLead({ done: 1, known: 1, restored: 0 })).toBe('Done on 1 of 1 day.')
+  })
+
+  test("the calendar's label says the lead's days in the same words, after the month's name", () => {
+    expect(commissionLabel('October', { done: 29, known: 30, restored: 1 })).toBe('October: done on 29 of 30 days, 1 restored')
+    expect(commissionLabel('October', { done: 29, known: 30, restored: 0 })).toBe('October: done on 29 of 30 days')
+    expect(commissionLabel('October', { done: 0, known: 0, restored: 0 })).toBe('October: no day recorded yet')
+    // One phrase for both: the lead is the label's words as a sentence.
+    for (const counts of [{ done: 13, known: 17, restored: 1 }, { done: 1, known: 1, restored: 0 }]) {
+      expect(commissionLead(counts)).toBe(`Done on ${commissionDays(counts)}.`)
+      expect(commissionLabel('May', counts)).toBe(`May: done on ${commissionDays(counts)}`)
+    }
+    expect(commissionDays({ done: 0, known: 0, restored: 0 })).toBeNull()
   })
 })

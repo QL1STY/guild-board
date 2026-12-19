@@ -1,7 +1,7 @@
 {
-  "url": "https://raw.githubusercontent.com/MadeBaruna/paimon-moe/b3e7cf35bed91c21d66bdeaaff6b630372cd07c1/src/data/achievement/en.json",
-  "commit": "b3e7cf35bed91c21d66bdeaaff6b630372cd07c1",
-  "committed": "2026-09-23",
-  "sha256": "c73a4db729e836f58c80f5670bdaf5564a5a019129b59e4e7146d6a62d450199",
+  "url": "https://raw.githubusercontent.com/MadeBaruna/paimon-moe/a81780a26ca0ed311292e1ff99e8b2497f015c52/src/data/achievement/en.json",
+  "commit": "a81780a26ca0ed311292e1ff99e8b2497f015c52",
+  "committed": "2026-12-15",
+  "sha256": "37c6548368c8dd543dffeb8c2d40514ca4e189f1be8cea11fc1933fefc2137ae",
   "licence": "MIT, see LICENSE-paimon-moe.txt"
 }

@@ -130,6 +130,17 @@
   padding: 12px 0 6px;
   background: var(--page);
 }
+/* Over a sky (Anastasya's veil and crystals, or snow behind the cards; sky/SkyLayer.tsx) the page's colour would show as a bare
+   band, so the bar is drawn as a card: the cards' border, surface and corners, with room inside, 10 pixels above the cards (the
+   winter design, section 10). */
+html.sky .ach-bar {
+  margin: 4px 0 10px;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 10px 22px -16px var(--shadow-deep);
+}
 /* What the keyboard moves to is scrolled into view below the bar, not under it. The page keeps --ach-bar-height at the
    bar's real height, which grows when its tools wrap (Achievements.tsx, followBarHeight). */
 html:has(.ach-bar) { scroll-padding-top: calc(var(--ach-bar-height, 56px) + 8px); }
@@ -144,6 +155,35 @@ html:has(.ach-bar) { scroll-padding-top: calc(var(--ach-bar-height, 56px) + 8px)
   color: var(--ink);
   font: inherit;
   font-size: 13px;
+}
+/* The version filter (winter design, section 6): a pill like the search's, with its own chevron, which takes the
+   accent's tint and border once a version is chosen. */
+.ach-version { position: relative; flex: none; }
+.ach-version select {
+  appearance: none;
+  height: 30px;
+  padding: 0 30px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ach-version.on select { border-color: var(--fill); background: color-mix(in srgb, var(--fill) 12%, var(--surface)); }
+.ach-version::after {
+  content: '';
+  position: absolute;
+  right: 13px;
+  top: 11px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  rotate: 45deg;
+  pointer-events: none;
 }
 
 /* The cards (look pass spec 11.3): one height for every card of a list, in columns of at least 440 pixels, two in a
@@ -285,6 +325,18 @@ html:has(.ach-bar) { scroll-padding-top: calc(var(--ach-bar-height, 56px) + 8px)
 .ach-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ach-where + .ach-ver { margin-left: -5px; }
 .ach-ver { flex: none; }
+/* "Added in 7.3" sets the version filter: a button that reads as the text it was, underlined with dots. */
+.ach-added {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.ach-added:hover { color: var(--ink); }
 /* A note on any stage: the quill, in the signs' gold. The note itself is in the panel. */
 .ach-quill { flex: none; display: inline-grid; color: var(--w-icon); }
 .ach-quill .sign { width: 16px; height: 16px; }

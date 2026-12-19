@@ -85,7 +85,39 @@ export type Status = {
   savings: { primogems: number; fates: number; pulls: number } | null
   /** What the redeemed gift codes gave this account. */
   codes: { primogems: number; redeemed: number }
+  /** The commission streak (the winter design, section 7); null when the core could not work it out. */
+  streak: Streak | null
+  /** The winter season by the core's game day, 18 December to 7 January: the decorations show while their setting is on. */
+  winter: boolean
 }
+
+/**
+ * A game day of the commission streak: done (the log or Real-Time Notes show the commissions), restored, pending (the
+ * log was last read before the day ended: not read yet), missed, unknown (before the history), due (today, not done yet)
+ * or later (a day of this week still to come).
+ */
+export type StreakDayState = 'done' | 'restored' | 'pending' | 'missed' | 'unknown' | 'due' | 'later'
+
+/**
+ * The commission streak (streak.py, build_streak). `known` is false before any history was read (then the numbers are 0
+ * and there are no weeks). `weeks` are last week and this week, Monday to Sunday. `offer` is the one missed day a
+ * restore is offered for; `restores_left` is this month's allowance, and `next_restore` the 1st of next month while it is
+ * used. `resets_at` is when today's game day ends.
+ */
+export type Streak = {
+  known: boolean
+  now: number
+  longest: number
+  today: { state: 'done' | 'due'; done: number | null; of: number | null }
+  resets_at: string
+  weeks: { start: string; days: { day: string; state: StreakDayState }[] }[]
+  offer: { day: string } | null
+  restores_left: 0 | 1
+  next_restore: string | null
+}
+
+/** One entry of the streak's synced restores, as this version writes it; an entry of another shape is kept as it is. */
+export type StreakRestore = { uid: number; day: string; at: string }
 
 /** The regions of the daily commissions (config.py, REGIONS). */
 export type Region = 'mondstadt' | 'liyue' | 'inazuma' | 'sumeru' | 'fontaine' | 'natlan'
@@ -145,6 +177,16 @@ export type Settings = {
   spending_prices: Partial<Record<'PLN' | 'EUR' | 'USD', Record<string, number>>>
   /** Sync my data (the online design, section 5): the player's own data is copied to their online account and back. On once signed in. */
   sync_my_data: boolean
+  /** The commission streak's restores, synced; changed only by Restore and its undo (POST and DELETE /api/streak/restore). */
+  streak_restores: (StreakRestore | Record<string, unknown>)[]
+  /** The streak's cell on the top bar: off by default. */
+  streak_on_plate: boolean
+  /** The streak at the foot of the profile card: on by default. */
+  streak_in_profile: boolean
+  /** The winter decorations from 18 December to 7 January (the winter design, section 9): on by default. */
+  winter_decorations: boolean
+  /** Where the winter snow falls: behind the cards (the default), in front of them, or not at all. */
+  winter_snow: 'behind' | 'front' | 'off'
 }
 
 /** A display the overlay can cover, as the shell reports it. */
@@ -283,19 +325,23 @@ export type ListMeta = {
 /** The Achievements page model (views/achievements.py, with what core.py adds). */
 export type Achievements = {
   /**
-   * The query as answered: `category` is the one shown, chosen or not. `keep` names the achievements (by their first
-   * stage's id) that stay in the list whatever the view or Pinned decides, in order.
+   * The query as answered: `category` is the one shown, chosen or not. `version` is the version filter ("7.3"), null
+   * for every version. `keep` names the achievements (by their first stage's id) that stay in the list whatever the
+   * view or Pinned decides, in order.
    */
   query: {
     view: 'left' | 'done' | 'all'
     category: string | null
     pinned: boolean
     search: string
+    version: string | null
     unlisted: boolean
     keep: number[]
   }
   totals: { stages: number; done: number; left: number; primogems_left: number }
   categories: { key: string; name: string; stages: number; left: number }[]
+  /** The list's versions with their stages counted, the newest first ("7.10" before "7.9"); the query leaves them. */
+  versions: { version: string; stages: number }[]
   /** How many achievements have a pinned stage. */
   pinned: number
   /** How many stages with progress the list does not hold: a row, checklist parts or a count (spec 6.3). */

@@ -6,12 +6,14 @@ gives); only the prices are estimates, from the price list and the player's corr
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from datetime import date, timedelta
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Mapping
 
 from guildboard.config import Settings
 from guildboard.gameday import days_inclusive, game_day, game_day_start
 from guildboard.ledger import KINDS, balances, income
+from guildboard.ledger.income import PRIMOGEM
 from guildboard.ledger.reasons import (
     BOUGHT, DEFAULT_PRICES, FATE_PRIMOGEMS, GROUP_LABELS, GROUPS, PACK_IDS, PACKS, SHOP, WELKIN_BOUGHT, artifact_source,
     crystal_source, domain_of, domain_runs, fates_bought, gnostic_hymns, group_of, pack_of, plain_title, resin_use,
@@ -19,6 +21,7 @@ from guildboard.ledger.reasons import (
 )
 from guildboard.pulls.rules import Wish
 from guildboard.store import LedgerRow, Store, iso
+from guildboard.streak import SETTLE_AFTER, Restore, build_streak, restores_from, runs, streak_states
 from guildboard.views.pulls import wish_kind, wish_months
 
 if TYPE_CHECKING:
@@ -31,6 +34,8 @@ TOP_OUT = 2  # the largest spends this month, named under the tile
 _SECOND = timedelta(seconds=1)
 MONTHS_SHOWN = 6  # the calendar months the days run over, this one included
 MOMENT = 300  # an entry of this many primogems or more, in or out, is a big moment of its day
+# The commission streak's day states the Ledger's month draws as they are; pending and due draw as unknown.
+_SHOWN = {"done": "done", "restored": "restored", "missed": "missed"}
 _NUMBERS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 
 
@@ -407,30 +412,66 @@ def _artifact_month(store: Store, uid: int | None, server: str, today: date) -> 
     }
 
 
-def _commissions(exact: Mapping[date, Mapping[str, int]], today: date) -> dict[str, Any]:
-    """The month's commissions, a day each: done, missed (a day the log or the diary knows, with none), unknown, or
-    future. Today with none yet is unknown, not missed. The streak and the longest run are counted over the six months of
-    days, and a day not known ends a run."""
-    state: dict[date, str] = {}
-    for day in days_inclusive(_first_of_month(today, MONTHS_SHOWN - 1), today):
-        groups = exact.get(day)
-        if groups is None:
-            state[day] = "unknown"
-        elif groups["commissions"] > 0:
-            state[day] = "done"
-        else:
-            state[day] = "unknown" if day == today else "missed"
-    run = longest = 0
-    for day, kind in state.items():
-        if kind == "done":
-            run += 1
-            longest = max(longest, run)
-        elif day != today:
-            run = 0
+@dataclass(frozen=True)
+class StreakFacts:
+    """What the commission streak counts the days from besides the logs' days (the winter design, 7.2): when the
+    primogem log was last read well (when it never was, a time that settles every past day: the rows came some other
+    way, and the diary is read with each sync), the newest Real-Time Notes and when they were read, and this account's
+    restores."""
+    last_read: datetime
+    notes: Mapping[str, Any] | None
+    notes_read_at: datetime | None
+    restores: list[Restore]
+
+
+def streak_facts(store: Store, uid: int, settings: Settings, now: datetime) -> StreakFacts:
+    read = store.last_ledger_import(uid, PRIMOGEM)
+    notes = store.latest_doc("notes")
+    return StreakFacts(
+        # Never read: as if read SETTLE_AFTER past now, so that every day before today's is settled at any hour.
+        last_read=read if read is not None else now + SETTLE_AFTER,
+        notes=notes[1] if notes is not None else None,
+        notes_read_at=notes[0] if notes is not None else None,
+        restores=restores_from(settings.streak_restores, uid),
+    )
+
+
+def has_history(store: Store, uid: int) -> bool:
+    """Whether the account's history was ever read here, or any of its rows is kept: without it the streak is not known."""
+    return store.last_ledger_import(uid) is not None or any(
+        store.newest_ledger_entry(uid, kind) is not None for kind in KINDS
+    )
+
+
+def build_commission_streak(
+    store: Store, uid: int | None, server: str, today: date, now: datetime, settings: Settings,
+) -> dict[str, Any]:
+    """The commission streak (`streak.build_streak`) over the Ledger's six months of days, for the status: the top bar,
+    the profile card and the Board's widget show it."""
+    first = _first_of_month(today, MONTHS_SHOWN - 1)
+    if uid is None or not has_history(store, uid):
+        return build_streak(
+            {}, first=first, today=today, now=now, server=server, last_read=None, notes=None, notes_read_at=None,
+            restores=[], has_history=False,
+        )
+    facts = streak_facts(store, uid, settings, now)
+    return build_streak(
+        income.earned_by_day(store, uid, server, first, today), first=first, today=today, now=now, server=server,
+        last_read=facts.last_read, notes=facts.notes, notes_read_at=facts.notes_read_at, restores=facts.restores,
+        has_history=True,
+    )
+
+
+def _commissions(states: Mapping[date, str], today: date) -> dict[str, Any]:
+    """The month's commissions, a day each, from the commission streak's states of the six months (`streak_states`):
+    done, restored, missed (a day the log or the diary knows, with none, once the log was read after it ended), unknown
+    (a day neither knows, one not read yet, or today still due), or future. The streak and the longest run are the
+    streak's own, restores included; the missed days are only those missed."""
+    run, longest = runs(states, today)
     month_first = today.replace(day=1)
     month_last = (month_first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
     days = [
-        {"day": day.isoformat(), "state": state[day] if day <= today else "future"}
+        {"day": day.isoformat(), "state": _SHOWN.get(states.get(day, "unknown"), "unknown") if day <= today else "future"}
         for day in days_inclusive(month_first, month_last)
     ]
     return {
@@ -510,17 +551,23 @@ def _artifacts(store: Store, uid: int | None, server: str, today: date) -> dict[
 
 def build_ledger(
     store: Store, uid: int | None, server: str, today: date, settings: Settings, import_state: dict[str, Any],
-    *, estimate: Estimate | None = None, pity: Mapping[str, int] | None = None,
+    *, estimate: Estimate | None = None, pity: Mapping[str, int] | None = None, now: datetime | None = None,
 ) -> dict[str, Any]:
     """`GET /api/ledger`: the account's figures; `import` is the importer's state with its ledger block. `estimate` is
     Pulls' balance moved on to now and `pity` the character banner's ({"now", "soft", "hard"}): Pulls' own, taken as they
-    are and None while Pulls has none."""
+    are and None while Pulls has none. `now` is the core's time; without it, the start of `today`, which settles the
+    same days for the commissions."""
     last = store.last_ledger_import(uid) if uid is not None else None
     empty = uid is None or all(store.newest_ledger_entry(uid, kind) is None for kind in KINDS)
-    exact = (
-        income.earned_by_day(store, uid, server, _first_of_month(today, MONTHS_SHOWN - 1), today)
-        if uid is not None else {}
-    )
+    first = _first_of_month(today, MONTHS_SHOWN - 1)
+    exact = income.earned_by_day(store, uid, server, first, today) if uid is not None else {}
+    states: dict[date, str] = {}
+    if uid is not None:
+        facts = streak_facts(store, uid, settings, now if now is not None else game_day_start(today, server))
+        states = streak_states(
+            exact, first=first, today=today, server=server, last_read=facts.last_read, notes=facts.notes,
+            notes_read_at=facts.notes_read_at, restores=facts.restores,
+        )
     month = _month(store, uid, server, today, exact)
     return {
         "uid": uid,
@@ -529,7 +576,7 @@ def build_ledger(
         "spent": _spent(store, uid, settings, today),
         "month": month,
         "days": _days(store, uid, server, today, exact, estimate),
-        "commissions": _commissions(exact, today),
+        "commissions": _commissions(states, today),
         "wishes": _wishes(store, uid, server, today, month["earned"], estimate, pity),
         "artifacts": _artifacts(store, uid, server, today),
         # The other three views (the revamp design, section 6): each day of the same six months, and the month's detail.

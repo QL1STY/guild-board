@@ -1,0 +1,12 @@
+# R5: artifact set effects, with the conventions of sets-01.txt. The two sets the wiki added for 7.3, read on 2026-12-17,
+# newest first.
+
+@ empyrean-sojourn
++ er 20 always 2
++ dmg 25 met 4 Elemental Skill and Elemental Burst DMG
+~ the 4-piece's text adds that the set may gain new effects when the Xiao Lanterns rise again; nothing to count yet
+
+@ epochal-advent
++ atk_pct 18 always 2
++ cr 20 met 4 CRIT Rate of Cryo DMG, while holding a Starspark (one per Elemental Skill, Elemental Burst or Normal Attack, up to 2; one lost every 3s on the field)
+~ not counted: a further 20% CRIT Rate when that Cryo DMG is Stellar Glimmer reaction DMG

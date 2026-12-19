@@ -238,11 +238,19 @@ export function contentTitle(
 
 /**
  * What the page says when it has nothing to show for the query. A search looks only within the view, or within the
- * pinned achievements, so its sentence says where it looked, and outside All that All shows every achievement.
+ * pinned achievements, so its sentence says where it looked, and outside All that All shows every achievement. A
+ * version chosen looks within the view too, and its sentence names it.
  */
 export function emptyLine(query: Query): string {
   const search = query.search.trim()
   if (query.unlisted) return 'Every achievement you have progress on is in the current list.'
+  if (query.version !== null) {
+    const matches = search === '' ? '' : ` matches ${search}`
+    if (query.pinned) return `Nothing pinned in version ${query.version}${matches}.`
+    if (query.view === 'left') return `Nothing left in version ${query.version}${matches}.`
+    if (query.view === 'done') return `Nothing ticked in version ${query.version}${matches}.`
+    return `No achievement in version ${query.version}${matches}.`
+  }
   if (search !== '') {
     if (query.pinned) return `Nothing pinned matches ${search}.`
     if (query.view === 'left') return `Nothing left matches ${search}. All shows every achievement.`
@@ -311,10 +319,42 @@ export function modelPath(query: Query): string {
   if (query.pinned) params.set('pinned', 'true')
   const search = sentSearch(query.search)
   if (search !== '') params.set('q', search)
+  if (query.version !== null) params.set('v', query.version)
   if (query.unlisted) params.set('unlisted', 'true')
   // In a fixed order, so that another change to an achievement already kept asks for nothing new.
   for (const id of [...query.keep].sort((a, b) => a - b)) params.append('keep', String(id))
   return `/api/achievements?${params}`
+}
+
+/**
+ * Whether the page offers its version filter (winter design, section 6): not in the site's browser demo (VITE_SITE_DEMO,
+ * `npm run build:site-demo`), whose recording holds no answer for a version (`v=`). There the filter is not shown, a
+ * card's "Added in" is the words alone, and a version in the address is not followed.
+ */
+export function versionFilterOffered(siteDemo: boolean = import.meta.env.VITE_SITE_DEMO === '1'): boolean {
+  return !siteDemo
+}
+
+/**
+ * The version filter's choices (winter design, section 6): "All versions" (the value ''), then "Version 7.3 · 14" for
+ * each version of the list, newest first as the core gives them, with its stages counted. A version chosen that the
+ * list does not hold, as an address kept from an older list can name, is offered too, at its place and with none, so
+ * that the filter shows what it holds.
+ */
+export function versionChoices(
+  versions: Achievements['versions'],
+  chosen: string | null,
+): { value: string; label: string }[] {
+  let listed = versions
+  if (chosen !== null && !versions.some((entry) => entry.version === chosen)) {
+    // Before the first version it is newer than ("7.10" is newer than "7.9"), else last.
+    const at = versions.findIndex((entry) => chosen.localeCompare(entry.version, 'en', { numeric: true }) > 0)
+    listed = versions.toSpliced(at === -1 ? versions.length : at, 0, { version: chosen, stages: 0 })
+  }
+  return [
+    { value: '', label: 'All versions' },
+    ...listed.map((entry) => ({ value: entry.version, label: `Version ${entry.version} · ${num(entry.stages)}` })),
+  ]
 }
 
 /** At most this many changed achievements stay in the list until the player moves on. */

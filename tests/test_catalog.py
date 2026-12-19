@@ -29,9 +29,10 @@ def test_a_list_is_read_with_its_categories_tiers_and_commission_details():
 def test_the_bundled_list_is_the_pinned_file_from_paimon_moe():
     source = json.loads(resources.files("guildboard").joinpath("reference", "achievements.source.json").read_text("utf-8"))
     assert hashlib.sha256(bundled_raw()).hexdigest() == source["sha256"]
-    assert source["sha256"] == "c73a4db729e836f58c80f5670bdaf5564a5a019129b59e4e7146d6a62d450199"
+    assert source["sha256"] == "37c6548368c8dd543dffeb8c2d40514ca4e189f1be8cea11fc1933fefc2137ae"
+    assert source["commit"] == "a81780a26ca0ed311292e1ff99e8b2497f015c52" and source["committed"] == "2026-12-15"
     catalog = bundled_catalog()
-    assert (len(catalog.stages), len(catalog.categories), catalog.version) == (1854, 73, "7.1")
+    assert (len(catalog.stages), len(catalog.categories), catalog.version) == (1923, 75, "7.3")
     assert [s.id for s in catalog.group(82055)] == [82055, 82056, 82057]
 
 

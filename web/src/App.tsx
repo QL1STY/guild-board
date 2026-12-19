@@ -23,6 +23,8 @@ import { hashOf, movedTo, type Page, pageOf, routeOf } from './route.ts'
 import { endgameShown, placeWhileHidden } from './pages/characters/hidden.ts'
 import { closeNote } from './ui/note.tsx'
 import { PageBoundary } from './ui/PageBoundary.tsx'
+import { SkyBoundary } from './sky/SkyBoundary.tsx'
+import { SkyLayer } from './sky/SkyLayer.tsx'
 
 function useHash(): string {
   const [hash, setHash] = useState(() => window.location.hash)
@@ -64,7 +66,7 @@ export default function App() {
   // core, so the visitor's own choice stands in, and the page draws again when they change it.
   const visitorTheme = useSyncExternalStore(subscribeSiteTheme, siteTheme)
   const kept: ThemeSetting | undefined = live.settings === null ? undefined : (live.settings.theme ?? 'parchment')
-  useTheme(import.meta.env.VITE_SITE_DEMO === '1' ? (visitorTheme ?? 'parchment') : kept)
+  const theme = useTheme(import.meta.env.VITE_SITE_DEMO === '1' ? (visitorTheme ?? 'parchment') : kept)
   if (overlay) {
     // Over the game nothing shows until the core has answered, and nothing before the risk statement is acknowledged.
     if (live.status === null || live.settings === null || !live.settings.risk_acknowledged) return null
@@ -82,10 +84,17 @@ export default function App() {
     return <FirstRun live={live} status={live.status} settings={live.settings} />
   }
   // A page that fails as it is drawn leaves the rail and says so, and is drawn again at another address or the next event.
+  // The sky and the winter decorations are the window's, once, behind and in front of every page (never the overlay's); a sky
+  // that fails draws nothing and leaves the page as it is.
   return (
-    <PageBoundary page={galleryOff ? 'settings' : page} live={live} again={[hash, live.version]}>
-      {pageShown(page, hash, live, galleryOff, hiddenPlace)}
-    </PageBoundary>
+    <>
+      <SkyBoundary>
+        <SkyLayer live={live} theme={theme} />
+      </SkyBoundary>
+      <PageBoundary page={galleryOff ? 'settings' : page} live={live} again={[hash, live.version]}>
+        {pageShown(page, hash, live, galleryOff, hiddenPlace)}
+      </PageBoundary>
+    </>
   )
 }
 

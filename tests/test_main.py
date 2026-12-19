@@ -266,6 +266,49 @@ def test_endgame_can_be_turned_on_for_a_demo_only(capsys, monkeypatch):
     assert characters.ENDGAME is True
 
 
+def test_a_demo_alone_can_be_kept_from_seeing_the_game(tmp_path, monkeypatch, capsys):
+    # The browser tests start their demo cores with --demo-no-game, so that a game the player is playing on the PC changes
+    # none of them (the winter tests' still sky). Only a demo core alone takes it: the shell and the installer never pass it.
+    seen: list[dict] = []
+
+    async def run_headless(paths, **options):  # noqa: ANN001, ANN003, ANN202
+        seen.append(options)
+        return 0
+
+    monkeypatch.setattr("guildboard.__main__.run_headless", run_headless)
+    monkeypatch.setattr("guildboard.__main__.setup_logging", lambda folder: None)
+    data = ["--data-dir", str(tmp_path / "data")]
+    assert main(["--no-shell", "--demo-no-game", *data]) == 2
+    assert "--demo-no-game needs --demo" in capsys.readouterr().out
+    assert main(["--demo", "--shell", "--demo-no-game", *data]) == 2
+    assert "--demo-no-game needs --no-shell" in capsys.readouterr().out
+    assert seen == []
+    assert not (tmp_path / "data").exists()
+    assert main(["--demo", "--no-shell", "--demo-no-game", *data]) == 0
+    assert seen[0]["process_lister"]() == set()
+    assert main(["--demo", "--no-shell", *data]) == 0
+    assert seen[1]["process_lister"] is None  # the process list itself
+
+
+async def test_the_core_alone_reads_the_processes_through_the_lister_it_was_given(tmp_path, monkeypatch):
+    made: dict = {}
+
+    class Recorded:
+        def __init__(self, paths, **options):  # noqa: ANN001, ANN003
+            made.update(options)
+
+    async def serve(core, **options):  # noqa: ANN001, ANN003, ANN202
+        return None
+
+    monkeypatch.setattr("guildboard.__main__.Core", Recorded)
+    monkeypatch.setattr("guildboard.__main__.serve", serve)
+    nothing = lambda: set()  # noqa: E731
+    assert await run_headless(AppPaths(tmp_path / "data"), demo=True, process_lister=nothing) == 0
+    assert made["process_lister"] is nothing
+    await run_headless(AppPaths(tmp_path / "data"), demo=True)
+    assert made["process_lister"] is None
+
+
 def test_the_verdict_flag_is_accepted_and_changes_nothing(monkeypatch):
     from guildboard import characters
 

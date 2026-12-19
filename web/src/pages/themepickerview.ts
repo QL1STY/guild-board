@@ -1,10 +1,13 @@
-import { type ThemeName, type ThemeSetting } from '../theme.ts'
+import { MOVING_THEMES, type ThemeName, type ThemeSetting } from '../theme.ts'
 import { nextIndex } from '../ui/roving.ts'
 
 /** One tile of the theme picker (the themes design, section 2): the value it chooses, its name and its two words. */
 export type ThemeOption = { value: ThemeSetting; name: string; words: string }
 
-/** The thirteen tiles in the order they sit in: the five looks, Match Windows, then the seven nations (the themes design, section 12). */
+/**
+ * The sixteen tiles in the order they sit in: the five looks, Match Windows, the seven nations (the themes design, section 12)
+ * with Snezhnaya night after Snezhnaya, then Anastasya's two (the winter design, section 8).
+ */
 export const THEME_OPTIONS: readonly ThemeOption[] = [
   { value: 'parchment', name: 'Parchment', words: 'Warm light' },
   { value: 'midnight', name: 'Midnight', words: 'True dark' },
@@ -19,11 +22,21 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
   { value: 'fontaine', name: 'Fontaine', words: 'Court blue' },
   { value: 'natlan', name: 'Natlan', words: 'Basalt dark' },
   { value: 'snezhnaya', name: 'Snezhnaya', words: 'Frost light' },
+  { value: 'snezhnaya-night', name: 'Snezhnaya night', words: 'Frost night' },
+  { value: 'anastasya', name: 'Anastasya', words: 'Pale Star light' },
+  { value: 'anastasya-night', name: 'Anastasya night', words: 'Pale Star night' },
 ]
 
-/** The small "Nations" mark in the row stands before this tile, the first of the seven. It is a label only: no tab stop, no radio. */
-export const NATIONS_FROM: ThemeSetting = 'mondstadt'
-export const NATIONS_LABEL = 'Nations'
+/**
+ * The small marks of the row, each standing before the tile it is keyed by: "Nations" before Mondstadt, the first of the nations,
+ * and "Characters" before Anastasya. Labels only: no tab stop, no radio.
+ */
+export const THEME_MARKS: Readonly<Partial<Record<ThemeSetting, string>>> = { mondstadt: 'Nations', anastasya: 'Characters' }
+
+/** Whether a tile's theme moves (theme.ts MOVING_THEMES): its tile says "Moves". */
+export function moves(value: ThemeSetting): boolean {
+  return (MOVING_THEMES as readonly string[]).includes(value)
+}
 
 /** The air kept between a tile and the edge of the row when it is scrolled into view. */
 const TILE_MARGIN = 12

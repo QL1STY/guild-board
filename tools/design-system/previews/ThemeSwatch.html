@@ -1,0 +1,23 @@
+<!-- @dsCard group="Themes" height=410 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ThemeSwatch</title>
+<style>
+  body { margin: 0; padding: 18px 22px; }
+  .ds-grid { display: flex; flex-wrap: wrap; gap: 16px 14px; }
+</style>
+</head>
+<body>
+<div id="root" class="ds-grid"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h(React.Fragment, null, G.themes.map(function (theme) {
+      return h(G.ThemeSwatch, { key: theme.id, theme: theme.id, chosen: theme.id === 'parchment' });
+    }))
+  );
+</script>
+</body>
+</html>

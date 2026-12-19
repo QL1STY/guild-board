@@ -1,0 +1,20 @@
+{
+  "key": "anastasya", "name": "Anastasya", "element": "Cryo", "weapon_type": "Bow", "rarity": 5,
+  "pronouns": ["she", "her", "her"], "roles": ["damage", "support"], "keeps_alive": false,
+  "damage_talent": "skill", "talent_priority": ["skill", "burst", "normal"],
+  "goals": {"atk": 3000, "cr": 70, "cd": 220, "er": 120},
+  "mains": {"sands": ["atk_pct", "em"], "goblet": ["atk_pct"], "circlet": ["cr", "cd"]},
+  "weights": {"cr": "wants", "cd": "wants", "atk_pct": "wants", "er": "wants", "em": "some", "atk": "some", "hp_pct": "none", "hp": "none", "def_pct": "none", "def": "none"},
+  "sets": [{"sets": ["epochal-advent"], "pieces": "4"}, {"sets": ["heart-of-the-furnace"], "pieces": "4"}, {"sets": ["disenchantment-in-deep-shadow"], "pieces": "4"}, {"sets": ["tenacity-of-the-millelith"], "pieces": "4"}],
+  "weapons": ["silverdawn", "breezeborne-refrain", "jade-vista", "elegy-for-the-end", "thundering-pulse", "polar-star", "skyward-harp", "the-first-great-magic", "king-s-squire", "favonius-warbow"],
+  "partners": ["Electro", "Cryo", "Anemo"], "partner_roles": ["damage", "support"], "teams": [],
+  "notes": "The Tsaritsa, a Cryo bow character of the Stellar Glimmer teams (Stellar-Conduct with Electro, Stellar Swirl with Anemo) who scales with ATK. She came out in 7.3 on 2026-12-16, and the guides are a day old. KQM had no quick guide for her on 2026-12-17 (its list of quick guides, https://keqingmains.com/wp-sitemap-posts-quick-guides-1.xml), so the card is written from Game8 and Icy Veins. Game8 gives two builds, an on-field Stellar-Conduct carry (4pc Epochal Advent or Disenchantment in Deep Shadow) and an off-field support (4pc Heart of the Furnace with more Energy Recharge); Icy Veins gives the support build only (Heart of the Furnace, then Tenacity of the Millelith, Disenchantment in Deep Shadow, Noblesse Oblige and Epochal Advent). The card follows Game8's carry first, so Epochal Advent leads, then Heart of the Furnace and Disenchantment in Deep Shadow (named by both) and Tenacity of the Millelith (Icy Veins). Her Skill holds most of her own damage (the Palestar Crown's hits and the Blessed Spear's attacks), so the damage talent is the Skill and the order is Game8's Skill, Burst, Normal Attack; Icy Veins, for the support, levels the Burst first. Both put ATK% on the Goblet and CRIT on the Circlet; on the Sands Game8 gives ATK% and Icy Veins Elemental Mastery or ATK% (as good as each other), so ATK% is first and EM second. Silverdawn is Game8's best; Icy Veins ranks Breezeborne Refrain (R5) and Elegy for the End above it for team damage. Goals are Game8's: ATK 2,000-3,000 (upper end), CRIT Rate 70-80% (40-50% with Epochal Advent, whose 4-piece adds CRIT Rate to her Cryo DMG; 70 is kept as it holds for every set), CRIT DMG 220% or above, Energy Recharge 100-120% on the field (120 used; 130-150% off the field). Icy Veins, for the support with Jade Vista and Heart of the Furnace: ATK 2,200-2,400, EM 110-200, ER 145-165%, CRIT Rate 60-75%, CRIT DMG 190-215%. Partners are inferred from the sources' teams (Odette, Danica, Mitya, Yae Miko, Alyosha; Anemo for Stellar Swirl); the sources give no team list to keep. Confidence is low: one day after release, two sources, and they read her as a carry and as a support.",
+  "confidence": "low", "early": false,
+  "sources": [
+    {"url": "https://game8.co/games/Genshin-Impact/archives/606902", "checked": "2026-12-17"},
+    {"url": "https://www.icy-veins.com/genshin-impact/anastasya-guide-best-builds", "checked": "2026-12-17"},
+    {"url": "https://keqingmains.com/wp-sitemap-posts-quick-guides-1.xml", "checked": "2026-12-17"},
+    {"url": "https://wiki.hoyolab.com/pc/genshin/entry/13830", "checked": "2026-12-17"}
+  ],
+  "checked": "2026-12-17"
+}

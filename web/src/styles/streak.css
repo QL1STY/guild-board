@@ -1,0 +1,316 @@
+/*
+ * The commission streak (the winter design, section 7.5; its accepted mockup, mockup.css "The streak"), in Guild Board's
+ * own marks: the commission's four-point star, the diamonds (marks.css .pips) and the Done seal, in the theme's colours,
+ * nothing else. The marks and the widget's body draw with the widget roles (--w-*), so that the overlay's dark panel sets
+ * them again; the top bar's panel and the rail set those roles to their own colours. Nothing here loops: the filled
+ * diamonds stamp once as they appear, except in the rail, which stays still from page to page.
+ */
+
+/* ---------- The diamonds: done filled (.on), restored filled with a ring of the card inside it, today due dotted, a day
+   not read yet dotted and half-filled with the track, the days to come faded, missed and not known hollow ---------- */
+.sk-pips i.kept {
+  border-color: var(--w-fill);
+  background: var(--w-fill);
+  box-shadow: inset 0 0 0 2px var(--w-gap);
+}
+.sk-pips i.due {
+  border-style: dotted;
+  border-color: var(--w-fill);
+}
+.sk-pips i.wait {
+  border-style: dotted;
+  border-color: var(--w-outline);
+  background: var(--w-track);
+}
+.sk-pips i.later {
+  opacity: .35;
+}
+
+/* ---------- Last week and this week: a name, seven diamonds Monday to Sunday, and the days' initials under them ---------- */
+.sk-weeks {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  row-gap: 11px;
+  column-gap: 14px;
+}
+.sk-week {
+  font-size: 12.5px;
+  color: var(--w-muted);
+}
+.sk-weeks .sk-pips {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  gap: 0;
+}
+.sk-initials {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  margin-top: -5px;
+  font-size: 10.5px;
+  color: var(--w-muted);
+}
+.sk-initials i {
+  font-style: normal;
+}
+
+/* ---------- The widget's body (StreakBody); the Board's widget sizes it ---------- */
+.sk-body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100%;
+}
+.sk-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sk-body.row .sk-top {
+  align-items: center;
+}
+.sk-top .fig {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--w-ink);
+  font-variant-numeric: tabular-nums;
+}
+.sk-top .fig small {
+  margin-left: .3em;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--w-muted);
+}
+.sk-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+/* While today is due: when the day resets, in the warning ink (the theme's --warn-ink on every look). */
+.sk-state small,
+.sk-compact small {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--w-warn);
+}
+.sk-compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.sk-miss {
+  color: var(--w-ink2);
+}
+.sk-miss b,
+.sk-restore b {
+  color: var(--w-ink);
+}
+.sk-restore {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 8px;
+  background: var(--w-plate);
+  font-size: 12.5px;
+  color: var(--w-ink2);
+  white-space: nowrap;
+}
+.sk-restore small {
+  font-size: .92em;
+  color: var(--w-muted);
+}
+.sk-restore .gb-btn {
+  margin-left: auto;
+}
+.sk-restore-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+/* ---------- The plate's cell: a button drawn like Resin's and the primogems', the star in the done green, amber while
+   today is due or a restore is offered ---------- */
+.gb-plate-streak {
+  align-items: stretch;
+  padding: 0;
+}
+.gb-streak-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-hover);
+}
+.gb-streak-btn:hover,
+.gb-streak-btn[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--fill) 7%, transparent);
+}
+.gb-streak-btn:focus-visible {
+  outline-offset: -3px;
+}
+.gb-streak-ico {
+  color: var(--done);
+}
+.gb-streak-ico path,
+.sk-pop-sign path {
+  fill: currentColor;
+  fill-opacity: .25;
+}
+.gb-plate-streak.gb-risk .gb-streak-ico,
+.gb-plate-streak.gb-risk .gb-streak-btn > span > small {
+  color: var(--warn-ink);
+}
+
+/* ---------- Its panel: in the plate's panel style, hanging in the cell under it (StreakPanel.tsx places it from the cell's
+   left edge), level with the sync panel (10 pixels under the plate, whose border is outside the cell), the caret over the
+   cell's middle ---------- */
+.gb-pop-streak {
+  top: calc(100% + 11px);
+  left: 0;
+  width: 320px;
+  /* Not the plate's figures, which it would take from the cell. */
+  font-variant-numeric: normal;
+  /* The marks in the panel's own colours. */
+  --w-fill: var(--fill);
+  --w-outline: var(--outline);
+  --w-gap: var(--surface);
+  --w-muted: var(--muted);
+  --w-track: var(--track);
+}
+/* The caret: a small square turned on its corner, in the panel's border and top colour. */
+.gb-pop-streak::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: calc(var(--caret, 50%) - 6px);
+  width: 12px;
+  height: 12px;
+  rotate: 45deg;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  background: var(--ledger-light);
+}
+.sk-pop-sign {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  color: var(--done);
+}
+.gb-pop-streak.gb-risk .sk-pop-sign {
+  color: var(--warn-ink);
+}
+.gb-pop-streak .sk-weeks {
+  margin: 10px 0 4px;
+}
+.gb-pop-streak .sk-pips i {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+}
+.gb-pop-streak .sk-pips i.kept {
+  box-shadow: inset 0 0 0 2.5px var(--surface);
+}
+
+/* ---------- The profile card's foot: inside the card's border and on its tint, under a hairline; the card's bottom
+   corners are square while it shows. The card's button is named by the foot it is followed by, as the card's classes are
+   frame.css's alone (frame.test.ts) ---------- */
+button:has(+ .gb-who-foot) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.gb-who-foot {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  margin-top: -1px;
+  padding: 8px 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+  border-top-color: color-mix(in srgb, var(--gold) 14%, transparent);
+  border-radius: 0 0 12px 12px;
+  background: color-mix(in srgb, var(--rail-text) 4%, transparent);
+  color: var(--rail-text);
+  /* The diamonds in the rail's gold, on its own colours: its outline and its track in the rail's words, faint. */
+  --w-fill: var(--gold);
+  --w-outline: color-mix(in srgb, var(--rail-text) 35%, transparent);
+  --w-gap: var(--rail);
+  --w-track: color-mix(in srgb, var(--rail-text) 12%, transparent);
+}
+.gb-who-foot-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--rail-muted);
+}
+.gb-who-foot-top .sign {
+  align-self: center;
+  width: 13px;
+  height: 13px;
+  color: var(--gold);
+}
+.gb-who-foot-top b {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--rail-text);
+  font-variant-numeric: tabular-nums;
+}
+.gb-who-foot .sk-pips {
+  gap: 6px;
+}
+.gb-who-foot .sk-pips i {
+  width: 8px;
+  height: 8px;
+}
+/* The rail stays still from page to page: its diamonds do not stamp each time a page opens. */
+.gb-who-foot .sk-pips i.on {
+  animation: none;
+}
+.gb-who-foot .sk-pips i.kept {
+  box-shadow: inset 0 0 0 1.5px var(--rail);
+}
+.gb-who-foot .sk-pips i.wait {
+  border-color: var(--rail-muted);
+}
+.gb-who-foot-line {
+  font-size: 11.5px;
+  text-align: center;
+  color: var(--gold);
+}
+.gb-who-restore {
+  margin-top: -2px;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--t-hover);
+}
+.gb-who-restore:hover {
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
+}
+.gb-who-restore:focus-visible {
+  outline: 2px solid var(--rail-text);
+  outline-offset: 2px;
+}

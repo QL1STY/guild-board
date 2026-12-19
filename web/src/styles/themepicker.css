@@ -5,7 +5,7 @@
  * is the window's own theme.
  */
 
-/* The row gives the tiles the room: beside the text when there is room, otherwise under it, and the text fills whatever line it has. The thirteen tiles are one row that scrolls sideways (the themes design, section 12); the page never does. */
+/* The row gives the tiles the room: beside the text when there is room, otherwise under it, and the text fills whatever line it has. The sixteen tiles are one row that scrolls sideways (the themes design, section 12; the winter design, section 8); the page never does. */
 .set-row.tp-row { flex-wrap: wrap; align-items: flex-start; }
 .set-row.tp-row .set-tx { flex: 1 1 220px; }
 .set-row.tp-row .set-ctl { flex: 1 1 700px; min-width: 0; max-width: 100%; align-items: flex-start; }
@@ -42,7 +42,7 @@
 }
 .tp-wrap.more .tp-fade { opacity: 1; }
 
-/* The small "Nations" mark between Match Windows and Mondstadt: vertical words beside a hairline. A label only. */
+/* The small marks, "Nations" between Match Windows and Mondstadt and "Characters" between Snezhnaya night and Anastasya: vertical words beside a hairline. Labels only. */
 .tp-sep { flex: none; display: grid; place-items: center; width: 22px; }
 .tp-sep span {
   writing-mode: vertical-rl;
@@ -101,6 +101,22 @@
 }
 .tp-tile.on .tp-tick { display: grid; }
 .tp-tick .sign { width: 11px; height: 11px; stroke-width: 2.6; }
+
+/* "Moves" on the tiles of the themes whose window moves, Anastasya's two (the winter design, section 8): a small note in the window's own colours, as the tick is, at the tiny Board's lower left, where its rail is empty; the tick keeps the lower right. */
+.tp-moves {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
 
 /* ---- the tiny Board: rail, a heading bar, two cards with a progress bar, a wide card ---- */
 .tp-board {

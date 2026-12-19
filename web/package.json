@@ -8,7 +8,7 @@
     "build:site-demo": "tsc -b && vite build --mode site-demo",
     "test": "vitest run",
     "e2e": "npm run build && playwright test",
-    "screens": "npm run build && playwright test -c playwright.screens.config.ts --grep-invert \"@1b|@look|@overlay|@scaling|@pulls|@topbar|@readme|@ledger|@gallery|@characters|@friends|@memory|@stars|@site|@stats|@themes|@plan|@widgets|@demoframe\"",
+    "screens": "npm run build && playwright test -c playwright.screens.config.ts --grep-invert \"@1b|@look|@overlay|@scaling|@pulls|@topbar|@readme|@ledger|@gallery|@characters|@friends|@memory|@stars|@site|@stats|@themes|@plan|@widgets|@winter|@promo|@demoframe\"",
     "screens:1b": "npm run build && playwright test -c playwright.screens.config.ts --grep @1b",
     "screens:look": "npm run build && playwright test -c playwright.screens.config.ts --grep @look",
     "screens:overlay": "npm run build && playwright test -c playwright.screens.config.ts --grep @overlay",
@@ -23,11 +23,14 @@
     "screens:themes": "npm run build && playwright test -c playwright.screens.config.ts --grep @themes",
     "screens:plan": "npm run build && playwright test -c playwright.screens.config.ts --grep @plan",
     "screens:widgets": "npm run build && playwright test -c playwright.screens.config.ts --grep @widgets",
+    "screens:winter": "npm run build && playwright test -c playwright.screens.config.ts --grep @winter",
+    "promo": "node screens/encode.mjs --check && npm run build && playwright test -c playwright.screens.config.ts --grep @promo && node screens/encode.mjs",
     "memory:characters": "npm run build && playwright test -c playwright.screens.config.ts --grep @memory",
     "proof:stars": "npm run build && playwright test -c playwright.screens.config.ts --grep @stars",
     "screens:readme":"npm run build && playwright test -c playwright.screens.config.ts --grep @readme",
     "screens:site": "npm run build && playwright test -c playwright.screens.config.ts --grep @site",
-    "test:site-demo": "npm run build:site-demo && playwright test -c playwright.screens.config.ts --grep @demoframe"
+    "test:site-demo": "npm run build:site-demo && playwright test -c playwright.screens.config.ts --grep @demoframe",
+    "design-system": "node ../tools/design-system/build.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "5.3.0",

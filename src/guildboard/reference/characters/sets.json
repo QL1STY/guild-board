@@ -1,5 +1,69 @@
 {
  "sets": {
+  "empyrean-sojourn": {
+   "name": "Empyrean Sojourn",
+   "two": [
+    {
+     "stat": "er",
+     "values": [
+      20
+     ],
+     "when": "always",
+     "condition": ""
+    }
+   ],
+   "four": [
+    {
+     "stat": "dmg",
+     "values": [
+      25
+     ],
+     "when": "met",
+     "condition": "Elemental Skill and Elemental Burst DMG"
+    }
+   ],
+   "icons": {
+    "flower": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/0aa8c95e02a8bdd0b2ea25e4b094ff9e_3000149088026768536.png",
+    "plume": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/951d3ae0d6a1d6bdd8ddb06eed3002ee_6406965561363131105.png",
+    "sands": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/c9504d188b23eef439a46cb5870adbce_1580966125590576540.png",
+    "goblet": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/642cbd68a4723b00282b2a246be034ef_7367182107622537851.png",
+    "circlet": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/e73375b6770df5a434ef7f538bf85b97_4461476710904678661.png"
+   },
+   "entry": "13916",
+   "notes": "Version 7.3 (insider-gaming.com, 2026-12-06, checked 2026-12-17). the 4-piece's text adds that the set may gain new effects when the Xiao Lanterns rise again; nothing to count yet"
+  },
+  "epochal-advent": {
+   "name": "Epochal Advent",
+   "two": [
+    {
+     "stat": "atk_pct",
+     "values": [
+      18
+     ],
+     "when": "always",
+     "condition": ""
+    }
+   ],
+   "four": [
+    {
+     "stat": "cr",
+     "values": [
+      20
+     ],
+     "when": "met",
+     "condition": "CRIT Rate of Cryo DMG, while holding a Starspark (one per Elemental Skill, Elemental Burst or Normal Attack, up to 2; one lost every 3s on the field)"
+    }
+   ],
+   "icons": {
+    "flower": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/692f611a181203f3d26a5488db0f7c83_1419304807114283817.png",
+    "plume": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/50121d4d615d83b98afd7e1b6425b7bc_3236533074833628568.png",
+    "sands": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/07928b269dbe97001a5b9fa328602bb2_4641100617064549515.png",
+    "goblet": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/8d50dd7daccdbef0fe36a838f6173340_5669769797634246281.png",
+    "circlet": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/12d0c9ed6eeaabb7b53ed178804d2138_4776779937370999956.png"
+   },
+   "entry": "13915",
+   "notes": "Version 7.3 (insider-gaming.com, 2026-12-06, checked 2026-12-17). not counted: a further 20% CRIT Rate when that Cryo DMG is Stellar Glimmer reaction DMG"
+  },
   "heart-of-the-furnace": {
    "name": "Heart of the Furnace",
    "two": [
@@ -1792,11 +1856,12 @@
    "notes": "Passive not counted"
   }
  },
- "checked": "2026-10-29",
+ "checked": "2026-12-17",
  "sources": [
-  "https://sg-wiki-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page?entry_page_id=<id> (each set's entry: the pieces; the numbers of its 2-piece and 4-piece bonuses were read into `two` and `four`, and their text is read from the wiki at runtime), checked 2026-10-29",
+  "https://sg-wiki-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page?entry_page_id=<id> (each set's entry: the pieces; the numbers of its 2-piece and 4-piece bonuses were read into `two` and `four`, and their text is read from the wiki at runtime), checked 2026-12-17",
   "https://allthings.how/genshin-impact-7-0-artifact-sets-scarlet-proof-and-heart-of-the-furnace-explained/ : 'Version 7.0 adds two new five-star artifact sets ... Scarlet Proof and Heart of the Furnace'; the post quotes Genshin Impact's own announcement of 2026-08-06 for Version 7.0 'Everwinter Without Mercy'; checked 2026-10-29",
   "https://allthings.how/celestial-gift-artifact-set-in-genshin-impact-bonuses-best-characters-and-stats/ : Celestial Gift 'arriving in Genshin Impact's Version 6.6 update', from a new domain in 6.6 (updated 2026-05-20); checked 2026-10-29",
-  "The wiki's set entries in out/raw: the newest set entries (ids 11222 and 11223) have pictures uploaded on 2026-08-03, before 7.0's release on 2026-08-12; no set entry is newer, and a web search on 2026-10-29 found no artifact set announced for 7.1 or 7.2 (https://www.icy-veins.com/genshin-impact/news/genshin-impact-everything-we-know-about-the-new-7-0-artifacts/ lists 7.0's two as the latest)"
+  "The wiki's set entries in out/raw: the newest set entries (ids 11222 and 11223) have pictures uploaded on 2026-08-03, before 7.0's release on 2026-08-12; no set entry is newer, and a web search on 2026-10-29 found no artifact set announced for 7.1 or 7.2 (https://www.icy-veins.com/genshin-impact/news/genshin-impact-everything-we-know-about-the-new-7-0-artifacts/ lists 7.0's two as the latest)",
+  "https://insider-gaming.com/genshin-impact-7-3-artifacts/ : 'two new Artifacts being introduced in Genshin Impact 7.3: Epochal Advent and Empyrean Sojourn' (2026-12-06), as https://games.gg/genshin-impact/guides/all-new-artifacts-in-genshin-impact-7-3/ (updated 2026-12-07) says too; the wiki's entries 13915 and 13916 have pictures uploaded on 2026-12-09, and none newer; checked 2026-12-17"
  ]
 }

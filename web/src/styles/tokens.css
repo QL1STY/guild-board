@@ -231,6 +231,9 @@
   --w-kind-reset: #6A6659;
   --w-kind-banner: #A6751F;
   --w-kind-event: #B0573F;
+  /* The warning ink on a widget, the theme's --warn-ink (the winter plan, Task 4): the commission streak's words while today
+     is due. --w-gold-ink turns into the accent on some looks, where "resets in 5 h 12 min" would read as good news. */
+  --w-warn: #7A5418;
 }
 
 /*
@@ -288,4 +291,6 @@
   --w-kind-reset: #A9B0C0;
   --w-kind-banner: #E2C98F;
   --w-kind-event: #E89A84;
+  /* The warning ink over the game: the light gold the dark themes give --warn-ink. */
+  --w-warn: #E8CB84;
 }

@@ -10,6 +10,7 @@ import { Plate } from './Plate.tsx'
 import { ProfileCard } from './ProfileCard.tsx'
 import { ChangesModal } from './ChangesModal.tsx'
 import { UpdateNotice, useInstall } from './UpdateNotice.tsx'
+import { WinterLights } from '../sky/WinterLights.tsx'
 
 /** Each page with its sign (look pass spec 14.1), in the rail's order. */
 const NAV: { page: Page; label: string; sign: SignName }[] = [
@@ -117,7 +118,7 @@ export function Frame({
       {!bare && (
         <nav className="gb-rail" aria-label="Pages">
           <div className="gb-brand">✦ Guild Board</div>
-          {status !== null && <ProfileCard status={status} />}
+          {status !== null && <ProfileCard status={status} live={live} />}
           {/* The Gallery only while the player has it turned on (the ledger design, section 7). */}
           {NAV.filter((item) => item.page !== 'gallery' || live.settings?.gallery_enabled === true)
             .map((item) => (
@@ -137,6 +138,7 @@ export function Frame({
         </nav>
       )}
       <main className={wide ? 'gb-main wide' : 'gb-main'}>
+        {!bare && <WinterLights />}
         <NoteHost />
         {!bare && (
           <header className="gb-top">

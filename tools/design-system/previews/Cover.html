@@ -1,0 +1,67 @@
+<!-- @dsCard height=300 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guild Board</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--surface); color: var(--ink); font-family: var(--font-sans); overflow: hidden; }
+  .cv-cover { position: relative; height: 300px; overflow: hidden; }
+  .cv-art { position: absolute; top: 0; left: 480px; width: 480px; height: 300px; overflow: hidden; }
+  .cv-art svg { display: block; width: 480px; height: 300px; }
+  .cv-rail { fill: var(--rail); }
+  .cv-brand { fill: var(--fill); }
+  .cv-accent { fill: var(--gold); }
+  .cv-relief { fill: var(--track); }
+  .cv-ready { fill: var(--done); }
+  .cv-blk { rx: var(--radius-12); }
+  .cv-pip { fill: var(--gold); }
+  .cv-pip.cv-missed { fill: none; stroke: var(--rail-muted); stroke-width: 1.5px; }
+  .cv-pip.cv-today { fill: none; stroke: var(--gold); stroke-width: 1.5px; stroke-dasharray: 2 2; }
+  .cv-pip.cv-later { fill: none; stroke: var(--rail-muted); stroke-width: 1.5px; stroke-opacity: .45; }
+  .cv-words { position: absolute; left: 32px; bottom: 28px; max-width: 440px; }
+  .cv-name { margin: 0; font-size: 112px; line-height: .95; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+  .cv-tag { margin: 12px 0 0 4px; font-size: 14px; line-height: 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="cv-cover">
+<div class="cv-art" aria-hidden="true">
+<svg viewBox="0 0 480 300" width="480" height="300">
+<!--
+  blocks      rail 204x324 bled off the top and the foot (the window's rail: the deep) · fill 96x168 (the progress gold: the brand) · gold 96x108 bled off the foot (the rail's gold: the accent) · track 72x204 bled off the top and the right (the relief) · done 48x48 once (it only ever means ready) · about 35% of 960x300
+  arrangement one tall rail slab with satellites, as the window composes: the rail at the left, cards beside it across 12 px gutters
+  pattern     the commission streak's two weeks of pips on the rail ("the marks: signs, pips, seals, rings" in the README): fourteen diamonds, gold for a done day, one hollow for the missed day, today dashed while due, the days to come faint
+  scales      sides from space-cell-height and space-cell-gap (96, 168, 204 = 2 x 96 + 12, 108 = 96 + 12); gutters space-cell-gap; the pips 14 across at a 28 pitch (4 x space-pips-gap); corners radius-12
+-->
+<rect class="cv-rail cv-blk" x="96" y="-12" width="204" height="324" rx="12"/>
+<rect class="cv-brand cv-blk" x="312" y="24" width="96" height="168" rx="12"/>
+<rect class="cv-accent cv-blk" x="312" y="204" width="96" height="108" rx="12"/>
+<rect class="cv-relief cv-blk" x="420" y="-12" width="72" height="204" rx="12"/>
+<rect class="cv-ready cv-blk" x="420" y="204" width="48" height="48" rx="12"/>
+<g>
+<rect class="cv-pip" x="107" y="215" width="14" height="14" transform="rotate(45 114 222)"/>
+<rect class="cv-pip" x="135" y="215" width="14" height="14" transform="rotate(45 142 222)"/>
+<rect class="cv-pip cv-missed" x="163" y="215" width="14" height="14" transform="rotate(45 170 222)"/>
+<rect class="cv-pip" x="191" y="215" width="14" height="14" transform="rotate(45 198 222)"/>
+<rect class="cv-pip" x="219" y="215" width="14" height="14" transform="rotate(45 226 222)"/>
+<rect class="cv-pip" x="247" y="215" width="14" height="14" transform="rotate(45 254 222)"/>
+<rect class="cv-pip" x="275" y="215" width="14" height="14" transform="rotate(45 282 222)"/>
+<rect class="cv-pip" x="107" y="251" width="14" height="14" transform="rotate(45 114 258)"/>
+<rect class="cv-pip" x="135" y="251" width="14" height="14" transform="rotate(45 142 258)"/>
+<rect class="cv-pip" x="163" y="251" width="14" height="14" transform="rotate(45 170 258)"/>
+<rect class="cv-pip cv-today" x="191" y="251" width="14" height="14" transform="rotate(45 198 258)"/>
+<rect class="cv-pip cv-later" x="219" y="251" width="14" height="14" transform="rotate(45 226 258)"/>
+<rect class="cv-pip cv-later" x="247" y="251" width="14" height="14" transform="rotate(45 254 258)"/>
+<rect class="cv-pip cv-later" x="275" y="251" width="14" height="14" transform="rotate(45 282 258)"/>
+</g>
+</svg>
+</div>
+<div class="cv-words">
+<h1 class="cv-name">Guild<br>Board</h1>
+<p class="cv-tag">Your Genshin day on one board.</p>
+</div>
+</div>
+</body>
+</html>

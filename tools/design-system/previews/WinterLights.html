@@ -1,0 +1,29 @@
+<!-- @dsCard group="Winter" height=250 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WinterLights</title>
+<style>
+  body { margin: 0; }
+  .ds-top { position: relative; height: 110px; padding: 16px 20px 0; background: var(--page); }
+  .ds-plate { position: absolute; top: 34px; right: 20px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement;
+  // The top of the Board in two themes: the classic lights on Parchment, the frost lights on Anastasya, with the plate
+  // hanging in front of the cable as in the window. (Not "top": a classic script cannot declare it, it is window.top.)
+  function boardTop(theme) {
+    return h('div', { className: 'ds-top', 'data-theme': theme },
+      h(G.WinterLights, { theme: theme }),
+      h('div', { className: 'ds-plate' }, h(G.Plate, null,
+        h(G.PlateCell, { kind: 'resin', value: '148', max: '200', sub: 'full in 6 h 24 min' }),
+        h(G.PlateCell, { kind: 'streak', streak: G.demoStreaks.done, now: G.demoNow }))));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, boardTop('parchment'), boardTop('anastasya')));
+</script>
+</body>
+</html>

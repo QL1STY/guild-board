@@ -239,10 +239,13 @@ def test_the_reference_is_the_checked_one():
         "welkin_per_day": 90,
         "gnostic_hymn": {"primogems": 680, "fates": 4},
     }
-    assert reference["checked"] == "2026-10-24"
+    # Checked again for 7.3 (2026-12-16): two counts of 7.3 give the same per-source numbers, so the sources stand.
+    assert reference["checked"] == "2026-12-17"
     assert reference["references"] == [
         "https://timesaver.gg/blog/genshin-7-1-free-primogems",
         "https://www.gamsgo.com/blog/genshin-impact-6-6-pull-count",
         "https://uu-top.com/en/blog/genshin-7-2-pull-count",
         "https://www.u7buy.com/blog/genshin-impact-7-2-primogem-count/",
+        "https://www.gamsgo.com/blog/genshin-impact-7-3-pull-count",
+        "https://www.u7buy.com/blog/genshin-impact-7-3-primogem-count/",
     ]

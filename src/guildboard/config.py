@@ -34,7 +34,9 @@ PICTURE_QUALITIES = ("high", "medium", "low")  # the Characters pages' big pictu
 THEMES = (
     "parchment", "midnight", "slate", "dusk", "mist", "system",
     "mondstadt", "liyue", "inazuma", "sumeru", "fontaine", "natlan", "snezhnaya",
-)  # the interface's look: the five looks, "system" (follows Windows), then the seven nations (the themes design, sections 2 and 12)
+    "snezhnaya-night", "anastasya", "anastasya-night",
+)  # the interface's look: the five looks, "system" (follows Windows), the seven nations (the themes design, sections 2 and 12),
+# then Snezhnaya night, Anastasya and Anastasya night (the winter design, section 8)
 
 
 @dataclass(frozen=True)
@@ -125,6 +127,13 @@ class Settings:
     # Sync my data (the online design, section 5): the player's own data is copied to their online account and back. On once
     # they are signed in; nothing happens before that, whatever this says.
     sync_my_data: bool = True
+    # The commission streak's restores (the winter design, 7.4): {"uid", "day", "at"} each, for every account and PC, synced.
+    # An entry of another shape is a newer version's and is kept as it is. Changed only by Restore and its undo.
+    streak_restores: list[dict[str, Any]] = field(default_factory=list)
+    streak_on_plate: bool = False  # the streak's cell on the top bar
+    streak_in_profile: bool = True  # the streak at the foot of the profile card
+    winter_decorations: bool = True  # the lights and the snow from 18 December to 7 January (the winter design, section 9)
+    winter_snow: str = "behind"  # where the snow falls: one of WINTER_SNOW
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -133,11 +142,13 @@ class Settings:
 MAX_FOLDER_CHARS = 1000  # a pasted folder's path, at most
 MAX_GALLERY_FOLDERS = 20  # folders the player may add to the gallery, at most
 MAX_PRICE = 100_000  # a pack's corrected price, at most
+MAX_RESTORES = 500  # entries of the streak's restores, at most
+WINTER_SNOW = ("behind", "front", "off")  # the snow falls behind the cards, in front of them, or not at all
 
 # The settings that hold one of a few words.
 CHOICES: dict[str, tuple[str, ...]] = {
     "commission_region": REGIONS, "fishing_rule": FISHING_RULES, "spending_currency": CURRENCIES,
-    "picture_quality": PICTURE_QUALITIES, "theme": THEMES,
+    "picture_quality": PICTURE_QUALITIES, "theme": THEMES, "winter_snow": WINTER_SNOW,
 }
 
 
@@ -190,6 +201,16 @@ def _folders(value: Any) -> list[str] | None:
     return kept
 
 
+def _restores(value: Any) -> list[dict[str, Any]] | None:
+    """The streak's restores as given, when they are a list of at most MAX_RESTORES objects; None otherwise. What an
+    object holds is not looked at here: an entry of another shape is a newer version's, and is kept."""
+    if not isinstance(value, list) or len(value) > MAX_RESTORES:
+        return None
+    if not all(isinstance(entry, dict) and all(isinstance(key, str) for key in entry) for entry in value):
+        return None
+    return list(value)
+
+
 def _coerce(name: str, value: Any, default: Any) -> Any:
     if isinstance(default, bool):
         return value if isinstance(value, bool) else default
@@ -208,6 +229,9 @@ def _coerce(name: str, value: Any, default: Any) -> Any:
     if name == "spending_prices":
         prices = _prices(value)
         return prices if prices is not None else default
+    if name == "streak_restores":
+        restores = _restores(value)
+        return restores if restores is not None else default
     if name == "overlay_display":
         return value if isinstance(value, str) and len(value) <= MAX_DISPLAY_CHARS and _writable(value) else default
     is_int = isinstance(value, int) and not isinstance(value, bool)

@@ -45,10 +45,13 @@ def test_the_served_page_carries_the_chosen_theme(core, tmp_path):
             assert 'data-theme="dusk"' in page.text and "built" in page.text
         assert client.put("/api/settings", json={"theme": "neon"}).status_code == 200
         assert client.get("/api/settings").json()["theme"] == "dusk"
-        for nation in ("mondstadt", "liyue", "inazuma", "sumeru", "fontaine", "natlan", "snezhnaya"):
-            assert client.put("/api/settings", json={"theme": nation}).status_code == 200
-            assert client.get("/api/settings").json()["theme"] == nation
-            assert f'data-theme="{nation}"' in client.get("/").text
+        for theme in (
+            "mondstadt", "liyue", "inazuma", "sumeru", "fontaine", "natlan", "snezhnaya",
+            "snezhnaya-night", "anastasya", "anastasya-night",
+        ):
+            assert client.put("/api/settings", json={"theme": theme}).status_code == 200
+            assert client.get("/api/settings").json()["theme"] == theme
+            assert f'data-theme="{theme}"' in client.get("/").text
 
 
 def _events(queue) -> list[str]:
@@ -178,3 +181,28 @@ def test_ledger_spent_hidden_is_a_setting_that_stays(client, core):
     assert client.get("/api/settings").json()["ledger_spent_hidden"] is True
     assert client.put("/api/settings", json={"ledger_spent_hidden": False}).status_code == 200
     assert client.get("/api/settings").json()["ledger_spent_hidden"] is False
+
+
+def test_the_streak_and_winter_settings_are_saved_and_stay_on_this_pc(client, core):
+    settings = client.get("/api/settings").json()
+    assert (settings["streak_on_plate"], settings["streak_in_profile"]) == (False, True)
+    assert (settings["winter_decorations"], settings["winter_snow"], settings["streak_restores"]) == (True, "behind", [])
+    changes = {"streak_on_plate": True, "streak_in_profile": False, "winter_decorations": False, "winter_snow": "front"}
+    assert client.put("/api/settings", json=changes).status_code == 200
+    saved = load_settings(core.paths.settings_path)
+    assert (saved.streak_on_plate, saved.streak_in_profile, saved.winter_decorations, saved.winter_snow) == (
+        True, False, False, "front",
+    )
+    assert client.put("/api/settings", json={"winter_snow": "above"}).status_code == 200  # refused: it stays
+    assert client.get("/api/settings").json()["winter_snow"] == "front"
+    for name in changes:  # none of them leaves a line for sync
+        assert core.store.sync_pending("settings", name) is None
+
+
+def test_the_restores_are_not_set_through_the_settings(client, core):
+    # Restore and its undo check a restore before they write it (the winter design, 7.4); the settings route does not.
+    restore = {"uid": 700000001, "day": "2026-10-12", "at": "2026-10-13T08:00:00+00:00"}
+    assert client.put("/api/settings", json={"streak_restores": [restore]}).status_code == 200
+    assert client.get("/api/settings").json()["streak_restores"] == []
+    assert load_settings(core.paths.settings_path).streak_restores == []
+    assert core.store.sync_pending("settings", "streak_restores") is None

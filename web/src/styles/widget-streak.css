@@ -1,0 +1,152 @@
+/*
+ * The Commission streak widget (the winter design, 7.5; its accepted mockup, mockup.css "C: a widget on the Board" and
+ * "2 × 1: two rows"): 2 × 1, 2 × 2 and 3 × 2, everything in it scaled with the widget ("the contents scale with the
+ * window", the player's words), in container units of its body. The body has no padding of its own here: the streak's root,
+ * .sk-widget, is a size container that fills it, and what is in it pads itself in those units. It always fits, so the
+ * body's fading strip (.w-scroll's bottom padding, --fade) is empty. The view chooses the layout (streakview.ts,
+ * widgetLayout): .full from two cells tall, .row at one. The marks and the body's base look are streak.css's; only the
+ * widget roles are drawn with.
+ */
+.w-body:has(> .sk-widget) {
+  --fade: 0px;
+  padding-inline: 0;
+  padding-top: 0;
+}
+.sk-widget {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: size;
+}
+.sk-widget > .sk-body {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+/* ---------- Two cells tall: the count large, today's seal on the right, the two weeks, and the Restore line ---------- */
+.sk-widget .sk-body {
+  --d: clamp(10px, min(6.4cqi, 11.5cqh), 30px);
+  justify-content: space-between;
+  gap: 3cqh;
+  padding: 3cqh 5cqi 5cqh;
+}
+.sk-widget .sk-top {
+  align-items: center;
+}
+.sk-widget .sk-top .fig {
+  font-size: clamp(34px, min(36cqh, 21cqi), 120px);
+}
+.sk-widget .sk-top .fig small {
+  margin-left: .3em;
+  font-size: clamp(13px, min(8.5cqh, 5.2cqi), 28px);
+  font-weight: 700;
+}
+.sk-widget .seal {
+  height: auto;
+  padding: .3em .75em .3em .6em;
+  font-size: clamp(12px, min(7cqh, 4.2cqi), 22px);
+}
+.sk-widget .sk-state small {
+  font-size: clamp(11.5px, min(6cqh, 3.6cqi), 18px);
+}
+.sk-widget .sk-weeks {
+  row-gap: calc(var(--d) * .75);
+  column-gap: 4cqi;
+}
+.sk-widget .sk-week {
+  font-size: clamp(11px, min(6cqh, 3.7cqi), 18px);
+}
+.sk-widget .sk-pips i {
+  box-sizing: border-box;
+  width: var(--d);
+  height: var(--d);
+  border-width: max(1.5px, calc(var(--d) / 7));
+}
+.sk-widget .sk-pips i.kept {
+  box-shadow: inset 0 0 0 calc(var(--d) / 4.5) var(--w-gap);
+}
+.sk-widget .sk-initials {
+  margin-top: -1cqh;
+  font-size: clamp(9.5px, min(4.2cqh, 2.8cqi), 14px);
+}
+.sk-widget .sk-restore {
+  gap: 3cqi;
+  padding: 2cqh 2cqh 2cqh 3cqi;
+  font-size: clamp(11.5px, min(6cqh, 3.6cqi), 17px);
+}
+/* With the Restore line the marks give it room. */
+.sk-widget .sk-body.has-restore {
+  --d: clamp(10px, min(5.6cqi, 8.6cqh), 26px);
+  gap: 2cqh;
+}
+.sk-widget .sk-body.has-restore .sk-top .fig {
+  font-size: clamp(30px, min(27cqh, 19cqi), 104px);
+}
+
+/* ---------- One cell tall: the count on the left and today's state on the right in one line (Done today; 1 of 4 today and
+   the time left; or the missed day and Restore), and under them this week's seven diamonds across the whole width ---------- */
+.sk-widget .sk-body.row {
+  --d: clamp(9px, min(4.2cqi, 19cqh), 18px);
+  justify-content: center;
+  gap: 9cqh;
+  padding: 5cqh 5cqi 7cqh;
+}
+.sk-widget .sk-body.row .sk-top .fig {
+  font-size: clamp(24px, 40cqh, 52px);
+}
+.sk-widget .sk-compact {
+  gap: 2.4cqi;
+  font-size: clamp(11.5px, min(15cqh, 3.5cqi), 16px);
+}
+.sk-widget .sk-compact small {
+  font-size: 1em;
+}
+.sk-widget .sk-body.row .sk-weeks {
+  display: block;
+}
+.sk-widget .sk-body.row .sk-week,
+.sk-widget .sk-body.row .sk-initials {
+  display: none;
+}
+.sk-widget .sk-body.row .sk-pips {
+  width: 100%;
+}
+
+/* ---------- Before any history is read: one sentence and the way to the Ledger, beside it one cell tall ---------- */
+.sk-none {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4cqh;
+  padding: 3cqh 5cqi 5cqh;
+}
+.sk-none p {
+  max-width: 34ch;
+  margin: 0;
+  font-size: clamp(12.5px, min(6.5cqh, 4cqi), 17px);
+  line-height: 1.4;
+  color: var(--w-ink2);
+}
+.sk-none .gb-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.sk-none.row {
+  flex-direction: row;
+  align-items: center;
+  gap: 3cqi;
+  padding: 4cqh 5cqi;
+}
+.sk-none.row p {
+  flex: 1;
+  max-width: none;
+  font-size: clamp(11.5px, min(17cqh, 3.4cqi), 13px);
+  line-height: 1.3;
+}

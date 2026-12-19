@@ -38,7 +38,8 @@ def main() -> None:
         characters.VERDICT = True
     paths = AppPaths(args.data_dir)
     paths.ensure()
-    core = Core(paths, demo=True, demo_now=datetime.fromisoformat(args.demo_now))
+    # An empty process list: the demo's pictures never show a game being played on this PC.
+    core = Core(paths, demo=True, demo_now=datetime.fromisoformat(args.demo_now), process_lister=lambda: set())
     listed = json.loads((core.art.demo_dir / "pictures.json").read_text(encoding="utf-8"))
     core.art._pictures = lambda: listed  # every listed picture has an address; none is served
     asyncio.run(serve(core, port=0, web_dir=default_web_dir()))

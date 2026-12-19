@@ -18,7 +18,7 @@ import { SCREENS_OUT } from './out.ts'
  *     with the Theater not played and with no pictures kept, and its settings in Edit; Friends online at 2 × 2 and 2 × 1, and signed out;
  *   - the overlay at 2,560 × 1,440 over a light and a dark stand-in for the game, as screens.spec.ts stages them: Next up 2 × 2,
  *     Calendar 2 × 2, Endgame resets 2 × 1 and Friends online 2 × 1, open;
- *   - the Board with all five in each of the five looks and the seven nations.
+ *   - the Board with all five in each of the five looks, the seven nations and the winter release's three.
  * The banners' faces are stand-ins the test draws itself (the route `**\/api/icon/calendar.face.*`): nothing is fetched. The demo's
  * data is made up.
  *
@@ -30,6 +30,8 @@ const FOLDER = path.join(SCREENS_OUT, '2026-11-15-widgets-screens')
 const WIDGETS = '@widgets'
 const LOOKS = ['parchment', 'midnight', 'slate', 'dusk', 'mist'] as const
 const NATIONS = ['mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'snezhnaya'] as const
+/** The winter release's three themes (the winter design, section 8). */
+const WINTER = ['snezhnaya-night', 'anastasya', 'anastasya-night'] as const
 
 /** Stand-ins for the game, as screens.spec.ts has them: set on the page's html, which the overlay leaves see-through. */
 const GAMES: [name: string, backdrop: string][] = [
@@ -319,7 +321,7 @@ for (const [name, backdrop] of GAMES) {
   })
 }
 
-// The Board with all five (the Calendar at its starting size, 6 × 4), in each of the five looks and the seven nations (api.put('/api/settings', { theme }), as themes.spec.ts does).
+// The Board with all five (the Calendar at its starting size, 6 × 4), in each of the five looks, the seven nations and the winter release's three (api.put('/api/settings', { theme }), as themes.spec.ts does).
 const ALL_FIVE: Widget[] = [
   nextUp('all-nextup', 2, 4, 0, 0),
   friends('all-fr', 2, 2, 0, 4),
@@ -328,7 +330,7 @@ const ALL_FIVE: Widget[] = [
   endgameResets('all-eg', 3, 2, 5, 4),
 ]
 
-for (const look of [...LOOKS, ...NATIONS]) {
+for (const look of [...LOOKS, ...NATIONS, ...WINTER]) {
   test(`widgets: the Board with all five on ${look}`, { tag: WIDGETS }, async ({ page, core, api }) => {
     await api.put('/api/settings', { theme: look })
     await standInFaces(page)

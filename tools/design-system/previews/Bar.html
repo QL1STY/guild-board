@@ -1,0 +1,32 @@
+<!-- @dsCard group="Marks" height=190 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bar</title>
+<style>
+  body { margin: 0; padding: 18px 22px; }
+  .ds-rows { display: grid; gap: 16px; width: 440px; padding: 14px 16px; border: 1px solid var(--w-border); border-radius: var(--radius-12); background: var(--w-bg); color: var(--w-ink); }
+  .ds-row { display: grid; gap: 6px; font-size: 13px; }
+  .ds-row .ds-top { display: flex; justify-content: space-between; }
+  .ds-row b { font-weight: 800; }
+  .ds-row small { color: var(--w-muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement;
+  function row(label, value, bar) {
+    return h('div', { className: 'ds-row' }, h('div', { className: 'ds-top' }, h('span', null, label), value), bar);
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'ds-rows' },
+      row('Realm currency', h('span', null, h('b', null, '1,840'), h('small', null, ' of 2,400')), h(G.Bar, { value: 1840, max: 2400 })),
+      row('Achievements in Natlan', h('span', null, h('b', null, '62'), h('small', null, ' of 180')), h(G.Bar, { value: 62, max: 180 })),
+      row('This week', h('small', null, '4 of 7 days'), h(G.Bar, { value: 4, max: 7, notches: 7 }))
+    )
+  );
+</script>
+</body>
+</html>

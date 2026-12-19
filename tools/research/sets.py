@@ -5,7 +5,7 @@ Run: uv run python tools/research/sets.py            builds out/sets.json from e
      uv run python tools/research/sets.py --draft A B  prints the texts of the sets at positions A..B of the 4 and 5 star list
 
 Source: https://sg-wiki-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page?entry_page_id=<id> for each set entry in
-out/inventory.json, checked 2026-10-29 (the game's own text, kept in the checker's working data under out/ and never shipped). A set's `artifact_list` keys do not match its pieces
+out/inventory.json, checked 2026-12-17 (the game's own text, kept in the checker's working data under out/ and never shipped). A set's `artifact_list` keys do not match its pieces
 (`sands_of_eon` holds the Plume, and so on); each piece's `position` is right, so pieces are placed by `position`.
 """
 from __future__ import annotations
@@ -19,13 +19,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import effects_lib as fx  # noqa: E402
 import wikiapi as w  # noqa: E402
 
-CHECKED = "2026-10-29"
+CHECKED = "2026-12-17"
 SHIPPED = w.HERE.parents[1] / "src" / "guildboard" / "reference" / "characters" / "sets.json"   # the schema's shape; out/sets.json keeps the fuller record
 SLOT_OF_POSITION = {"Flower of Life": "flower", "Plume of Death": "plume", "Sands of Eon": "sands",
                     "Goblet of Eonothem": "goblet", "Circlet of Logos": "circlet"}
 SOURCES = [
     "https://sg-wiki-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page?entry_page_id=<id> (each set's entry: the pieces; the numbers of "
-    "its 2-piece and 4-piece bonuses were read into `two` and `four`, and their text is read from the wiki at runtime), checked 2026-10-29",
+    f"its 2-piece and 4-piece bonuses were read into `two` and `four`, and their text is read from the wiki at runtime), checked {CHECKED}",
 ]
 
 
@@ -134,7 +134,8 @@ def main() -> None:
     for key, r in result.items():
         note = r["notes"]
         if r["version"]:
-            note = f"Version {r['version']} ({r['version_source']}), so not newer than 7.1. " + note
+            later = "" if r["released_after_7_1"] else ", so not newer than 7.1"
+            note = f"Version {r['version']} ({r['version_source']}){later}. " + note
         slim[key] = {
             "name": r["name"], "two": r["two"], "four": r["four"],
             "icons": r["icons"], "entry": str(r["entry_id"]), "notes": note.strip(),

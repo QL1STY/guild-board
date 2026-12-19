@@ -73,10 +73,11 @@ async def run_headless(
     stop: asyncio.Event | None = None,
     demo_now: datetime | None = None,
     invite: str | None = None,
+    process_lister: Callable[[], set[str]] | None = None,
 ) -> int:
     """Run the core alone, serving the API on 127.0.0.1, until interrupted or `stop` is set. `invite` is the code of an
-    invite link this start was opened with."""
-    core = Core(paths, demo=demo, demo_now=demo_now)
+    invite link this start was opened with. `process_lister` replaces the read of the process list (--demo-no-game)."""
+    core = Core(paths, demo=demo, demo_now=demo_now, process_lister=process_lister)
     if invite is not None:
         await core.online.offer_invite(invite)
     await serve(core, port=port, web_dir=default_web_dir(), ready=ready, stop=stop)
@@ -155,6 +156,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="with --demo: show Endgame, which is hidden (the browser tests run with it shown)",
     )
     parser.add_argument(
+        "--demo-no-game", action="store_true",
+        help="with --demo and --no-shell: the demo never sees the game running, whatever the process list says (the browser"
+        " tests start their cores with it, so that a game played on the PC changes none of them)",
+    )
+    parser.add_argument(
         "--verdict", action="store_true",
         help="accepted and does nothing: the planner's verdict has been on since 2.2.0 (kept so older scripts still start)",
     )
@@ -169,6 +175,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     if args.endgame and not args.demo:
         print("--endgame needs --demo.")
+        return 2
+    if args.demo_no_game and not args.demo:
+        print("--demo-no-game needs --demo.")
+        return 2
+    if args.demo_no_game and args.shell:
+        print("--demo-no-game needs --no-shell.")
         return 2
     if args.endgame:
         characters.ENDGAME = True
@@ -192,7 +204,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.shell:
             return _run_for_shell(paths, demo=args.demo, demo_now=demo_now)
         setup_logging(paths.logs_dir)
-        return asyncio.run(run_headless(paths, demo=args.demo, port=args.port, demo_now=demo_now, invite=invite))
+        # A demo kept from the game reads an empty process list: the browser tests' cores (e2e/fixtures.ts).
+        process_lister = (lambda: set()) if args.demo_no_game else None
+        return asyncio.run(run_headless(
+            paths, demo=args.demo, port=args.port, demo_now=demo_now, invite=invite, process_lister=process_lister,
+        ))
     except KeyboardInterrupt:
         return 0
     except StoreError as error:

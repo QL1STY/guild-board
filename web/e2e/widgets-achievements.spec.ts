@@ -455,27 +455,27 @@ test('Achievement progress shows the ticks against all and the primogems to earn
     { id: 'progress-l', type: 'progress', w: 3, h: 2, settings: {} },
   ])
   const [small, large] = ['progress-s', 'progress-l'].map((id) => widgetById(page, id))
-  const ticked = (1219 / 1854) * 100 // 65.75
+  const ticked = (1219 / 1923) * 100 // 63.39
   for (const widget of [small, large]) {
-    // The demo has ticked 1,219 of 1,854 and has 5,815 primogems to earn; the heading says what is left.
+    // The demo has ticked 1,219 of 1,923 and has 6,265 primogems to earn; the heading says what is left.
     await expect(counted(widget.locator('.prog-top .fig'))).toHaveText('1,219')
-    await expect(widget.locator('.prog-top')).toContainText('of 1,854 ticked')
-    await expect(widget.locator('.w-meta')).toHaveText('635 left')
+    await expect(widget.locator('.prog-top')).toContainText('of 1,923 ticked')
+    await expect(widget.locator('.w-meta')).toHaveText('704 left')
     // The bar is the visual centre, with its percentage at its end.
     await expect(widget.locator('[data-centre] .bar')).toBeVisible()
     expect(parseFloat((await widget.locator('[data-centre] .bar-fill').getAttribute('style'))!.replace('width:', ''))).toBeCloseTo(ticked, 1)
-    await expect(widget.locator('[data-centre] .prog-percent')).toHaveText('66%')
+    await expect(widget.locator('[data-centre] .prog-percent')).toHaveText('63%')
     // HoYoLAB's count is not shown, nor when it was counted.
     await expect(widget).not.toContainText('HoYoLAB')
     await expect(widget).not.toContainText('Read at')
   }
   // The primogems to earn come with room: not at 2 × 1, at 3 × 2 with the primogem's picture, here its sign, and what is left.
-  await expect(small.getByText(/5,815/)).toBeHidden()
+  await expect(small.getByText(/6,265/)).toBeHidden()
   const earn = large.locator('.prog-info')
   await expect(earn).toBeVisible()
   await expect(earn.locator('.pic .sign')).toBeVisible()
-  await expect(earn).toContainText('5,815 primogems to earn')
-  await expect(earn).toContainText('635 left')
+  await expect(earn).toContainText('6,265 primogems to earn')
+  await expect(earn).toContainText('704 left')
 })
 
 test('Achievement progress says "1 primogem to earn" for one, as the Achievements page does', async ({ page, api }) => {

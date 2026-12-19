@@ -1,5 +1,116 @@
 {
  "weapons": {
+  "torrents-of-spring": {
+   "name": "Torrents of Spring",
+   "type": "Claymore",
+   "rarity": 5,
+   "base_atk_90": 741,
+   "sub": "atk_pct",
+   "sub_90": 16.5,
+   "effects": [
+    {
+     "stat": "atk_pct",
+     "values": [
+      16,
+      20,
+      24,
+      28,
+      32
+     ],
+     "when": "always",
+     "condition": ""
+    },
+    {
+     "stat": "atk_pct",
+     "values": [
+      16,
+      20,
+      24,
+      28,
+      32
+     ],
+     "when": "met",
+     "condition": "with Attendant's Measure enhanced: 15s after Electro attacks hit, then hits that trigger or deal Stellar-Conduct reaction DMG"
+    }
+   ],
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/c129e3e89298a2b007bd09964a806968_6234435346786334627.png",
+   "entry": "13918",
+   "notes": "not counted: Attendant's Measure raises the active party member's Stellar-Conduct reaction DMG by 20%/25%/30%/35%/40%, and by as much again when enhanced"
+  },
+  "silverdawn": {
+   "name": "Silverdawn",
+   "type": "Bow",
+   "rarity": 5,
+   "base_atk_90": 674,
+   "sub": "cd",
+   "sub_90": 44.1,
+   "effects": [
+    {
+     "stat": "atk_pct",
+     "values": [
+      40,
+      52,
+      64,
+      76,
+      88
+     ],
+     "when": "met",
+     "condition": "White Crown's Bequest, 6s after using an Elemental Skill or Elemental Burst (Stellar Glimmer reactions extend it)"
+    }
+   ],
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/12/09/9520ceff39371e3957a4a771654c5e41_6783123127145142952.png",
+   "entry": "13917",
+   "notes": "not counted: Stellar Glimmer reaction CRIT DMG +40%/52%/64%/76%/88% during White Crown's Bequest, and Elemental Energy from Stellar Glimmer reactions"
+  },
+  "starsealed-edict": {
+   "name": "Starsealed Edict",
+   "type": "Catalyst",
+   "rarity": 5,
+   "base_atk_90": 542,
+   "sub": "cd",
+   "sub_90": 88.2,
+   "effects": [
+    {
+     "stat": "cd",
+     "values": [
+      24,
+      30,
+      36,
+      42,
+      48
+     ],
+     "when": "always",
+     "condition": ""
+    },
+    {
+     "stat": "em",
+     "values": [
+      48,
+      60,
+      72,
+      84,
+      96
+     ],
+     "when": "met",
+     "condition": "Crystal Compounding, 20s after using an Elemental Skill"
+    },
+    {
+     "stat": "em",
+     "values": [
+      72,
+      90,
+      108,
+      126,
+      144
+     ],
+     "when": "met",
+     "condition": "at 3 stacks of Law of Combustion, one per Elemental Reaction a nearby party member triggers during Crystal Compounding"
+    }
+   ],
+   "icon": "https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2026/10/30/165d542eb68ed98ac0c95357bdc8f4e3_48790734948082307.png",
+   "entry": "13625",
+   "notes": "not counted: Radiance: Stellar-Conduct, Stellar-Conduct CRIT DMG +12%/15%/18%/21%/24% per Law of Combustion stack"
+  },
   "breezeborne-refrain": {
    "name": "Breezeborne Refrain",
    "type": "Bow",
@@ -6522,8 +6633,8 @@
    "notes": ""
   }
  },
- "checked": "2026-10-29",
+ "checked": "2026-12-17",
  "sources": [
-  "https://sg-wiki-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page?entry_page_id=<id> (each weapon's entry: base ATK and substat; its passive's numbers were read into `effects`, and its text is read from the wiki at runtime), checked 2026-10-29"
+  "https://sg-wiki-api.hoyolab.com/hoyowiki/genshin/wapi/entry_page?entry_page_id=<id> (each weapon's entry: base ATK and substat; its passive's numbers were read into `effects`, and its text is read from the wiki at runtime), checked 2026-12-17"
  ]
 }

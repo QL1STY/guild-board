@@ -104,8 +104,10 @@ test('the widget roles are the colours of tokens.css that the widget stylesheets
   // --w-gold-ink and --w-four: the Pulls plan, Tasks 11 and 12; --w-five-wash, --w-four-wash and --w-shade: its review;
   // --w-five: the themes plan, Task 2; --w-emblem-ink: its Task 3; --w-pity-mark: its fix round; the nine of the five widgets
   // (Task 3): --w-src-commissions, -welkin, -events, -endgame and -other, --w-mode-abyss, -theater and -stygian, and --w-wish;
-  // the eight of Next up's kinds (the widgets polish): --w-kind-timer, -resin, -exp, -realm, -trans, -reset, -banner and -event.
-  expect([...allowed].filter((name) => name.startsWith('--w-')).length).toBe(43)
+  // the eight of Next up's kinds (the widgets polish): --w-kind-timer, -resin, -exp, -realm, -trans, -reset, -banner and -event;
+  // --w-warn, the commission streak's warning ink (the winter plan, Task 4).
+  expect([...allowed].filter((name) => name.startsWith('--w-')).length).toBe(44)
+  expect(allowed.has('--w-warn')).toBe(true)
   for (const own of ['--fade', '--size', '--line']) expect(allowed.has(own), own).toBe(true)
   for (const page of ['--ink', '--ink2', '--muted', '--surface', '--border', '--hairline', '--fill', '--track', '--accent']) {
     expect(allowed.has(page), page).toBe(false) // a colour of the pages, which the dark panel does not set again

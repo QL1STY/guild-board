@@ -1,0 +1,115 @@
+/*
+ * Anastasya's motion, on her two themes and in the window only (the winter design, section 8.1; sky/SkyLayer.tsx draws her
+ * crystals and her veil, sky.css): a frost sheen down the rail every 14 s, an ice glint over the plate every 11 s, the star
+ * before a page's title turning and glinting every 7 s, cards that settle like frost as a page opens (0.55 s, once) and take a
+ * frost edge under the pointer. From the accepted mockup, 2026-12-17-winter-mockups/mockup.css, where the glints moved a
+ * background and the star's glow was a filter: here every endless motion is opacity and transform alone (animation.test.ts),
+ * and each glint stays inside its part, which clips nothing (the plate's snow cap and the profile panel hang out of them).
+ * The overlay's document has no theme, so none of it is there.
+ */
+
+/* Her rail: a frost sheen runs down it every fourteen seconds, under its words. */
+[data-theme^='anastasya'] .gb-rail::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 40%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(191 223 245 / .16) 45%, rgb(255 255 255 / .22) 50%, rgb(191 223 245 / .16) 55%, transparent);
+  opacity: 0;
+  animation: sky-sheen 14s ease-in-out infinite;
+}
+@keyframes sky-sheen {
+  0%, 70% { transform: translateY(0); opacity: 0; }
+  74%, 96% { opacity: 1; }
+  100% { transform: translateY(150%); opacity: 0; }
+}
+
+/* Her star: the ✦ before a page's title turns and glints, once every seven seconds; the glint is a glow behind it. */
+[data-theme^='anastasya'] .gb-title { position: relative; }
+[data-theme^='anastasya'] .gb-title::before { display: inline-block; animation: sky-star 7s ease-in-out infinite; }
+[data-theme^='anastasya'] .gb-title::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: calc(50% - 15px);
+  z-index: -1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(191 223 245 / .9), transparent 62%);
+  opacity: 0;
+  pointer-events: none;
+  animation: sky-star-glow 7s ease-in-out infinite;
+}
+[data-theme='anastasya'] .gb-title::after { background: radial-gradient(circle, rgb(127 152 214 / .6), transparent 62%); }
+@keyframes sky-star {
+  0%, 82%, 100% { transform: rotate(0) scale(1); }
+  90% { transform: rotate(45deg) scale(1.25); }
+}
+@keyframes sky-star-glow {
+  0%, 82%, 100% { opacity: 0; transform: scale(.6); }
+  90% { opacity: 1; transform: scale(1); }
+}
+
+/*
+ * Her cards: they settle like frost when a page opens, and take a frost edge under the pointer. Not a card that glints (it has
+ * its own animation) nor a widget in Edit (its own transition and lift).
+ */
+[data-theme^='anastasya'] .gb-panel:not(.glint, .editing) {
+  animation: sky-frost .55s cubic-bezier(.2, .7, .2, 1);
+  transition: box-shadow .3s ease, border-color .3s ease, background-color var(--t-state) ease, color var(--t-state) ease;
+}
+@keyframes sky-frost {
+  from { opacity: .3; filter: blur(5px) saturate(.4); transform: scale(.985); }
+}
+[data-theme='anastasya'] .gb-panel:not(.editing):hover {
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--hairline), 0 0 0 1px rgb(127 152 214 / .45), 0 10px 30px -14px rgb(74 98 184 / .55);
+}
+[data-theme='anastasya-night'] .gb-panel:not(.editing):hover {
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--hairline), 0 0 0 1px rgb(191 223 245 / .35), 0 10px 34px -12px rgb(110 160 235 / .45);
+}
+/* A widget draws its inner line itself (widgets.css), so its frost edge is the outer one alone. */
+[data-theme='anastasya'] .gb-panel.w:not(.editing):hover { box-shadow: 0 0 0 1px rgb(127 152 214 / .45), 0 10px 30px -14px rgb(74 98 184 / .55); }
+[data-theme='anastasya-night'] .gb-panel.w:not(.editing):hover { box-shadow: 0 0 0 1px rgb(191 223 245 / .35), 0 10px 34px -12px rgb(110 160 235 / .45); }
+
+/*
+ * Her plate: a slow ice glint passes over it every eleven seconds, from its left end to its right. The glint is an element of
+ * its own in the plate (Plate.tsx), as the plate's classes are frame.css's alone (frame.test.ts): a band moved by transform,
+ * fading in and out at its ends, so that it stays on the plate, which clips nothing (its snow cap hangs out of it).
+ */
+.sky-glint { display: none; }
+[data-theme^='anastasya'] .sky-glint {
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 30%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 20%, rgb(255 255 255 / .45) 50%, transparent 80%);
+  opacity: 0;
+  animation: sky-glint 11s ease-in-out infinite;
+}
+[data-theme='anastasya-night'] .sky-glint { background: linear-gradient(105deg, transparent 20%, rgb(191 223 245 / .18) 50%, transparent 80%); }
+@keyframes sky-glint {
+  0%, 75% { transform: translateX(0); opacity: 0; }
+  78%, 97% { opacity: 1; }
+  100% { transform: translateX(233%); opacity: 0; }
+}
+
+/*
+ * Still (the window hidden, the game running, reduced motion): the endless motion waits where it is, and a card that opens
+ * does not settle but is there at once. Its duration, not its name, goes to nothing, so that the cards on the page do not
+ * settle again when the motion comes back.
+ */
+html.sky-still[data-theme^='anastasya'] .gb-rail::after,
+html.sky-still[data-theme^='anastasya'] .gb-title::before,
+html.sky-still[data-theme^='anastasya'] .gb-title::after,
+html.sky-still[data-theme^='anastasya'] .sky-glint {
+  animation-play-state: paused;
+}
+html.sky-still[data-theme^='anastasya'] .gb-panel:not(.glint, .editing) { animation-duration: 0s; }

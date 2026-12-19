@@ -112,7 +112,11 @@ test("the header line has her element, weapon type, level and constellation, and
 
 test('a character who is not owned has her talent targets and no pieces to test', () => {
   const markup = draw({ now_build: null, sim: null })
-  expect(markup).toContain('is not on your account yet, so there are no artifacts to test')
+  expect(markup).toContain('She is not on your account yet, so there are no artifacts to test')
+  // The subject's own word, with its verb: a character with no card yet (7.3's, in the demo) is "they".
+  const they = draw({ now_build: null, sim: null, pronouns: { she: 'they', her: 'them', hers: 'their' } })
+  expect(they).toContain('They are not on your account yet, so there are no artifacts to test')
+  expect(draw({ now_build: null, sim: null, pronouns: { she: 'he', her: 'him', hers: 'his' } })).toContain('He is not on your account yet')
   expect(markup).not.toContain('pp-piece')
   expect(markup).not.toContain('pp-chip')
   expect(markup).not.toContain('Raise</span>')

@@ -144,13 +144,13 @@ def test_the_demo_answers_its_made_up_history(tmp_path, clock):
         assert [(card["pity"], card["known"], card["guarantee"]) for card in model["pity"]] == [
             (61, True, "guaranteed"), (23, True, "fifty"), (10, True, "none"), (5, True, "fifty"),
         ]
-        assert model["pity"][1]["path"] == {"item": "Azurelight", "points": 0, "max": 1}
+        assert model["pity"][1]["path"] == {"item": "Silverdawn", "points": 0, "max": 1}
         assert model["history_from"] == "2026-01-11T19:00:00+00:00"  # the oldest standard wish: kept by an import before Guild Board ran
         # No import has run in this session: the importer's block is idle, the seeded run the last that ended well.
         assert (model["import"]["state"], model["import"]["found"], model["import"]["pages"]) == ("idle", 445, 20)
         assert model["import"]["last_at"] is not None
         assert [banner["name"] for banner in model["banners"]] == [
-            "Void Star's Advent", "La Chanson Cerise", "Epitome Invocation",
+            "Darkest Night Turns to Dawn", "In the Pale Star's Service", "Epitome Invocation",
         ]
         assert all(banner["running"] for banner in model["banners"])
         assert [banner["art"] for banner in model["banners"]] == [f"/api/icon/banner.{id}" for id in (33201, 33202, 33203)]
@@ -167,7 +167,7 @@ def test_the_demo_answers_its_made_up_history(tmp_path, clock):
             "7.2", "2026-11-04", "2026-12-16",
         )
         assert isinstance(savings["by_next_end"], int) and savings["by_next_end"] > savings["pulls"]
-        assert savings["achievements_pulls"] == savings["achievements_left"] // 160 == 36
+        assert savings["achievements_pulls"] == savings["achievements_left"] // 160 == 39  # 6,265 primogems left
         history = model["history"]
         # Skirk at 77 and Qiqi at 81 are the character event's 5★: their average, against a typical player's.
         assert (history["count"], history["average_pity"], history["won"], history["lost"]) == (445, 79, 1, 1)
@@ -300,8 +300,11 @@ def test_add_a_wish_offers_the_characters_and_weapons_in_their_groups(client, co
     assert answer.status_code == 200
     choices = answer.json()
     groups = {(c["name"], c["group"]) for c in choices["characters"]}
-    assert {("Danica", "soon"), ("Skirk", "now"), ("Escoffier", "now"), ("Furina", "five"), ("Bennett", "four")} <= groups
-    assert ("Azurelight", "now") in {(c["name"], c["group"]) for c in choices["weapons"]}
+    assert {("Skirk", "now"), ("Escoffier", "now"), ("Furina", "five"), ("Bennett", "four")} <= groups
+    assert "soon" not in {group for _, group in groups}  # no character announced and not out yet, on 2026-12-17
+    assert {("Anastasya", "five"), ("Danica", "five")} <= groups  # 7.3's, from the inventory, off these banners
+    weapons = {(c["name"], c["group"]) for c in choices["weapons"]}
+    assert {("Azurelight", "now"), ("Silverdawn", "five"), ("Torrents of Spring", "five")} <= weapons
     skirk = next(c for c in choices["characters"] if c["name"] == "Skirk")
     assert skirk["ends_at"] == DEMO_BANNERS[0].ends_at.isoformat()
 

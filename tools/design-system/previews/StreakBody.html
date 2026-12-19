@@ -1,0 +1,35 @@
+<!-- @dsCard group="Streak" height=600 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StreakBody</title>
+<style>
+  body { margin: 0; padding: 20px 22px; }
+  .ds-board { display: grid; grid-template-columns: repeat(2, max-content); gap: 12px; align-items: start; }
+</style>
+</head>
+<body>
+<div id="root" class="ds-board"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement, now = new Date(G.demoNow);
+  // The Commission streak widget as the Board draws it (web/src/widgets/StreakWidget.tsx): the body in .sk-widget, which
+  // scales it with the widget. Restore is offered on the Board; the demo's day is Sunday 20 December 2026.
+  function widget(streak, w, h2) {
+    var layout = h2 >= 2 ? 'full' : 'row';
+    return h(G.WidgetCard, { sign: 'star', title: 'Commission streak', meta: 'longest ' + streak.longest + ' days', w: w, h: h2 },
+      h('div', { className: 'sk-widget' },
+        h(G.StreakBody, { streak: streak, layout: layout, now: now, onRestore: streak.offer ? function () {} : undefined })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h(React.Fragment, null,
+      widget(G.demoStreaks.done, 2, 2),
+      widget(G.demoStreaks.due, 2, 2),
+      widget(G.demoStreaks.broken, 2, 2),
+      widget(G.demoStreaks.restored, 2, 2),
+      widget(G.demoStreaks.done, 2, 1),
+      widget(G.demoStreaks.broken, 2, 1))
+  );
+</script>
+</body>
+</html>

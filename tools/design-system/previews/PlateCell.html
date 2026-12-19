@@ -1,0 +1,31 @@
+<!-- @dsCard group="Frame" height=200 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PlateCell</title>
+<style>
+  body { margin: 0; padding: 24px 22px 20px; }
+  .ds-stack { display: grid; justify-items: end; gap: 22px; width: 900px; }
+</style>
+</head>
+<body>
+<div id="root" class="ds-stack"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h(React.Fragment, null,
+      h(G.Plate, { snow: true },
+        h(G.PlateCell, { kind: 'resin', value: '148', max: '200', sub: 'full in 6 h 24 min' }),
+        h(G.PlateCell, { kind: 'primogems', value: '12,340', sub: '77 pulls saved' }),
+        h(G.PlateCell, { kind: 'streak', streak: G.demoStreaks.done, now: G.demoNow }),
+        h(G.PlateCell, { kind: 'sync', state: 'Synced', sub: '4 min ago', dot: 'green', ring: 0.6 })),
+      h(G.Plate, null,
+        h(G.PlateCell, { kind: 'resin', value: '200', max: '200', sub: 'Full' }),
+        h(G.PlateCell, { kind: 'primogems', value: '12,340', sub: '77 pulls saved' }),
+        h(G.PlateCell, { kind: 'streak', streak: G.demoStreaks.broken, now: G.demoNow }),
+        h(G.PlateCell, { kind: 'sync', state: 'Log in needed', sub: 'you were signed out', action: 'Log in' })))
+  );
+</script>
+</body>
+</html>

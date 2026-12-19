@@ -57,6 +57,14 @@ test("the time shown is the recording's own, carried forward by the time since t
   expect(later.now).toBe('2026-10-13T08:01:30.000Z')
 })
 
+test('a status recorded before the streak and the winter has none of them: nothing of them shows', async () => {
+  const { transport } = recording({ '/api/status': { now: '2026-10-13T08:00:00+00:00', version: '2.2.2' } })
+  expect(await transport('GET', '/api/status', undefined)).toMatchObject({ streak: null, winter: false, version: '2.2.2' })
+  const streak = { known: true, now: 6 }
+  const newer = recording({ '/api/status': { now: '2026-12-20T08:00:00+00:00', streak, winter: true } })
+  expect(await newer.transport('GET', '/api/status', undefined)).toMatchObject({ streak, winter: true })
+})
+
 test('a file is read once, whoever asks and however often', async () => {
   const { transport, asked } = recording({ '/api/codes': {} })
   await transport('GET', '/api/codes', undefined)

@@ -8,8 +8,8 @@ import { SCREENS_OUT } from './out.ts'
 /*
  * The themes' pictures, which only `npm run screens:themes` takes, to be looked at against the themes design and its mockup
  * themes.html. Each is what the window shows in the player's usual window, 1,640 x 1,100, once the motion has settled, in
- * Parchment, Midnight, Slate, Dusk and Mist and the seven nations (Mondstadt, Liyue, Inazuma, Sumeru,
- * Fontaine, Natlan and Snezhnaya): the Board, Pulls, Characters' roster, Stats, Settings with the picker, and the profile
+ * Parchment, Midnight, Slate, Dusk and Mist, the seven nations (Mondstadt, Liyue, Inazuma, Sumeru,
+ * Fontaine, Natlan and Snezhnaya) and the winter release's three (Snezhnaya night, Anastasya and Anastasya night): the Board, Pulls, Characters' roster, Stats, Settings with the picker, and the profile
  * card's panel (an in-app dialog). Also the picker alone on Parchment, Midnight and Slate, scrolled to the nations on Natlan and Mondstadt, Stats with a tooltip and the profile
  * panel with the AR badge on Midnight, Slate and Dusk, and the soft-pity mark across a 5-star ring in all five looks (and, on Mist, the whole row of cards). The demo's data is made up.
  */
@@ -19,7 +19,9 @@ const THEMES = '@themes'
 const LOOKS = ['parchment', 'midnight', 'slate', 'dusk', 'mist'] as const
 /** The seven nations (the themes design, section 12): each gets every scene, like the five looks. */
 const NATIONS = ['mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'snezhnaya'] as const
-type Look = (typeof LOOKS)[number] | (typeof NATIONS)[number]
+/** The winter release's three (the winter design, section 8): each gets every scene too. */
+const WINTER = ['snezhnaya-night', 'anastasya', 'anastasya-night'] as const
+type Look = (typeof LOOKS)[number] | (typeof NATIONS)[number] | (typeof WINTER)[number]
 
 /** Waits until no animation or transition runs and every counted number shows its value (look pass spec 6.3). */
 async function settled(page: Page): Promise<void> {
@@ -111,7 +113,7 @@ const SCENES: Scene[] = [
 ]
 
 for (const scene of SCENES) {
-  for (const look of [...LOOKS, ...NATIONS]) {
+  for (const look of [...LOOKS, ...NATIONS, ...WINTER]) {
     test(`themes: ${scene.name} on ${look}`, { tag: THEMES }, async ({ page, core, api }) => {
       await api.put('/api/settings', { theme: look satisfies Look })
       await page.reload() // the page fixture loaded the page before the theme was set

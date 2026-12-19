@@ -1,8 +1,8 @@
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 
 /*
- * The drop-down of the profile card and of the plate's sync part (top bar and undo design, sections 3 and 4): a box in
- * the plate's parchment with a few rows and buttons, over the page.
+ * The drop-down of the profile card and of the plate's sync part (top bar and undo design, sections 3 and 4), and of the
+ * plate's streak cell (the winter design, 7.5): a box in the plate's parchment with a few rows and buttons, over the page.
  */
 
 /** What opens a drop-down: the buttons that carry it in the scope's markup. */
@@ -60,6 +60,7 @@ export function Panel({
   opener,
   scope,
   onClose,
+  style,
   children,
 }: {
   /** The dialog's name for a screen reader. */
@@ -67,6 +68,8 @@ export function Panel({
   testId: string
   /** Where the box hangs, for the stylesheet. */
   className: string
+  /** Where the box hangs when its place is measured, as the plate's streak panel's is. */
+  style?: CSSProperties
   opener: HTMLElement | null
   scope: RefObject<HTMLDivElement | null>
   onClose(restoreFocus: boolean): void
@@ -105,7 +108,7 @@ export function Panel({
     if (opener !== null && !opener.isConnected) latest.current(true)
   })
   return (
-    <div ref={box} className={`gb-pop ${className}`} role="dialog" aria-label={label} data-testid={testId}>
+    <div ref={box} className={`gb-pop ${className}`} style={style} role="dialog" aria-label={label} data-testid={testId}>
       {children}
     </div>
   )

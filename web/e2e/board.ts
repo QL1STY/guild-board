@@ -26,6 +26,15 @@ export async function setBoard(api: Api, page: Page, widgets: Widget[]): Promise
   await page.reload()
 }
 
+/**
+ * Puts a widget first on the Board, before the widgets it has, through the core. A widget with no place of its own (the
+ * demo's have none) is packed by the Board in order, so this one stands in the top left corner and the rest follow it.
+ */
+export async function putFirst(api: Api, widget: Widget): Promise<void> {
+  const { revision, widgets } = await layoutOf(api)
+  await api.put('/api/layouts/board', { revision, widgets: [widget, ...widgets.filter((one) => one.id !== widget.id)] })
+}
+
 /** A clock widget at its first size. */
 export const clockWidget = (id: string): Widget => ({ id, type: 'clock', w: 2, h: 1, settings: {} })
 

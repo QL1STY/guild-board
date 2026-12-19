@@ -4,18 +4,19 @@ import {
   boardsOf,
   choiceGoesTo,
   moreToTheRight,
-  NATIONS_FROM,
+  moves,
   optionLabel,
   scrollLeftToShow,
   shownTheme,
   sidewaysWheel,
+  THEME_MARKS,
   THEME_OPTIONS,
   themeAfterKey,
   wheelPixels,
 } from './themepickerview.ts'
 
 describe('the options', () => {
-  it('are in the order of the picker, with their exact names and words: the five looks, Match Windows, then the seven nations', () => {
+  it('are in the order of the picker, with their exact names and words: the five looks, Match Windows, the seven nations and Snezhnaya night, then Anastasya and Anastasya night', () => {
     expect(THEME_OPTIONS.map((option) => [option.value, option.name, option.words])).toEqual([
       ['parchment', 'Parchment', 'Warm light'],
       ['midnight', 'Midnight', 'True dark'],
@@ -30,12 +31,22 @@ describe('the options', () => {
       ['fontaine', 'Fontaine', 'Court blue'],
       ['natlan', 'Natlan', 'Basalt dark'],
       ['snezhnaya', 'Snezhnaya', 'Frost light'],
+      ['snezhnaya-night', 'Snezhnaya night', 'Frost night'],
+      ['anastasya', 'Anastasya', 'Pale Star light'],
+      ['anastasya-night', 'Anastasya night', 'Pale Star night'],
     ])
   })
 
-  it('has the "Nations" mark before Mondstadt, and nothing else before it but the six', () => {
-    expect(NATIONS_FROM).toBe('mondstadt')
-    expect(THEME_OPTIONS.findIndex((option) => option.value === NATIONS_FROM)).toBe(6)
+  it('has two marks: "Nations" before Mondstadt, after the six, and "Characters" before Anastasya, after the eight nations', () => {
+    expect(THEME_MARKS).toEqual({ mondstadt: 'Nations', anastasya: 'Characters' })
+    expect(THEME_OPTIONS.findIndex((option) => option.value === 'mondstadt')).toBe(6)
+    expect(THEME_OPTIONS.findIndex((option) => option.value === 'anastasya')).toBe(14)
+    // Each mark names a tile that is there.
+    for (const value of Object.keys(THEME_MARKS)) expect(THEME_OPTIONS.some((option) => option.value === value), value).toBe(true)
+  })
+
+  it('says "Moves" on the two Anastasya tiles alone, the only themes that move', () => {
+    expect(THEME_OPTIONS.filter((option) => moves(option.value)).map((option) => option.value)).toEqual(['anastasya', 'anastasya-night'])
   })
 
   it('give each tile its name and words as its accessible name', () => {
@@ -53,6 +64,9 @@ describe('the options', () => {
       'Fontaine, Court blue',
       'Natlan, Basalt dark',
       'Snezhnaya, Frost light',
+      'Snezhnaya night, Frost night',
+      'Anastasya, Pale Star light',
+      'Anastasya night, Pale Star night',
     ])
   })
 
@@ -70,6 +84,7 @@ describe('the Boards a tile draws', () => {
     for (const nation of ['mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'snezhnaya'] as const) {
       expect(boardsOf(nation)).toEqual([nation])
     }
+    for (const winter of ['snezhnaya-night', 'anastasya', 'anastasya-night'] as const) expect(boardsOf(winter)).toEqual([winter])
   })
 
   it('is Parchment with Midnight over it for Match Windows', () => {
@@ -98,13 +113,20 @@ describe('the keyboard', () => {
     expect(themeAfterKey('ArrowLeft', 'fontaine')).toBe('sumeru')
   })
 
+  it('reaches Snezhnaya night after Snezhnaya, and crosses the Characters mark to Anastasya and Anastasya night', () => {
+    expect(themeAfterKey('ArrowRight', 'snezhnaya')).toBe('snezhnaya-night')
+    expect(themeAfterKey('ArrowRight', 'snezhnaya-night')).toBe('anastasya')
+    expect(themeAfterKey('ArrowRight', 'anastasya')).toBe('anastasya-night')
+    expect(themeAfterKey('ArrowLeft', 'anastasya')).toBe('snezhnaya-night')
+  })
+
   it('goes to the ends with Home and End', () => {
     expect(themeAfterKey('Home', 'natlan')).toBe('parchment')
-    expect(themeAfterKey('End', 'parchment')).toBe('snezhnaya')
+    expect(themeAfterKey('End', 'parchment')).toBe('anastasya-night')
   })
 
   it('stays where it is at an end, as the Segmented control does', () => {
-    expect(themeAfterKey('ArrowRight', 'snezhnaya')).toBe('snezhnaya')
+    expect(themeAfterKey('ArrowRight', 'anastasya-night')).toBe('anastasya-night')
     expect(themeAfterKey('ArrowLeft', 'parchment')).toBe('parchment')
   })
 

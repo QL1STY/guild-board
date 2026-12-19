@@ -67,7 +67,7 @@ const TYPES: readonly Kind[] = [
   },
   {
     id: 'progress', name: 'Achievement progress', min: [2, 1], max: [4, 2], start: [3, 1],
-    loaded: (frame) => expect(frame).toContainText('of 1,854 ticked'),
+    loaded: (frame) => expect(frame).toContainText('of 1,923 ticked'),
   },
   {
     id: 'resin', name: 'Resin', min: [1, 1], max: [3, 2], start: [2, 1],
@@ -115,7 +115,7 @@ const TYPES: readonly Kind[] = [
   // The Pulls plan, Task 12 (its calls, item 14).
   {
     id: 'wishing-now', name: 'Wishing now', min: [3, 2], max: [6, 4], start: [3, 2],
-    loaded: (frame) => expect(frame).toContainText("Void Star's Advent"),
+    loaded: (frame) => expect(frame).toContainText('Darkest Night Turns to Dawn'),
   },
   {
     id: 'pity', name: 'Pity', min: [2, 2], max: [6, 3], start: [2, 2],
@@ -160,6 +160,11 @@ const TYPES: readonly Kind[] = [
   {
     id: 'endgame-resets', name: 'Endgame resets', min: [2, 1], max: [3, 2], start: [2, 1],
     loaded: (frame) => expect(frame).toContainText('Stygian'),
+  },
+  // The winter plan, Task 4. The demo's commission streak: the run, the day's seal and this week's diamonds.
+  {
+    id: 'streak', name: 'Commission streak', min: [2, 1], max: [3, 2], start: [2, 2],
+    loaded: (frame) => expect(frame).toContainText('in a row'),
   },
 ]
 
@@ -491,9 +496,11 @@ test("each widget's heading shows its sign and its name", async ({ page, api }) 
     await expect(frame).toHaveAttribute('aria-label', kind.name) // the widget is named by its type
     signs.set(kind.id, await head.locator('svg').innerHTML())
   }
-  // Spec 7.2: Timers and One timer draw the hourglass, and each other type a sign of its own.
+  // Spec 7.2: Timers and One timer draw the hourglass, Commissions to look for and the Commission streak the commission's
+  // four-point star (the winter design, 7.5), and each other type a sign of its own.
   expect(signs.get('timers')).toBe(signs.get('one-timer'))
-  expect(new Set(signs.values()).size).toBe(TYPES.length - 1)
+  expect(signs.get('commissions')).toBe(signs.get('streak'))
+  expect(new Set(signs.values()).size).toBe(TYPES.length - 2)
 })
 
 test('at one cell wide the heading keeps its sign and hides its name, and the widget keeps its name', async ({ page, api }) => {

@@ -23,7 +23,7 @@ async function countOf(api: Api, search: string): Promise<number | undefined> {
   return (await found(api, search)).counter?.value
 }
 
-/** The top line's count once `more` stages are ticked, for example "1,220 of 1,854 ticked". */
+/** The top line's count once `more` stages are ticked, for example "1,220 of 1,923 ticked". */
 async function tickedLine(api: Api, more: number): Promise<string> {
   const { totals } = await api.get<Achievements>('/api/achievements')
   return `${(totals.done + more).toLocaleString('en-US')} of ${totals.stages.toLocaleString('en-US')} ticked`
@@ -59,7 +59,7 @@ async function openPanel(page: Page, name: string): Promise<Locator> {
 
 test('the page opens on the first category with something left, and a tick can be undone', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Achievements')
-  await expect(page.getByTestId('ach-top')).toContainText('of 1,854 ticked')
+  await expect(page.getByTestId('ach-top')).toContainText('of 1,923 ticked')
   const letter = page.getByRole('article', { name: "Winter Night's Letter" })
   await letter.getByRole('checkbox', { name: 'Done: Complete "Secret Tsarist Assignment: Part I."' }).check()
   await expect(noteText(page)).toHaveText("Ticked Winter Night's Letter")
@@ -158,7 +158,8 @@ test('Esc closes the note, and the note stands at the middle of the page area, a
 
 test('in Left, a ticked card stays where it is, ticked, until the player moves on', async ({ page, api }) => {
   const letter = page.getByRole('article', { name: "Winter Night's Letter" })
-  const juggernaut = page.getByRole('article', { name: 'Juggernaut', exact: true }) // the card after it
+  // A card below it (since 7.2, Las Palabras Andantes comes between them), which would move up if the ticked card left.
+  const juggernaut = page.getByRole('article', { name: 'Juggernaut', exact: true })
   await expect(juggernaut).toBeVisible()
   const ticked = await tickedLine(api, 1)
   const before = await placeOf(juggernaut)
@@ -498,8 +499,8 @@ test('a card that leaves the list takes its panel, and the focus goes to the nex
   await api.post('/api/achievements/stage/81732', { status: 'done' })
   await expect(page.getByRole('article', { name: "Winter Night's Letter" })).toHaveCount(0)
   await expect(page.getByTestId('ach-panel')).toHaveCount(0)
-  // Juggernaut came next in Wonders of the World. Its card has no Note, so its box takes the focus.
-  await expect(page.getByRole('article', { name: 'Juggernaut', exact: true }).getByRole('checkbox')).toBeFocused()
+  // Las Palabras Andantes (7.2) came next in Wonders of the World. Its card has no Note, so its box takes the focus.
+  await expect(page.getByRole('article', { name: 'Las Palabras Andantes', exact: true }).getByRole('checkbox')).toBeFocused()
 })
 
 test('a counter and a part', async ({ page, api }) => {
@@ -685,12 +686,12 @@ test('the top line shows the ticks, what is left and the primogems to earn, and 
   const top = page.getByTestId('ach-top')
   // The ticks count up once. The counting digits are hidden from screen readers, which are given the final number.
   await expect(top.locator('.ach-fig > [aria-hidden="true"]')).toHaveText('1,219')
-  await expect(top).toContainText('1,219 of 1,854 ticked')
-  await expect(top).toContainText('635 left')
-  await expect(top.locator('.ach-percent')).toHaveText('66%') // beside the bar of the ticks against all
-  await expect(top.locator('.ach-meter .bar-fill')).toHaveAttribute('style', 'width: 65.75%;')
-  await expect(top.locator('.ach-earn-n > [aria-hidden="true"]')).toHaveText('5,815')
-  await expect(top).toContainText('5,815 primogems to earn')
+  await expect(top).toContainText('1,219 of 1,923 ticked')
+  await expect(top).toContainText('704 left')
+  await expect(top.locator('.ach-percent')).toHaveText('63%') // beside the bar of the ticks against all
+  await expect(top.locator('.ach-meter .bar-fill')).toHaveAttribute('style', 'width: 63.391%;')
+  await expect(top.locator('.ach-earn-n > [aria-hidden="true"]')).toHaveText('6,265')
+  await expect(top).toContainText('6,265 primogems to earn')
   // The primogem's picture, or in the demo, which downloads none, its sign.
   await expect(top.locator('.ach-earn img')).toHaveAttribute('src', '/api/icon/static.primogem')
   await expect(top.locator('.ach-earn svg')).toBeVisible()
@@ -1046,8 +1047,8 @@ test.describe('the keyboard keeps its place', () => {
     await letter.getByRole('checkbox').focus()
     await api.post('/api/achievements/stage/81732', { status: 'done' })
     await expect(letter).toHaveCount(0)
-    // Juggernaut came next in Wonders of the World.
-    await expect(page.getByRole('article', { name: 'Juggernaut', exact: true }).getByRole('checkbox')).toBeFocused()
+    // Las Palabras Andantes (7.2) came next in Wonders of the World.
+    await expect(page.getByRole('article', { name: 'Las Palabras Andantes', exact: true }).getByRole('checkbox')).toBeFocused()
   })
 
   test("in Pinned, a card that leaves hands the focus to the next card's Pin", async ({ page, api }) => {

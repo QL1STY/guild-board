@@ -257,6 +257,8 @@
   animation-delay: calc(sibling-index() * var(--stagger) / 4);
 }
 .ld-cal i.l2 { background: var(--r2); }
+/* A missed day the streak's restore mended: drawn as done, with a ring of the card inside it (the winter design, 7.2). */
+.ld-cal i.restored { box-shadow: inset 0 0 0 3px var(--r2), inset 0 0 0 5px var(--surface); }
 .ld-cal i.lx { background: transparent; box-shadow: inset 0 0 0 1px var(--hairline); }
 .ld-cal i.pad { background: transparent; animation: none; }
 .ld-cal i.today { box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px var(--ink); }
@@ -267,6 +269,7 @@
 .ld-keys i { width: 11px; height: 11px; border-radius: 2px; }
 .ld-keys i.missed { background: var(--r0); }
 .ld-keys i.done { margin-left: 8px; background: var(--r2); }
+.ld-keys i.restored { margin-left: 8px; background: var(--r2); box-shadow: inset 0 0 0 2px var(--r2), inset 0 0 0 3.5px var(--surface); }
 .ld-calstats { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--ink2); }
 .ld-calstats b { color: var(--ink); }
 .ld-big { display: none; }

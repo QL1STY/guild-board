@@ -25,6 +25,8 @@ const LEFT_ALONE = [
   'pages/characters/planner.css', // so does her planner
   'pages/characters/elements.css', // the dark card's values themselves
   'pages/characters/cv.css', // the Crit Value tiers' colours are fixed, on every theme and on the card
+  'styles/sky.css', // the winter decorations keep their own on every theme: white snow, the lights' green cable (the winter design, section 9)
+  'styles/anastasya.css', // Anastasya's motion shows on her two themes alone, in her ice and lavender (the winter design, section 8.1)
 ]
 
 /**

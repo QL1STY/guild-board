@@ -202,14 +202,18 @@ def github_fetch() -> Callable[[], Awaitable[bytes]]:
 
 def demo_fetch(base: bytes) -> Callable[[], Awaitable[bytes]]:
     """The demo's download, which contacts nothing: `base` plus three made-up stages in its category with the lowest
-    order."""
+    order, of the version after `base`'s newest ("7.3" -> "7.4"), so that it reads as a newer list. A newest version of
+    another form ("8", "7.3.1") has no next to work out, and the made-up stages take it as it is."""
 
     async def fetch() -> bytes:
+        newest = parse_catalog(base).version
+        major, _, minor = newest.partition(".")
+        version = f"{major}.{int(minor) + 1}" if major.isdigit() and minor.isdigit() else newest
         data = json.loads(base)
         first = min(data.values(), key=lambda category: category["order"])
         first["achievements"].extend(
             {"id": 99900 + n, "name": f"Demo achievement {n}", "desc": "Made up for the demo.",
-             "reward": 5, "ver": "7.2"}
+             "reward": 5, "ver": version}
             for n in (1, 2, 3)
         )
         return json.dumps(data).encode("utf-8")

@@ -295,6 +295,53 @@ def test_a_day_done_today_counts_in_the_streak(store):
     assert (calendar["streak_now"], calendar["longest"], calendar["missed"]) == (1, 2, 4)
 
 
+def _week_with_a_gap(store) -> None:
+    """Commissions from the 21st to the 26th but the 23rd, which has only the Welkin. The game's ids grow with time."""
+    keep(store, "primogem", "2026-10-20 10:00:00", 60, "Daily Commission reward")  # the oldest: the 20th is partial
+    for day in range(21, 27):
+        if day == 23:
+            keep(store, "primogem", "2026-10-23 10:00:00", 90, "Blessing of the Welkin Moon daily reward")
+        else:
+            keep(store, "primogem", f"2026-10-{day:02d} 10:00:00", 60, "Daily Commission reward")
+
+
+def test_a_restored_day_counts_in_the_streak_and_is_not_missed(store):
+    # The commission streak's restores (the winter design, 7.2): the Ledger shows the streak's own answer.
+    _week_with_a_gap(store)
+    before = ledger(store)["commissions"]
+    assert {entry["day"]: entry["state"] for entry in before["days"]}["2026-10-23"] == "missed"
+    assert (before["streak_now"], before["longest"], before["missed"]) == (3, 3, 1)
+    restores = [
+        {"uid": UID, "day": "2026-10-23", "at": "2026-10-24T18:00:00+00:00"},
+        {"uid": 700000002, "day": "2026-10-20", "at": "2026-10-24T18:00:00+00:00"},  # another account's
+    ]
+    after = ledger(store, Settings(streak_restores=restores))["commissions"]
+    states = {entry["day"]: entry["state"] for entry in after["days"]}
+    assert states["2026-10-23"] == "restored" and states["2026-10-20"] == "unknown"
+    assert (after["streak_now"], after["longest"], after["missed"]) == (6, 6, 0)
+
+
+def test_a_day_the_log_was_last_read_in_is_not_missed_yet(store):
+    keep(store, "primogem", "2026-10-20 10:00:00", 60, "Daily Commission reward")  # the oldest: the 20th is partial
+    for day in (21, 22, 23, 24):
+        keep(store, "primogem", f"2026-10-{day:02d} 10:00:00", 60, "Daily Commission reward")
+    keep(store, "primogem", "2026-10-25 09:00:00", 90, "Blessing of the Welkin Moon daily reward")
+    # Read at 11:00 on the 25th: the commissions of the 25th and the 26th may be done after it, and are not known yet.
+    store.record_ledger_import(UID, "primogem", datetime(2026, 10, 25, 11, 0, tzinfo=EURO), 6, "ok", None)
+    calendar = ledger(store)["commissions"]
+    states = {entry["day"]: entry["state"] for entry in calendar["days"]}
+    assert (states["2026-10-24"], states["2026-10-25"], states["2026-10-26"]) == ("done", "unknown", "unknown")
+    assert (calendar["streak_now"], calendar["longest"], calendar["missed"]) == (4, 4, 0)
+
+
+def test_todays_commissions_done_in_the_notes_count_today(store):
+    _week_with_a_gap(store)
+    store.set_latest_doc("notes", datetime(2026, 10, 27, 10, 0, tzinfo=EURO), {"commissions_done": 4, "commissions_max": 4})
+    calendar = ledger(store)["commissions"]
+    assert {entry["day"]: entry["state"] for entry in calendar["days"]}["2026-10-27"] == "done"
+    assert (calendar["streak_now"], calendar["longest"]) == (4, 4)
+
+
 def test_wishes_take_pulls_numbers(store):
     keep(store, "primogem", "2026-10-02 10:00:00", 1, "Opened treasure chest")
     keep(store, "primogem", "2026-10-03 10:00:00", 500, "Event reward")

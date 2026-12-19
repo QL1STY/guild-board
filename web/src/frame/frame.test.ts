@@ -79,11 +79,11 @@ test('the rail draws its sign in its muted colour, and in gold on the current pa
   expect(ruleOf('.gb-nav')).toMatch(/color:\s*var\(--rail-muted\)/) // the sign draws in currentColor
 })
 
-test('the content of a page fades in over 160 ms, and the rail, the top bar, the banners and the note do not', () => {
+test('the content of a page fades in over 160 ms, and the rail, the top bar, the banners, the note and the winter lights do not', () => {
   const rule = /\.gb-main > :not\(([^)]*)\)\s*\{([^}]*)\}/.exec(css)
   expect(rule).not.toBeNull()
   const [, kept, declarations] = rule!
-  expect(kept.split(',').map((one) => one.trim()).sort()).toEqual(['.gb-banner', '.gb-hint', '.gb-top', '.note-host'])
+  expect(kept.split(',').map((one) => one.trim()).sort()).toEqual(['.gb-banner', '.gb-hint', '.gb-lights', '.gb-top', '.note-host'])
   expect(declarations).toMatch(/animation:\s*fade-in 160ms var\(--ease-out\)/)
   // The rail and the top bar have no motion of their own.
   for (const part of ['.gb-rail', '.gb-brand', '.gb-nav', '.gb-top', '.gb-title', '.gb-plate-wrap', '.gb-plate', '.gb-banner', '.gb-hint']) {

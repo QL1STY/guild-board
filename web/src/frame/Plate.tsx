@@ -2,12 +2,14 @@ import { type MouseEvent, useEffect } from 'react'
 import { api, messageOf } from '../api.ts'
 import { type Live, useTick } from '../live.ts'
 import { hashOf } from '../route.ts'
+import { StreakCell } from '../streak/StreakPanel.tsx'
 import { PLATE_ACTIONS, type PlateAction, type PlateView, syncPlate } from '../syncview.ts'
 import type { Status } from '../types.ts'
 import { showNote } from '../ui/note.tsx'
 import { refusedNote } from '../ui/noteview.ts'
 import { Picture } from '../ui/Picture.tsx'
 import { Sign } from '../ui/Sign.tsx'
+import { SnowCap } from '../sky/SnowCap.tsx'
 import { Panel, PanelRows, usePanel } from './Panel.tsx'
 import { isPaused, primoName, primoText, resinText, syncRows } from './profileview.ts'
 
@@ -126,6 +128,8 @@ export function Plate({ live, status }: { live: Live; status: Status }) {
             <small>{primo.sub}</small>
           </span>
         </a>
+        {/* The commission streak, while its switch is on (the winter design, 7.5); it shuts the sync panel as it opens. */}
+        <StreakCell live={live} status={status} onOpen={() => panel.close(false)} />
         <div className={view.amber ? 'gb-plate-cell gb-plate-sync gb-need' : 'gb-plate-cell gb-plate-sync'} data-testid="sync">
           {view.amber && <Sign name="warn" className="gb-warn-ico" />}
           <button
@@ -154,6 +158,8 @@ export function Plate({ live, status }: { live: Live; status: Status }) {
             </button>
           )}
         </div>
+        <span className="sky-glint" aria-hidden="true" />
+        <SnowCap seed={8} icicles={4} />
       </div>
       {connected && panel.opener !== null && (
         <Panel

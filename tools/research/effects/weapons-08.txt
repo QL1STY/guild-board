@@ -1,0 +1,18 @@
+# R4: weapon effects, written from each passive's text (tools/research/weapons.py --draft prints the text), with the
+# conventions of weapons-01.txt. The weapons the wiki added for 7.2 and 7.3, read on 2026-12-17, newest first.
+# Blazing Lionfang, 7.3's free 4-star claymore from an event that begins on 2026-12-31, had no wiki entry that day.
+
+@ torrents-of-spring
++ atk_pct 16/20/24/28/32 always
++ atk_pct 16/20/24/28/32 met with Attendant's Measure enhanced: 15s after Electro attacks hit, then hits that trigger or deal Stellar-Conduct reaction DMG
+~ not counted: Attendant's Measure raises the active party member's Stellar-Conduct reaction DMG by 20%/25%/30%/35%/40%, and by as much again when enhanced
+
+@ silverdawn
++ atk_pct 40/52/64/76/88 met White Crown's Bequest, 6s after using an Elemental Skill or Elemental Burst (Stellar Glimmer reactions extend it)
+~ not counted: Stellar Glimmer reaction CRIT DMG +40%/52%/64%/76%/88% during White Crown's Bequest, and Elemental Energy from Stellar Glimmer reactions
+
+@ starsealed-edict
++ cd 24/30/36/42/48 always
++ em 48/60/72/84/96 met Crystal Compounding, 20s after using an Elemental Skill
++ em 24/30/36/42/48*3 met at 3 stacks of Law of Combustion, one per Elemental Reaction a nearby party member triggers during Crystal Compounding
+~ not counted: Radiance: Stellar-Conduct, Stellar-Conduct CRIT DMG +12%/15%/18%/21%/24% per Law of Combustion stack

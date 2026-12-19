@@ -83,4 +83,6 @@ def test_one_coming_soon_leaves_the_group_once_the_wiki_or_the_inventory_lists_t
 
 
 def test_the_coming_soon_list_is_kept_with_guild_board():
-    assert load_upcoming() == ("Danica", "Tsaritsa")
+    # 7.3 brought Danica and the Tsaritsa, whom the wiki names Anastasya; HoYoverse had announced no 7.4 character by
+    # 2026-12-17.
+    assert load_upcoming() == ()

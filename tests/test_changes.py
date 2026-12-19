@@ -42,9 +42,34 @@ def test_every_shipped_item_is_valid():
     assert ChangeItem  # the type is public
 
 
+def test_2_3_0_tells_of_the_streak_the_themes_the_winter_the_version_filter_and_7_3():
+    notes = load_changes()
+    assert next(iter(notes)) == "2.3.0"
+    assert [(item["kind"], item["title"]) for item in notes["2.3.0"]] == [
+        ("new", "Commission streak"), ("new", "Anastasya and Snezhnaya night themes"), ("new", "Winter decorations"),
+        ("new", "Achievements by version"), ("better", "Version 7.3"),
+    ]
+    by_title = {item["title"]: item["text"] for item in notes["2.3.0"]}
+    streak = by_title["Commission streak"]
+    assert "top bar" in streak and "profile card" in streak and "widget" in streak
+    assert "once a calendar month" in streak and "Undo" in streak
+    assert "(off by default; in Settings, under Achievements and commissions)" in streak
+    themes = by_title["Anastasya and Snezhnaya night themes"]
+    assert "Snezhnaya night" in themes and "Anastasya night" in themes and "move" in themes
+    winter = by_title["Winter decorations"]
+    assert "18 December to 7 January" in winter and "Settings" in winter
+    assert "Added in" in by_title["Achievements by version"]
+    version = by_title["Version 7.3"]
+    assert "Anastasya" in version and "Danica" in version and "7.2 and 7.3" in version
+    assert "Genshin Optimizer" in version
+    # Mitya and Valeriy have no card and no star chart yet: they are in the list, not "full entries".
+    assert "Mitya and Valeriy of 7.2 are now in the list that comes with Guild Board" in version
+    assert "full entries" not in version
+
+
 def test_2_2_2_tells_of_the_weapons_icons_and_the_gallery_s_folders_and_videos():
     notes = load_changes()
-    assert next(iter(notes)) == "2.2.2"
+    assert "2.2.2" in notes
     assert [(item["kind"], item["title"]) for item in notes["2.2.2"]] == [
         ("new", "More folders and videos in the Gallery"), ("fixed", "Every weapon's icon"), ("new", "Next up"),
         ("new", "Calendar"), ("new", "Endgame resets"), ("new", "Friends online"), ("better", "Savings is now Primogems"),

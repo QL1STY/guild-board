@@ -14,8 +14,8 @@ import { DARK_THEME_NAMES, THEME_NAMES, type ThemeName } from '../theme.ts'
 
 /** The dark themes: `color-scheme: dark`, lighter element inks, black shadows, a dark title bar (the one list, theme.ts). */
 const DARK = DARK_THEME_NAMES
-/** The light themes besides Parchment: Mist and the three light nations. */
-const LIGHT = ['mist', 'mondstadt', 'sumeru', 'snezhnaya'] as const
+/** The light themes besides Parchment: Mist, the three light nations and Anastasya (the winter design, section 8). */
+const LIGHT = ['mist', 'mondstadt', 'sumeru', 'snezhnaya', 'anastasya'] as const
 const OTHERS = [...DARK, ...LIGHT] as readonly ThemeName[]
 type OtherName = ThemeName
 /** The themes whose page is a soft gradient; Slate's is one flat colour (the themes design, section 2). */
@@ -57,7 +57,9 @@ const WIDGET_MARKS = [
 ]
 
 const SETS = Object.fromEntries(OTHERS.map((name) => [name, tokenValues(themesCss, name)])) as Record<OtherName, Record<string, string>>
-const { midnight, slate, mist, liyue, inazuma, fontaine, natlan, snezhnaya } = SETS
+const { midnight, slate, mist, liyue, inazuma, fontaine, natlan, snezhnaya, anastasya } = SETS
+const snezhnayaNight = SETS['snezhnaya-night']
+const anastasyaNight = SETS['anastasya-night']
 
 const parchment = tokenValues(tokensCss)
 const parchmentAll = themeDeclarations(tokensCss)
@@ -98,10 +100,11 @@ test.each(THEME_NAMES)("%s: the emblem's knock-out reaches 3:1 on every disc", (
     for (const disc of DISCS) expect(contrast(set[token], disc), `${name} ${token} ${set[token]} on ${disc}`).toBeGreaterThanOrEqual(3)
 })
 
-test('the theme names are those of the design, Parchment first, the five looks, then the seven nations', () => {
+test('the theme names are those of the design, Parchment first, the five looks, the seven nations and Snezhnaya night, then Anastasya and Anastasya night', () => {
   expect(THEME_NAMES).toEqual([
     'parchment', 'midnight', 'slate', 'dusk', 'mist',
-    'mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'snezhnaya',
+    'mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'snezhnaya', 'snezhnaya-night',
+    'anastasya', 'anastasya-night',
   ])
 })
 
@@ -115,6 +118,13 @@ test('SAME_EVERYWHERE names tokens that exist, each with a reason', () => {
     expect(name in parchmentAll, name).toBe(true)
     expect(reason.length, name).toBeGreaterThan(10)
   }
+})
+
+test("the widgets' warning ink (--w-warn) is each theme's own --warn-ink, never its accent", () => {
+  // The commission streak's due words (the winter design, 7.5): --w-gold-ink turns into the accent on several looks, where
+  // "resets in 5 h 12 min" would read as good news or as an alarm; the warning ink is the same brown or gold everywhere.
+  expect(parchment['--w-warn']).toBe(parchment['--warn-ink'])
+  for (const name of OTHERS) expect(SETS[name]['--w-warn'], name).toBe(SETS[name]['--warn-ink'])
 })
 
 describe.each(OTHERS)('%s', (name) => {
@@ -177,6 +187,7 @@ describe.each(OTHERS)('%s', (name) => {
       ['--refused-ink', '--tint'],
       ['--gold-ink', '--surface'],
       ['--w-gold-ink', '--w-bg'],
+      ['--w-warn', '--w-bg'], // the commission streak's words while today is due (the winter plan, Task 4)
       ['--w-good', '--w-bg'],
       ['--w-ink2', '--w-bg'],
       ['--w-btn-text', '--w-btn'],
@@ -315,8 +326,11 @@ describe('mist', () => {
 })
 
 describe('the dark themes keep their buttons the colour of their progress, with dark text', () => {
-  // Natlan has two accents on purpose (the themes design, section 12): turquoise progress, ember buttons.
-  test.each(DARK.filter((name) => name !== 'natlan'))('%s', (name) => {
+  // Natlan has two accents on purpose (the themes design, section 12): turquoise progress, ember buttons. So do the two winter
+  // nights (the winter design, section 8): Snezhnaya night a crimson button with white text under a rose progress, Anastasya night
+  // an ice-blue button a step paler than its ice-blue progress. Each is held to its own look below.
+  const TWO_ACCENTS: readonly string[] = ['natlan', 'snezhnaya-night', 'anastasya-night']
+  test.each(DARK.filter((name) => !TWO_ACCENTS.includes(name)))('%s', (name) => {
     const theme = SETS[name]
     expect(theme['--button']).toBe(theme['--fill'])
     expect(contrast(theme['--button-text'], '#000000')).toBeLessThan(2)
@@ -385,8 +399,8 @@ describe('the nations keep their characters (the themes design, section 12)', ()
     }
   })
 
-  test('the four dark nations have black shadows and a rail darker than their page', () => {
-    for (const name of ['liyue', 'inazuma', 'fontaine', 'natlan'] as const) {
+  test('the dark nations, Snezhnaya night with them, have black shadows and a rail darker than their page', () => {
+    for (const name of ['liyue', 'inazuma', 'fontaine', 'natlan', 'snezhnaya-night'] as const) {
       expect(SETS[name]['--shadow-ink'], name).toBe('#000000')
       expect(contrast(SETS[name]['--rail'], '#000000'), name).toBeLessThan(contrast(SETS[name]['--page-dark'], '#000000'))
     }
@@ -394,6 +408,65 @@ describe('the nations keep their characters (the themes design, section 12)', ()
 
   test('the three light nations cast their ink as shadow, as Mist does', () => {
     for (const name of ['mondstadt', 'sumeru', 'snezhnaya'] as const) expect(SETS[name]['--shadow-ink'], name).toBe(SETS[name]['--ink'])
+  })
+})
+
+describe('the winter themes keep their characters (the winter design, section 8)', () => {
+  const channelsOf = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  const toBlack = (hex: string) => contrast(hex, '#000000')
+
+  test('Snezhnaya night: a slate-blue page, never black, frost-white ink, a crimson button with white text and a rose progress', () => {
+    for (const token of ['--page-dark', '--page-light']) {
+      const [r, , b] = channelsOf(snezhnayaNight[token])
+      expect(b, token).toBeGreaterThan(r + 15)
+    }
+    expect(toBlack(snezhnayaNight['--page-dark'])).toBeGreaterThan(toBlack(midnight['--page-dark']))
+    const [ir, , ib] = channelsOf(snezhnayaNight['--ink'])
+    expect(ib).toBeGreaterThanOrEqual(ir)
+    expect(contrast(snezhnayaNight['--ink'], '#FFFFFF')).toBeLessThan(1.2)
+    for (const token of ['--button', '--w-btn', '--fill', '--w-fill', '--accent']) {
+      const [r, g, b] = channelsOf(snezhnayaNight[token])
+      expect(r, token).toBeGreaterThan(g + 80)
+      expect(r, token).toBeGreaterThan(b + 80)
+    }
+    for (const token of ['--button-text', '--button-mark', '--w-btn-text']) expect(snezhnayaNight[token], token).toBe('#FFFFFF')
+  })
+
+  test('Anastasya: a pearl-ice page, white cards, a navy rail and ink, and a royal cobalt with white text on its buttons', () => {
+    for (const token of ['--page-dark', '--page-light']) {
+      const [r, , b] = channelsOf(anastasya[token])
+      expect(b, token).toBeGreaterThan(r)
+    }
+    expect(contrast(anastasya['--surface'], '#FFFFFF')).toBeLessThan(1.05)
+    for (const token of ['--rail', '--ink']) {
+      const [r, , b] = channelsOf(anastasya[token])
+      expect(b, token).toBeGreaterThan(r + 40)
+      expect(toBlack(anastasya[token]), token).toBeLessThan(2)
+    }
+    for (const token of ['--fill', '--w-fill', '--accent', '--button', '--w-btn']) {
+      const [r, , b] = channelsOf(anastasya[token])
+      expect(b, token).toBeGreaterThan(r + 60)
+    }
+    for (const token of ['--button-text', '--button-mark', '--w-btn-text']) expect(anastasya[token], token).toBe('#FFFFFF')
+    expect(anastasya['--shadow-ink']).toBe(anastasya['--ink'])
+  })
+
+  test('Anastasya night: a royal navy page, never black, an ice-blue progress and button with navy text, and silver-lavender marks', () => {
+    for (const token of ['--page-dark', '--page-light']) {
+      const [r, , b] = channelsOf(anastasyaNight[token])
+      expect(b, token).toBeGreaterThan(r + 40)
+    }
+    expect(toBlack(anastasyaNight['--page-dark'])).toBeGreaterThan(toBlack(midnight['--page-dark']))
+    for (const token of ['--fill', '--w-fill', '--accent', '--button', '--w-btn']) {
+      const [r, , b] = channelsOf(anastasyaNight[token])
+      expect(b, token).toBeGreaterThan(r + 40)
+      expect(toBlack(anastasyaNight[token]), token).toBeGreaterThan(8)
+    }
+    for (const token of ['--button-text', '--button-mark', '--w-btn-text']) expect(toBlack(anastasyaNight[token]), token).toBeLessThan(2)
+    const [r, g, b] = channelsOf(anastasyaNight['--gold'])
+    expect(b).toBeGreaterThan(r)
+    expect(b).toBeGreaterThan(g)
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(50)
   })
 })
 

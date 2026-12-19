@@ -24,22 +24,22 @@ test('the demo list check offers three made-up achievements, installs them and g
   await page.goto(`${core.origin}/#/settings`)
   const section = page.getByRole('region', { name: 'Achievements' })
   await section.getByRole('button', { name: 'Check for new achievements' }).click()
-  await expect(section).toContainText('Version 7.2: 3 new, 0 changed, 0 no longer listed.')
+  await expect(section).toContainText('Version 7.4: 3 new, 0 changed, 0 no longer listed.')
   await expect(section).toContainText('Demo achievement 1')
   await section.getByRole('button', { name: 'Install this list' }).click()
-  await expect(section).toContainText('Installed version 7.2, 1,857 achievements.')
+  await expect(section).toContainText('Installed version 7.4, 1,926 achievements.')
   // Spec 12.5: the installed list's source, version and date.
-  await expect(section.getByText(/^Achievement list version 7\.2,/)).toHaveText(
-    /^Achievement list version 7\.2, 1,857 achievements, made up for the demo and installed \d{1,2} [A-Z][a-z]{2}, \d\d:\d\d\.$/,
+  await expect(section.getByText(/^Achievement list version 7\.4,/)).toHaveText(
+    /^Achievement list version 7\.4, 1,926 achievements, made up for the demo and installed \d{1,2} [A-Z][a-z]{2}, \d\d:\d\d\.$/,
   )
   await section.getByRole('button', { name: 'Go back to the earlier list' }).click()
-  await expect(section).toContainText('Went back to version 7.1.')
+  await expect(section).toContainText('Went back to version 7.3.')
 })
 
 const importPanel = (page: Page) => page.getByRole('region', { name: 'Your data' }).getByTestId('import-panel')
 const listPanel = (page: Page) => page.getByRole('region', { name: 'Achievements' }).getByTestId('list-panel')
 
-const BUNDLED = 'Achievement list version 7.1, 1,854 achievements, from 2026-09-23 (the copy that came with Guild Board).'
+const BUNDLED = 'Achievement list version 7.3, 1,923 achievements, from 2026-12-15 (the copy that came with Guild Board).'
 
 /** The paths of the requests the page sends from now on to an address that starts with one of `starts`, in order. */
 function sentTo(page: Page, ...starts: string[]): string[] {
@@ -186,7 +186,7 @@ test.describe('in Settings', () => {
     expect(await checking.evaluate(look)).toEqual(['0.6', 'default'])
     await page.keyboard.press('Enter')
     release()
-    await expect(panel).toContainText('Version 7.2: 3 new, 0 changed, 0 no longer listed.')
+    await expect(panel).toContainText('Version 7.4: 3 new, 0 changed, 0 no longer listed.')
     await expect(panel.getByRole('button', { name: 'Check for new achievements' })).toBeFocused()
     expect(checks).toBe(1)
   })
@@ -201,17 +201,17 @@ test.describe('in Settings', () => {
     const removed = names('Removed', 56)
     await changeAnswer<ListCheck>(page, '/api/achievements/list/check', (check) => {
       check.added = added.map((name, index) => ({
-        id: 990001 + index, name, description: 'd', version: '7.2', category: 'Made up',
+        id: 990001 + index, name, description: 'd', version: '7.4', category: 'Made up',
       }))
       check.changed = changed.map((name, index) => ({ id: 991001 + index, name, what: ['name'] }))
       check.removed = removed.map((name, index) => ({ id: 992001 + index, name }))
     })
     const panel = listPanel(page)
     await panel.getByRole('button', { name: 'Check for new achievements' }).click()
-    await expect(panel).toContainText('Version 7.2: 55 new, 60 changed, 56 no longer listed.')
+    await expect(panel).toContainText('Version 7.4: 55 new, 60 changed, 56 no longer listed.')
     // What the preview shows, line by line and in order.
     await expect(panel.locator('.ach-found').locator('p, li')).toHaveText([
-      'Added in 7.2', 'Made up', ...added.slice(0, 50), 'And 5 more.',
+      'Added in 7.4', 'Made up', ...added.slice(0, 50), 'And 5 more.',
       'Changed', ...changed.slice(0, 50), 'And 10 more.',
       'No longer listed', ...removed,
     ])
@@ -245,7 +245,7 @@ test.describe('in Settings', () => {
         return range.getClientRects().length
       }
       return 0
-    }, '2026-09-23')
+    }, '2026-12-15')
     expect(boxes).toBe(1)
   })
 
@@ -259,7 +259,7 @@ test.describe('in Settings', () => {
     await expect(panel).toContainText(BUNDLED)
     await page.unroute('**/api/achievements/list/check')
     await panel.getByRole('button', { name: 'Check for new achievements' }).click()
-    await expect(panel).toContainText('Version 7.2: 3 new, 0 changed, 0 no longer listed.')
+    await expect(panel).toContainText('Version 7.4: 3 new, 0 changed, 0 no longer listed.')
     await expect(panel.getByRole('alert')).toBeEmpty()
   })
 
@@ -267,7 +267,7 @@ test.describe('in Settings', () => {
     const panel = listPanel(page)
     await panel.getByRole('button', { name: 'Check for new achievements' }).click()
     await panel.getByRole('button', { name: 'Install this list' }).click()
-    await expect(panel).toContainText('Installed version 7.2, 1,857 achievements.')
+    await expect(panel).toContainText('Installed version 7.4, 1,926 achievements.')
     const goBack = panel.getByRole('button', { name: 'Go back to the earlier list' })
     await expect(goBack).toBeVisible() // the list read after the install names the earlier one
     // From now on the page's reads of the list are held, so that the list it shows still names the earlier one.
@@ -281,7 +281,7 @@ test.describe('in Settings', () => {
     const sent = sentTo(page, '/api/achievements/list/')
     await goBack.focus()
     await page.keyboard.press('Enter')
-    const wentBack = panel.getByText('Went back to version 7.1.', { exact: true })
+    const wentBack = panel.getByText('Went back to version 7.3.', { exact: true })
     await expect(wentBack).toBeVisible()
     await page.keyboard.press('Enter') // a second press, on the button had it stayed
     await expect(wentBack).toBeFocused() // the line took the button's place
@@ -308,7 +308,7 @@ test.describe('on the Achievements page', () => {
     const height = await bar.evaluate((element) => element.getBoundingClientRect().height)
     await top.getByRole('button', { name: 'Check for new achievements' }).click()
     const panel = page.getByTestId('list-panel')
-    await expect(panel).toContainText('Version 7.2: 3 new, 0 changed, 0 no longer listed.')
+    await expect(panel).toContainText('Version 7.4: 3 new, 0 changed, 0 no longer listed.')
     await expect(panel).toContainText('Demo achievement 1')
     await expect(page.getByRole('button', { name: 'Check for new achievements' })).toHaveCount(1) // the top line's
     const topBottom = await top.evaluate((element) => element.getBoundingClientRect().bottom)
@@ -317,13 +317,13 @@ test.describe('on the Achievements page', () => {
     // Install this list and Go back to the earlier list go once pressed, and the focus moves to the line that says so.
     await panel.getByRole('button', { name: 'Install this list' }).focus()
     await page.keyboard.press('Enter')
-    await expect(panel.getByText('Installed version 7.2, 1,857 achievements.')).toBeFocused()
-    await expect(top).toContainText('of 1,857 ticked')
+    await expect(panel.getByText('Installed version 7.4, 1,926 achievements.')).toBeFocused()
+    await expect(top).toContainText('of 1,926 ticked')
     await panel.getByRole('button', { name: 'Go back to the earlier list' }).focus()
     await page.keyboard.press('Enter')
-    await expect(panel.getByText('Went back to version 7.1.')).toBeFocused()
+    await expect(panel.getByText('Went back to version 7.3.')).toBeFocused()
     await expect(panel.getByRole('button', { name: 'Go back to the earlier list' })).toHaveCount(0)
-    await expect(top).toContainText('of 1,854 ticked')
+    await expect(top).toContainText('of 1,923 ticked')
   })
 
   test("Close, from the keyboard, closes the list panel and hands the focus to the top line's check", async ({ page, core }) => {
@@ -331,7 +331,7 @@ test.describe('on the Achievements page', () => {
     await check.focus()
     await page.keyboard.press('Enter')
     const panel = page.getByTestId('list-panel')
-    await expect(panel).toContainText('Version 7.2: 3 new, 0 changed, 0 no longer listed.')
+    await expect(panel).toContainText('Version 7.4: 3 new, 0 changed, 0 no longer listed.')
     await page.keyboard.press('Tab')
     const close = panel.getByRole('button', { name: 'Close' })
     await expect(close).toBeFocused()
@@ -346,9 +346,9 @@ test.describe('on the Achievements page', () => {
     })
     await page.keyboard.press('Enter')
     await expect(panel).toContainText(BUNDLED)
-    await expect(panel).not.toContainText('Version 7.2')
+    await expect(panel).not.toContainText('Version 7.4')
     release()
-    await expect(panel).toContainText('Version 7.2: 3 new, 0 changed, 0 no longer listed.')
+    await expect(panel).toContainText('Version 7.4: 3 new, 0 changed, 0 no longer listed.')
     // Settings' panel is part of its section and has no Close.
     await page.goto(`${core.origin}/#/settings`)
     await expect(listPanel(page)).toContainText(BUNDLED)

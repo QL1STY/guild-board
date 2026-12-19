@@ -3,19 +3,29 @@ import { useLayoutEffect, useState } from 'react'
 /** The themes of the window: the names the setting keeps and `data-theme` carries. */
 export type ThemeName =
   | 'parchment' | 'midnight' | 'slate' | 'dusk' | 'mist'
-  | 'mondstadt' | 'liyue' | 'inazuma' | 'sumeru' | 'fontaine' | 'natlan' | 'snezhnaya'
+  | 'mondstadt' | 'liyue' | 'inazuma' | 'sumeru' | 'fontaine' | 'natlan' | 'snezhnaya' | 'snezhnaya-night'
+  | 'anastasya' | 'anastasya-night'
 
-/** Parchment, the five looks, then the seven nations (the themes design, sections 2 and 12). */
+/**
+ * Parchment, the five looks, the seven nations (the themes design, sections 2 and 12) with Snezhnaya night after Snezhnaya, then
+ * Anastasya's two (the winter design, section 8).
+ */
 export const THEME_NAMES: readonly ThemeName[] = [
   'parchment', 'midnight', 'slate', 'dusk', 'mist',
-  'mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'snezhnaya',
+  'mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'snezhnaya', 'snezhnaya-night',
+  'anastasya', 'anastasya-night',
 ]
 
 /**
  * The dark themes, the one list of them: the interface's tests, the browser tests and the shell's tests are held to it, and it is held to
  * the `color-scheme: dark` blocks of themes.css (themes.test.ts), so a theme is dark in all of them or in none.
  */
-export const DARK_THEME_NAMES: readonly ThemeName[] = ['midnight', 'slate', 'dusk', 'liyue', 'inazuma', 'fontaine', 'natlan']
+export const DARK_THEME_NAMES: readonly ThemeName[] = [
+  'midnight', 'slate', 'dusk', 'liyue', 'inazuma', 'fontaine', 'natlan', 'snezhnaya-night', 'anastasya-night',
+]
+
+/** The themes whose window moves (the winter design, section 8.1): Anastasya's two. Their tiles in the picker say so. */
+export const MOVING_THEMES: readonly ThemeName[] = ['anastasya', 'anastasya-night']
 
 /** What the player chose: a theme, or Match Windows. `data-theme` on the window's page never holds `system`, only what it resolves to. */
 export type ThemeSetting = ThemeName | 'system'

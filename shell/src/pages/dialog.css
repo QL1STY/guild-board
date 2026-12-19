@@ -163,6 +163,47 @@
   --warn-line: #E0BE8A;
 }
 
+[data-theme='snezhnaya-night'] {
+  color-scheme: dark;
+  --page-dark: #171F2C;
+  --surface: #1E2837;
+  --border: #2E3A4D;
+  --ink: #EEF2F7;
+  --ink2: #C5CCD7;
+  --button: #B8323F;
+  --button-text: #FFFFFF;
+  --gold-ink: #F2A2A9;
+  --warn-soft: #3B3B46;
+  --warn-line: #6A5B4B;
+}
+
+[data-theme='anastasya'] {
+  --page-dark: #DFE7F5;
+  --surface: #FCFDFF;
+  --border: #D6DEEE;
+  --ink: #18244F;
+  --ink2: #434F7A;
+  --button: #405092;
+  --button-text: #FFFFFF;
+  --gold-ink: #3F56A6;
+  --warn-soft: #F6E3C4;
+  --warn-line: #E0BE8A;
+}
+
+[data-theme='anastasya-night'] {
+  color-scheme: dark;
+  --page-dark: #151E4B;
+  --surface: #1C285A;
+  --border: #2C3B74;
+  --ink: #EEF3FC;
+  --ink2: #CAD3EE;
+  --button: #BFDFF5;
+  --button-text: #18244F;
+  --gold-ink: #C9E0F8;
+  --warn-soft: #383A58;
+  --warn-line: #6A5B6B;
+}
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 

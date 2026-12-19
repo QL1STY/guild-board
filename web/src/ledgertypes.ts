@@ -42,8 +42,12 @@ export type LedgerImportState = Pulls['import'] & { ledger: LedgerImport }
 /** One pack of Genesis Crystals, the Welkin or the Gnostic Hymn, counted, with its estimated price in the currency. */
 export type SpentRow = { id: string; label: string; count: number; each: number; total: number }
 
-/** A commissions day: done, missed (a day the log or diary knows, with none), unknown, or still to come. */
-export type CommissionState = 'done' | 'missed' | 'unknown' | 'future'
+/**
+ * A commissions day, as the commission streak counts it: done, restored (missed, and a restore pressed for it), missed (a
+ * day the log or diary knows, with none, once the log was read after it ended), unknown (neither knows it, it is not read
+ * yet, or it is today and still due), or still to come.
+ */
+export type CommissionState = 'done' | 'restored' | 'missed' | 'unknown' | 'future'
 
 /** One game day ("2026-10-27") of the Primogems chart. `held` is the balance at its end, null with no balance typed in
  * Pulls; `known` is false where neither the game's log nor the diary covers the day (then `earned` and `spent` are 0 and

@@ -99,7 +99,7 @@ test('site: the Board', { tag: SITE }, async ({ page, core }) => {
 
 test('site: Achievements', { tag: SITE }, async ({ page, core }) => {
   await page.goto(`${core.origin}/#/achievements`)
-  await expect(page.getByText('of 1,854 ticked')).toBeVisible()
+  await expect(page.getByText('of 1,923 ticked')).toBeVisible()
   await take(page, 'achievements')
 })
 

@@ -1,4 +1,31 @@
 {
+  "2.3.0": [
+    {
+      "kind": "new",
+      "title": "Commission streak",
+      "text": "Guild Board now counts the days in a row on which you finished your daily commissions, from your primogem history and today's Real-Time Notes. It shows in three places, each your choice: a cell on the top bar that opens a panel with the last two weeks (off by default; in Settings, under Achievements and commissions), the foot of the profile card (on by default), and a Commission streak widget for the Board at 2 × 1, 2 × 2 or 3 × 2. When one of the six days before today was missed between two runs, Restore fills it in and joins the runs. You can restore once a calendar month, and Undo in the note takes it back. The Ledger counts restored days too."
+    },
+    {
+      "kind": "new",
+      "title": "Anastasya and Snezhnaya night themes",
+      "text": "Three new themes in Settings: Snezhnaya night, a dark look beside Snezhnaya among the nations, and, under a new Characters mark, Anastasya and Anastasya night, a light and a dark look taken from her release cards. The two Anastasya themes move: crystals and a soft veil of light drift behind the cards, a sheen runs down the side bar and a glint passes over the top bar. The motion stops while the game runs, while the window is hidden, and when Windows is set to show fewer animations."
+    },
+    {
+      "kind": "new",
+      "title": "Winter decorations",
+      "text": "From 18 December to 7 January, a string of lights hangs across the top of the window, snow lies on the top bar, the profile card and every widget, and snow falls behind the cards. Settings has a switch for them, Winter decorations, under Theme, and a choice for the snow: behind the cards, in front of them, or off. The overlay over the game is never decorated."
+    },
+    {
+      "kind": "new",
+      "title": "Achievements by version",
+      "text": "The Achievements page has a version filter beside the search, listing every version with its number of achievements, newest first. It works within the view you are in, and a reload keeps it. A card's \"Added in\" sets the filter to that version, and the search finds a version too, such as 7.3."
+    },
+    {
+      "kind": "better",
+      "title": "Version 7.3",
+      "text": "Anastasya and Danica, the new weapons Silverdawn and Torrents of Spring, and the new sets Epochal Advent and Empyrean Sojourn are in the Characters pages and the planner, and Mitya and Valeriy of 7.2 are now in the list that comes with Guild Board. The achievement list now holds the achievements of 7.2 and 7.3. The planner's damage verdict for Anastasya and Danica comes when Genshin Optimizer adds them."
+    }
+  ],
   "2.2.2": [
     {
       "kind": "new",

@@ -722,7 +722,7 @@ test('pulls: the six widgets on the Board', { tag: PULLS }, async ({ page, api }
     { id: 'pulls-wishlist', type: 'wishlist', w: 2, h: 2, x: 0, y: 2, settings: {} },
     { id: 'pulls-last', type: 'last-pulls', w: 2, h: 2, x: 2, y: 2, settings: {} },
   ])
-  await expect(page.locator('[data-widget="pulls-wishing-now"]')).toContainText("Void Star's Advent")
+  await expect(page.locator('[data-widget="pulls-wishing-now"]')).toContainText('Darkest Night Turns to Dawn')
   await expect(page.locator('[data-widget="pulls-pity"] .ring')).toContainText('61')
   await expect(page.locator('[data-widget="pulls-savings"]')).toContainText('75 pulls')
   await expect(page.locator('[data-widget="pulls-luck"]')).toContainText('average 5★ pity')

@@ -128,6 +128,7 @@
   --ava-edge: #1B2236;
   --gold-soft: #382F1D;
   --warn-ink: #E8CB84;
+  --w-warn: #E8CB84;
   --good-soft: #1D3126;
   --bad: #F0907F;
   --bad-soft: #3A2224;
@@ -260,6 +261,7 @@
   --ava-edge: #3A4352;
   --gold-soft: #48402B;
   --warn-ink: #EBD08C;
+  --w-warn: #EBD08C;
   --good-soft: #2E4034;
   --bad: #F2988A;
   --bad-soft: #4A2F32;
@@ -404,6 +406,7 @@
   --ava-edge: #2B2621;
   --gold-soft: #41331E;
   --warn-ink: #EBC589;
+  --w-warn: #EBC589;
   --good-soft: #26331F;
   --bad: #F0937F;
   --bad-soft: #42261F;
@@ -532,6 +535,7 @@
   --ava-edge: #D3DCE7;
   --gold-soft: #FBEBC9;
   --warn-ink: #7A5418;
+  --w-warn: #7A5418;
   --good-soft: #DCEFE4;
   --bad: #8A2E21;
   --bad-soft: #F6DAD6;
@@ -666,6 +670,7 @@
   --ava-edge: #D5E3E7;
   --gold-soft: #FBEBC9;
   --warn-ink: #7A5418;
+  --w-warn: #7A5418;
   --good-soft: #DCEFE4;
   --bad: #8A2E21;
   --bad-soft: #F6DAD6;
@@ -794,6 +799,7 @@
   --ava-edge: #362621;
   --gold-soft: #463020;
   --warn-ink: #E8CB84;
+  --w-warn: #E8CB84;
   --good-soft: #343326;
   --bad: #F0907F;
   --bad-soft: #4B2520;
@@ -923,6 +929,7 @@
   --ava-edge: #2E2840;
   --gold-soft: #3F323A;
   --warn-ink: #E8CB84;
+  --w-warn: #E8CB84;
   --good-soft: #2D353F;
   --bad: #F0907F;
   --bad-soft: #442739;
@@ -1050,6 +1057,7 @@
   --ava-edge: #DEE3CD;
   --gold-soft: #FBEBC9;
   --warn-ink: #7A5418;
+  --w-warn: #7A5418;
   --good-soft: #DCEFE4;
   --bad: #8A2E21;
   --bad-soft: #F6DAD6;
@@ -1178,6 +1186,7 @@
   --ava-edge: #253252;
   --gold-soft: #373A4A;
   --warn-ink: #E8CB84;
+  --w-warn: #E8CB84;
   --good-soft: #253D4F;
   --bad: #F0907F;
   --bad-soft: #3C2F49;
@@ -1306,6 +1315,7 @@
   --ava-edge: #332A26;
   --gold-soft: #433424;
   --warn-ink: #E8CB84;
+  --w-warn: #E8CB84;
   --good-soft: #323729;
   --bad: #F0907F;
   --bad-soft: #482824;
@@ -1434,6 +1444,7 @@
   --ava-edge: #DCE3EA;
   --gold-soft: #FBEBC9;
   --warn-ink: #7A5418;
+  --w-warn: #7A5418;
   --good-soft: #DCEFE4;
   --bad: #8A2E21;
   --bad-soft: #F6DAD6;
@@ -1441,6 +1452,402 @@
   --seg-done: #3E7D5C;
   --glint: rgb(255 255 255 / .55);
   --field: #FFFFFF;
+}
+
+/*
+ * The winter release's three (the winter design, section 8): Snezhnaya night after Snezhnaya, then Anastasya's light and dark, the
+ * two themes whose window moves (theme.ts MOVING_THEMES; section 8.1). The tables are the accepted mockup's, mockup.css of
+ * 2026-12-17-winter-mockups, held by themes.test.ts; the four values changed from it say why where they stand.
+ */
+
+/* Snezhnaya night: the light Snezhnaya's palace at night, a slate-blue page (never black), frost-white ink, a crimson button. */
+[data-theme='snezhnaya-night'] {
+  color-scheme: dark;
+  --page-light: #243042;
+  --page-dark: #171F2C;
+  --page: radial-gradient(1200px 500px at 70% -10%, var(--page-light) 0%, var(--page-dark) 70%) fixed var(--page-dark);
+  --tint: #263243;
+  --ledger-light: #243041;
+  --rail: #101722;
+  --rail-text: #EEF2F7;
+  --rail-muted: #8E97A6;
+  --gold: #E8949C;
+  --surface: #1E2837;
+  --border: #2E3A4D;
+  --hairline: #273244;
+  --ink: #EEF2F7;
+  --ink2: #C5CCD7;
+  --muted: #A0AABB;
+  --fill: #E8707A;
+  --track: #303C50;
+  --outline: #7A8597;
+  --gold-ink: #F2A2A9;
+  --done: #84C29E;
+  --refused: #3A3040;
+  --refused-ink: #EBA18C;
+  --resin: #8AACE2;
+  --warn-soft: #3B3B46;
+  --warn-line: #6A5B4B;
+  --button: #B8323F;
+  --button-text: #FFFFFF;
+  --button-mark: #FFFFFF;
+  --shadow-ink: #000000;
+  --series: #8DAEE2;
+  --series-light: #546C92;
+  --series-track: #2B3A52;
+  --accent: #E8707A;
+  --deemph: #566173;
+  --grid: #273244;
+  --axis: #4A5669;
+  --r0: #2A3444;
+  --r1: #6B4950;
+  --r2: #9C5862;
+  --r3: #CF6874;
+  --r4: #F2A3AA;
+  --wish-character: #E6C778;
+  --wish-weapon: #8AACE2;
+  --wish-standard: #D98CC8;
+  --wish-chronicled: #A590E8;
+  --other: #6E7A8E;
+  --spent: #E0906A;
+  --src-welkin: #7F6FAB;
+  --src-commissions: #587AA9;
+  --src-events: #C08A4A;
+  --src-endgame: #4C8A86;
+  --src-other: #A79C84;
+  --src-shop: #C15850;
+  --ld-cover-a: #243041;
+  --ld-cover-b: #1E2837;
+  --ld-cover-stripe: rgba(232, 112, 122, .10);
+  --ld-edge: #E6C778;
+  --mode-abyss: #7C9BE8;
+  --mode-theater: #E07A96;
+  --mode-stygian: #55B5AE;
+  --good: #9DCB8B;
+  --focus: #F2A2A9;
+
+  --w-bg: #1E2837;
+  --w-gap: #1E2837;
+  --w-plate: #263243;
+  --w-border: #2E3A4D;
+  --w-line: #273244;
+  --w-ink: #EEF2F7;
+  --w-ink2: #C5CCD7;
+  --w-muted: #A0AABB;
+  --w-fill: #E8707A;
+  --w-track: #303C50;
+  --w-icon: #E2CA97;
+  --w-done: #84C29E;
+  --w-good: #9DCB8B;
+  --w-outline: #7A8597;
+  --w-btn: #B8323F;
+  --w-btn-text: #FFFFFF;
+  --w-quiet: #2E3A4D;
+  --w-focus: #F2A2A9;
+  --w-gold-ink: #F2A2A9;
+  --w-pity-mark: #1E2837;
+  --w-four: #B9A2E0;
+  --w-five-wash: rgba(230, 199, 120, .2);
+  --w-four-wash: rgba(170, 140, 230, .17);
+  --w-shade: rgba(30, 40, 55, .85);
+
+  --five: #E6C778;
+  --w-five: #E6C778;
+  --w-src-commissions: #587AA9;
+  --w-src-welkin: #7F6FAB;
+  --w-src-events: #C08A4A;
+  --w-src-endgame: #4C8A86;
+  --w-src-other: #A79C84;
+  --w-mode-abyss: #7C9BE8;
+  --w-mode-theater: #E07A96;
+  --w-mode-stygian: #55B5AE;
+  --w-wish: #8AACE2;
+  --w-kind-timer: #C9A97C;
+  --w-kind-resin: #8AACE2;
+  --w-kind-exp: #55B5AE;
+  --w-kind-realm: #D29A55;
+  --w-kind-trans: #A898D6;
+  --w-kind-reset: #8F98AD;
+  --w-kind-banner: #D9B467;
+  --w-kind-event: #E08770;
+  --scrim: rgba(8, 11, 17, .6);
+  --shadow-deep: rgba(0, 0, 0, .55);
+  --shadow-warm: rgba(0, 0, 0, .45);
+  --shadow-map: rgba(0, 0, 0, .5);
+  --ava-light: #334055;
+  --ava-edge: #263243;
+  --gold-soft: #3A3540;
+  --warn-ink: #E8CB84;
+  --w-warn: #E8CB84;
+  --good-soft: #233F3A;
+  --bad: #F0907F;
+  --bad-soft: #43303A;
+  --on-mark: #0B1018;
+  --seg-done: #6FA45F;
+  --glint: rgb(242 162 169 / .22);
+  --field: #121924;
+}
+
+/* Anastasya: her light card, a pearl-ice page, white cards, her navy for the rail and ink, and her royal cobalt. */
+[data-theme='anastasya'] {
+  --page-light: #F6F9FE;
+  --page-dark: #DFE7F5;
+  --page: radial-gradient(1200px 520px at 70% -10%, var(--page-light) 0%, var(--page-dark) 72%) fixed var(--page-dark);
+  --tint: #EBF0FA;
+  --ledger-light: #FFFFFF;
+  --rail: #1A275D;
+  --rail-text: #EEF3FC;
+  --rail-muted: #A9B4D9;
+  --gold: #7F98D6;
+  --surface: #FCFDFF;
+  --border: #D6DEEE;
+  --hairline: #E9EEF7;
+  --ink: #18244F;
+  --ink2: #434F7A;
+  --muted: #56628C;
+  --fill: #4A62B8;
+  --track: #D9E1F1;
+  --outline: #7F8AAE;
+  --gold-ink: #3F56A6;
+  --done: #3F8F6A;
+  --refused: #4B3A26;
+  --refused-ink: #5A3A33;
+  --resin: #4F78B8;
+  --warn-soft: #F6E3C4;
+  --warn-line: #E0BE8A;
+  --button: #405092;
+  --button-text: #FFFFFF;
+  --button-mark: #FFFFFF;
+  --shadow-ink: #18244F;
+  /* The mockup had her cobalt (#4A62B8), the colour of --fill: the chart of primogems by source stacks the two side by side
+     (themes.test.ts). A vivid royal cobalt 25 apart instead (ΔE 25.01 from --fill, 5.67:1 on the card): it keeps her cobalt's
+     hue and its lightness and is more saturated, so it still reads as hers. */
+  --series: #245CDC;
+  --series-light: #B3C1E4;
+  --series-track: #E0E7F4;
+  --accent: #4A62B8;
+  --deemph: #B3BACB;
+  --grid: #E9EEF7;
+  --axis: #C1C9DA;
+  --r0: #EBF0FA;
+  --r1: #C3CFEC;
+  --r2: #96A9DA;
+  --r3: #6880C4;
+  --r4: #2E3F86;
+  --wish-character: #A6751F;
+  --wish-weapon: #2D8296;
+  --wish-standard: #A83E94;
+  /* The mockup's #7A55C0 stood 21 from her cobalt in the same chart: the nearest colour 25 apart. */
+  --wish-chronicled: #8253C2;
+  --other: #B3BACB;
+  --spent: #9A4A2A;
+  --src-welkin: #7B6AA8;
+  --src-commissions: #5677A6;
+  --src-events: #B6803F;
+  --src-endgame: #4C8A86;
+  --src-other: #978A6E;
+  --src-shop: #A4423A;
+  --ld-cover-a: #FFFFFF;
+  --ld-cover-b: #FCFDFF;
+  --ld-cover-stripe: rgba(74, 98, 184, .08);
+  --ld-edge: #C9A04E;
+  --mode-abyss: #3E5A9E;
+  --mode-theater: #9C3B52;
+  --mode-stygian: #2D6E6A;
+  --good: #1F6E4C;
+  --focus: #405092;
+
+  --w-bg: #FCFDFF;
+  --w-gap: #FCFDFF;
+  --w-plate: #EBF0FA;
+  --w-border: #D6DEEE;
+  --w-line: #E9EEF7;
+  --w-ink: #18244F;
+  --w-ink2: #434F7A;
+  --w-muted: #56628C;
+  --w-fill: #4A62B8;
+  --w-track: #D9E1F1;
+  --w-icon: #6A80C0;
+  --w-done: #3F8F6A;
+  --w-good: #1F6E4C;
+  --w-outline: #7F8AAE;
+  --w-btn: #405092;
+  --w-btn-text: #FFFFFF;
+  --w-quiet: #D6DEEE;
+  --w-focus: #405092;
+  --w-gold-ink: #3F56A6;
+  /* On a light theme the soft-pity mark is --w-gold-ink (themes.test.ts); the mockup had her cobalt, #4A62B8. */
+  --w-pity-mark: #3F56A6;
+  --w-four: #8A6BBE;
+  --w-five-wash: rgba(230, 185, 90, .24);
+  --w-four-wash: rgba(150, 120, 215, .16);
+  --w-shade: rgba(252, 253, 255, .85);
+
+  --five: #A6751F;
+  --w-five: #A6751F;
+  --w-src-commissions: #5677A6;
+  --w-src-welkin: #7B6AA8;
+  --w-src-events: #B6803F;
+  --w-src-endgame: #4C8A86;
+  --w-src-other: #978A6E;
+  --w-mode-abyss: #3E5A9E;
+  --w-mode-theater: #9C3B52;
+  --w-mode-stygian: #2D6E6A;
+  --w-wish: #2D8296;
+  --w-kind-timer: #8A6E4B;
+  --w-kind-resin: #4470B4;
+  --w-kind-exp: #3F7F7A;
+  --w-kind-realm: #B6803F;
+  --w-kind-trans: #7B6AA8;
+  --w-kind-reset: #6A6659;
+  --w-kind-banner: #A6751F;
+  --w-kind-event: #B0573F;
+  --scrim: rgba(24, 36, 79, .45);
+  --shadow-deep: rgba(24, 36, 79, .32);
+  --shadow-warm: rgba(24, 36, 79, .18);
+  --shadow-map: rgba(24, 36, 79, .26);
+  --ava-light: #EBF0FA;
+  --ava-edge: #D6DEEE;
+  --gold-soft: #FBEBC9;
+  --warn-ink: #7A5418;
+  --w-warn: #7A5418;
+  --good-soft: #DCEFE4;
+  --bad: #8A2E21;
+  --bad-soft: #F6DAD6;
+  --on-mark: #FFFFFF;
+  --seg-done: #3E7D5C;
+  --glint: rgb(255 255 255 / .6);
+  --field: #FFFFFF;
+}
+
+/* Anastasya night: her dark card, a royal navy page (never black), ice-blue progress and button, silver-lavender marks. */
+[data-theme='anastasya-night'] {
+  color-scheme: dark;
+  --page-light: #24326E;
+  --page-dark: #151E4B;
+  --page: radial-gradient(1200px 520px at 70% -10%, var(--page-light) 0%, var(--page-dark) 72%) fixed var(--page-dark);
+  --tint: #25336C;
+  --ledger-light: #222F66;
+  --rail: #0F1742;
+  --rail-text: #EEF3FC;
+  --rail-muted: #96A3CE;
+  --gold: #C6CDEA;
+  --surface: #1C285A;
+  --border: #2C3B74;
+  --hairline: #263569;
+  --ink: #EEF3FC;
+  --ink2: #CAD3EE;
+  --muted: #A8B5DC;
+  --fill: #A6CBF2;
+  --track: #2E3D79;
+  --outline: #7C89BA;
+  --gold-ink: #C9E0F8;
+  --done: #8DCBA6;
+  --refused: #352F55;
+  --refused-ink: #EBA18C;
+  --resin: #9DBCEB;
+  --warn-soft: #383A58;
+  --warn-line: #6A5B6B;
+  --button: #BFDFF5;
+  --button-text: #18244F;
+  --button-mark: #18244F;
+  --shadow-ink: #070B22;
+  /* The mockup's #9DBCEB stood 7 from the ice blue of --fill in the chart of primogems by source (themes.test.ts): the nearest
+     colour 25 apart, a periwinkle. */
+  --series: #8296D8;
+  --series-light: #5568A3;
+  --series-track: #2A3A74;
+  --accent: #A6CBF2;
+  --deemph: #56639A;
+  --grid: #263569;
+  --axis: #4A5992;
+  --r0: #2A3666;
+  --r1: #4F6198;
+  --r2: #7590C6;
+  --r3: #9DBCEB;
+  --r4: #D4E7FA;
+  --wish-character: #E6C778;
+  --wish-weapon: #7FD0E0;
+  --wish-standard: #E59AC8;
+  --wish-chronicled: #B6A2F0;
+  --other: #6E7AA6;
+  --spent: #E0906A;
+  --src-welkin: #7F6FAB;
+  --src-commissions: #587AA9;
+  --src-events: #C08A4A;
+  --src-endgame: #4C8A86;
+  --src-other: #A79C84;
+  --src-shop: #C15850;
+  --ld-cover-a: #222F66;
+  --ld-cover-b: #1C285A;
+  --ld-cover-stripe: rgba(166, 203, 242, .10);
+  --ld-edge: #E6C778;
+  --mode-abyss: #7C9BE8;
+  --mode-theater: #E07A96;
+  --mode-stygian: #55B5AE;
+  --good: #9DCB8B;
+  --focus: #BFDFF5;
+
+  --w-bg: #1C285A;
+  --w-gap: #1C285A;
+  --w-plate: #25336C;
+  --w-border: #2C3B74;
+  --w-line: #263569;
+  --w-ink: #EEF3FC;
+  --w-ink2: #CAD3EE;
+  --w-muted: #A8B5DC;
+  --w-fill: #A6CBF2;
+  --w-track: #2E3D79;
+  --w-icon: #C6D8F4;
+  --w-done: #8DCBA6;
+  --w-good: #9DCB8B;
+  --w-outline: #7C89BA;
+  --w-btn: #BFDFF5;
+  --w-btn-text: #18244F;
+  --w-quiet: #2C3B74;
+  --w-focus: #BFDFF5;
+  --w-gold-ink: #C9E0F8;
+  --w-pity-mark: #1C285A;
+  --w-four: #B9A2E0;
+  --w-five-wash: rgba(230, 199, 120, .2);
+  --w-four-wash: rgba(170, 140, 230, .17);
+  --w-shade: rgba(28, 40, 90, .85);
+
+  --five: #E6C778;
+  --w-five: #E6C778;
+  --w-src-commissions: #587AA9;
+  --w-src-welkin: #7F6FAB;
+  --w-src-events: #C08A4A;
+  --w-src-endgame: #4C8A86;
+  --w-src-other: #A79C84;
+  --w-mode-abyss: #7C9BE8;
+  --w-mode-theater: #E07A96;
+  --w-mode-stygian: #55B5AE;
+  --w-wish: #7FD0E0;
+  --w-kind-timer: #C9A97C;
+  --w-kind-resin: #9DBCEB;
+  --w-kind-exp: #55B5AE;
+  --w-kind-realm: #D29A55;
+  --w-kind-trans: #A898D6;
+  --w-kind-reset: #8F98AD;
+  --w-kind-banner: #D9B467;
+  --w-kind-event: #E08770;
+  --scrim: rgba(7, 11, 34, .6);
+  --shadow-deep: rgba(5, 8, 26, .55);
+  --shadow-warm: rgba(5, 8, 26, .45);
+  --shadow-map: rgba(5, 8, 26, .5);
+  --ava-light: #33427A;
+  --ava-edge: #25336C;
+  --gold-soft: #393E5E;
+  --warn-ink: #E8CB84;
+  --w-warn: #E8CB84;
+  --good-soft: #233F4F;
+  --bad: #F0907F;
+  --bad-soft: #3E2F52;
+  --on-mark: #0F1742;
+  --seg-done: #6FA45F;
+  --glint: rgb(200 225 250 / .25);
+  --field: #121B45;
 }
 
 /*
@@ -1503,3 +1910,19 @@
 [data-theme='natlan'] .el-electro { --el-ink: #B58AF0; }
 [data-theme='natlan'] .el-dendro { --el-ink: #9BCB52; }
 [data-theme='natlan'] .el-geo { --el-ink: #D9AB3A; }
+
+[data-theme='snezhnaya-night'] .el-cryo { --el-ink: #6BC3E6; }
+[data-theme='snezhnaya-night'] .el-pyro { --el-ink: #EE8963; }
+[data-theme='snezhnaya-night'] .el-hydro { --el-ink: #6FA3F0; }
+[data-theme='snezhnaya-night'] .el-anemo { --el-ink: #4FD0B0; }
+[data-theme='snezhnaya-night'] .el-electro { --el-ink: #B58AF0; }
+[data-theme='snezhnaya-night'] .el-dendro { --el-ink: #9BCB52; }
+[data-theme='snezhnaya-night'] .el-geo { --el-ink: #D9AB3A; }
+
+[data-theme='anastasya-night'] .el-cryo { --el-ink: #6BC3E6; }
+[data-theme='anastasya-night'] .el-pyro { --el-ink: #EE8963; }
+[data-theme='anastasya-night'] .el-hydro { --el-ink: #6FA3F0; }
+[data-theme='anastasya-night'] .el-anemo { --el-ink: #4FD0B0; }
+[data-theme='anastasya-night'] .el-electro { --el-ink: #B58AF0; }
+[data-theme='anastasya-night'] .el-dendro { --el-ink: #9BCB52; }
+[data-theme='anastasya-night'] .el-geo { --el-ink: #D9AB3A; }

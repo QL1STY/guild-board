@@ -261,6 +261,9 @@ const LOOKS = [
   { theme: 'fontaine', hex: '#101A30', rgb: 'rgb(16, 26, 48)', source: 'dark' },
   { theme: 'natlan', hex: '#1B1513', rgb: 'rgb(27, 21, 19)', source: 'dark' },
   { theme: 'snezhnaya', hex: '#E5ECF1', rgb: 'rgb(229, 236, 241)', source: 'system' },
+  { theme: 'snezhnaya-night', hex: '#171F2C', rgb: 'rgb(23, 31, 44)', source: 'dark' },
+  { theme: 'anastasya', hex: '#DFE7F5', rgb: 'rgb(223, 231, 245)', source: 'system' },
+  { theme: 'anastasya-night', hex: '#151E4B', rgb: 'rgb(21, 30, 75)', source: 'dark' },
 ] as const
 
 for (const look of LOOKS) {

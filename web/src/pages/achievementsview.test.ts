@@ -4,7 +4,7 @@ import {
   emptyLine, fileLine, type FocusControl, goBackOffered, importSummary, keptAfter, lastTicked, listLine,
   listLineParts, matchingControl, modelPath, moreLine, newStages, nextTarget, numeral, panelSummary,
   pinnedAt, pipsOf, type Place, placeAfter, reachedLine, sentSearch, shareGroups, sharedWiki, stillShown, takesPlace,
-  unknownLine, unlistedDetails,
+  unknownLine, unlistedDetails, versionChoices,
 } from './achievementsview.ts'
 import { localTime } from '../format.ts'
 import type {
@@ -295,7 +295,7 @@ describe('the achievement list and its updates', () => {
 
 describe('what the page shows', () => {
   const query: Achievements['query'] = {
-    view: 'left', category: '0', pinned: false, search: '', unlisted: false, keep: [],
+    view: 'left', category: '0', pinned: false, search: '', version: null, unlisted: false, keep: [],
   }
   const categories: Achievements['categories'] = [{ key: '0', name: 'Wonders of the World', stages: 994, left: 292 }]
 
@@ -341,6 +341,39 @@ describe('what the page shows', () => {
     expect(emptyLine({ ...query, pinned: true, search: 'zoo' })).toBe('Nothing pinned matches zoo.')
     expect(emptyLine({ ...query, pinned: true, view: 'done', search: 'zoo' })).toBe('Nothing pinned matches zoo.')
   })
+
+  it('names the version chosen, which looks within the view', () => {
+    const v = { ...query, version: '7.3' }
+    expect(emptyLine(v)).toBe('Nothing left in version 7.3.')
+    expect(emptyLine({ ...v, view: 'done' })).toBe('Nothing ticked in version 7.3.')
+    expect(emptyLine({ ...v, view: 'all' })).toBe('No achievement in version 7.3.')
+    expect(emptyLine({ ...v, pinned: true })).toBe('Nothing pinned in version 7.3.')
+    expect(emptyLine({ ...v, search: ' zoo ' })).toBe('Nothing left in version 7.3 matches zoo.')
+    expect(emptyLine({ ...v, view: 'done', search: 'zoo' })).toBe('Nothing ticked in version 7.3 matches zoo.')
+    expect(emptyLine({ ...v, view: 'all', search: 'zoo' })).toBe('No achievement in version 7.3 matches zoo.')
+    expect(emptyLine({ ...v, pinned: true, search: 'zoo' })).toBe('Nothing pinned in version 7.3 matches zoo.')
+    // The rows the list does not hold have no version.
+    expect(emptyLine({ ...v, unlisted: true })).toBe('Every achievement you have progress on is in the current list.')
+  })
+
+  it('offers every version, newest first as the core counts them, and the one chosen even when the list has none', () => {
+    const versions: Achievements['versions'] = [
+      { version: '7.10', stages: 14 }, { version: '7.9', stages: 1312 }, { version: '1.0', stages: 371 },
+    ]
+    expect(versionChoices(versions, null)).toEqual([
+      { value: '', label: 'All versions' },
+      { value: '7.10', label: 'Version 7.10 · 14' },
+      { value: '7.9', label: 'Version 7.9 · 1,312' },
+      { value: '1.0', label: 'Version 1.0 · 371' },
+    ])
+    expect(versionChoices(versions, '7.9')).toEqual(versionChoices(versions, null))
+    expect(versionChoices(versions, '9.9').map((choice) => choice.label)).toEqual([
+      'All versions', 'Version 9.9 · 0', 'Version 7.10 · 14', 'Version 7.9 · 1,312', 'Version 1.0 · 371',
+    ])
+    expect(versionChoices(versions, '7.95').map((choice) => choice.value)).toEqual(['', '7.95', '7.10', '7.9', '1.0'])
+    expect(versionChoices(versions, '2.3').map((choice) => choice.value)).toEqual(['', '7.10', '7.9', '2.3', '1.0'])
+    expect(versionChoices([], null)).toEqual([{ value: '', label: 'All versions' }])
+  })
 })
 
 describe('where the focus goes when a change takes its card off the list', () => {
@@ -377,8 +410,15 @@ describe('where the focus goes when a change takes its card off the list', () =>
 
 describe('the page model it asks for', () => {
   const query: Achievements['query'] = {
-    view: 'left', category: null, pinned: false, search: '', unlisted: false, keep: [],
+    view: 'left', category: null, pinned: false, search: '', version: null, unlisted: false, keep: [],
   }
+
+  it('sends the version chosen as v, beside the search', () => {
+    expect(modelPath({ ...query, version: '7.3' })).toBe('/api/achievements?view=left&v=7.3')
+    expect(modelPath({ ...query, view: 'all', category: '0', search: 'zoo', version: '7.10' }))
+      .toBe('/api/achievements?view=all&category=0&q=zoo&v=7.10')
+    expect(modelPath({ ...query, pinned: true, version: '1.0' })).toBe('/api/achievements?view=left&pinned=true&v=1.0')
+  })
 
   it('sends only what is chosen or on', () => {
     expect(modelPath(query)).toBe('/api/achievements?view=left')

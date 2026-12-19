@@ -1,0 +1,31 @@
+<!-- @dsCard group="Marks" height=140 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dial</title>
+<style>
+  body { margin: 0; padding: 18px 22px; }
+  .ds-row { display: inline-flex; align-items: center; gap: 26px; padding: 14px 18px; border: 1px solid var(--w-border); border-radius: var(--radius-12); background: var(--w-bg); color: var(--w-ink); }
+  .ds-item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .ds-item b { display: block; font-weight: 800; }
+  .ds-item small { color: var(--w-muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement;
+  function item(dial, title, line) {
+    return h('div', { className: 'ds-item' }, dial, h('span', null, h('b', null, title), h('small', null, line)));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'ds-row' },
+      item(h(G.Dial, { progress: 0.35, ready: false, size: '56px' }, h(G.Sign, { name: 'hourglass' })), 'Weekly bosses', 'resets in 4 d 6 h'),
+      item(h(G.Dial, { progress: 1, ready: true, size: '56px' }, h(G.Sign, { name: 'transformer' })), 'Transformer', 'ready since 09:40'),
+      item(h(G.Dial, { progress: null, ready: false, size: '56px' }, h(G.Sign, { name: 'compass' })), 'Expedition', 'not sent')
+    )
+  );
+</script>
+</body>
+</html>

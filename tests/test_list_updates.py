@@ -48,7 +48,7 @@ def _updates(store, clock, *answers) -> ListUpdates:
 async def test_check_shows_what_is_new_and_install_puts_it_in_place(store, clock):
     updates = _updates(store, clock, _newer())
     assert updates.meta() == {"source": "bundled", "version": "7.1", "stages": 11, "installed_at": None,
-                              "dated": "2026-09-23", "previous": None}
+                              "dated": "2026-12-15", "previous": None}  # the bundled list's day
     preview = await updates.check()
     assert preview["up_to_date"] is False and preview["version"] == "7.2" and preview["stages"] == 11
     assert preview["added"] == [{"id": 99001, "name": "New", "description": "New.", "version": "7.2",
@@ -197,7 +197,7 @@ async def test_only_the_bundled_list_byte_for_byte_carries_its_date(store, clock
     updates = _updates(store, clock, _newer())
     updates.install((await updates.check())["sha256"])
     assert updates.meta()["dated"] is None
-    assert updates.undo()["dated"] == "2026-09-23"  # the copy of the bundled list that install stored
+    assert updates.undo()["dated"] == "2026-12-15"  # the copy of the bundled list that install stored
     updated = ListUpdates(store, clock, _fetching(), bundled=_newer)  # a later Guild Board, with another snapshot
     assert updated.meta() == {"source": "bundled", "version": "7.1", "stages": 11,
                               "installed_at": "2026-10-13T08:00:00+00:00", "dated": None, "previous": None}
@@ -213,25 +213,36 @@ async def test_progress_survives_a_list_that_drops_its_achievement(store, clock)
 
 
 async def test_the_demo_offers_three_made_up_achievements():
+    # Of the version after the bundled list's (7.3), so that the demo's download reads as a newer list.
     newer = await demo_fetch(bundled_raw())()
     added = [s for s in json.loads(newer)["0"]["achievements"] if isinstance(s, dict) and s["id"] >= 99901]
     assert [(s["id"], s["name"], s["ver"]) for s in added] == [
-        (99901, "Demo achievement 1", "7.2"), (99902, "Demo achievement 2", "7.2"), (99903, "Demo achievement 3", "7.2"),
+        (99901, "Demo achievement 1", "7.4"), (99902, "Demo achievement 2", "7.4"), (99903, "Demo achievement 3", "7.4"),
     ]
     assert {(s["desc"], s["reward"]) for s in added} == {("Made up for the demo.", 5)}
+
+    def made_up(raw: bytes) -> set[str]:
+        return {s["ver"] for s in json.loads(raw)["0"]["achievements"] if isinstance(s, dict) and s["id"] >= 99901}
+
+    assert made_up(await demo_fetch(list_bytes(SMALL_LIST))()) == {"7.2"}  # a list of 7.1
+    # A newest version with no minor number, or with three parts, has no "next" to work out: the made-up ones take it.
+    for odd in ("8", "7.3.1"):
+        data = json.loads(list_bytes(SMALL_LIST))
+        next(s for s in data["0"]["achievements"] if isinstance(s, dict) and s["id"] == 81732)["ver"] = odd
+        assert made_up(await demo_fetch(list_bytes(data))()) == {odd}, odd
 
 
 async def test_the_demo_list_is_checked_and_installed(store, clock):
     updates = ListUpdates(store, clock, demo_fetch(bundled_raw()))
     preview = await updates.check()
     assert preview["added"] == [
-        {"id": 99900 + n, "name": f"Demo achievement {n}", "description": "Made up for the demo.", "version": "7.2",
+        {"id": 99900 + n, "name": f"Demo achievement {n}", "description": "Made up for the demo.", "version": "7.4",
          "category": "Wonders of the World"}
         for n in (1, 2, 3)
     ]
     assert preview["changed"] == preview["removed"] == []
     meta = updates.install(preview["sha256"])
-    assert meta["stages"] == 1_857 and meta["version"] == "7.2"
+    assert meta["stages"] == 1_926 and meta["version"] == "7.4"
     assert (await updates.check())["up_to_date"] is True  # the demo's download is the same every time
 
 

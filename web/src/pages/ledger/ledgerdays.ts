@@ -261,6 +261,60 @@ export function groupByDay(entries: LedgerEntry[], today: string, kind: LedgerKi
   })
 }
 
+/** A commissions day's state in a cell's title. */
+const CELL_WORDS: Record<string, string> = {
+  done: 'done',
+  restored: 'missed, restored',
+  missed: 'missed',
+  unknown: 'not known',
+  future: 'to come',
+}
+
+/**
+ * A commissions day's cell, as Stats' `.mo-cal` draws them: done is `l2`, a missed day the pale none, not known `lx` and a
+ * day to come empty; a restored day is drawn as done with the restored ring (the winter design, 7.2). Its title is the
+ * date and the state: "16 October, missed, restored".
+ */
+export function commissionCell(day: string, state: string, today: boolean): { className: string; title: string } {
+  const base = state === 'done' ? 'l2' : state === 'restored' ? 'l2 restored' : state === 'unknown' ? 'lx' : state === 'future' ? 'pad' : ''
+  return {
+    className: [base, today ? 'today' : ''].filter((part) => part !== '').join(' '),
+    title: `${utc(day).getUTCDate()} ${monthTitle(day)}, ${CELL_WORDS[state] ?? state}`,
+  }
+}
+
+/** The month's days done, the days known (done, missed or restored) and the days restored: a restored day is not done. */
+export function commissionCounts(days: readonly { state: string }[]): { done: number; known: number; restored: number } {
+  const count = (state: string) => days.filter((day) => day.state === state).length
+  const done = count('done')
+  const restored = count('restored')
+  return { done, known: done + count('missed') + restored, restored }
+}
+
+type CommissionCounts = { done: number; known: number; restored: number }
+
+/**
+ * The month's days as the lead and the calendar's label both say them: "29 of 30 days" and, while the month has a restored
+ * day, ", 1 restored", so that the days done, restored and missed add up to the days known; null before any day is known.
+ */
+export function commissionDays({ done, known, restored }: CommissionCounts): string | null {
+  if (known === 0) return null
+  const counted = `${done} of ${known} ${known === 1 ? 'day' : 'days'}`
+  return restored > 0 ? `${counted}, ${restored} restored` : counted
+}
+
+/** The month's lead: "Done on 29 of 30 days, 1 restored.", or "No day recorded yet." */
+export function commissionLead(counts: CommissionCounts): string {
+  const days = commissionDays(counts)
+  return days === null ? 'No day recorded yet.' : `Done on ${days}.`
+}
+
+/** The month's calendar for a screen reader: "October: done on 29 of 30 days, 1 restored", or "October: no day recorded yet". */
+export function commissionLabel(month: string, counts: CommissionCounts): string {
+  const days = commissionDays(counts)
+  return `${month}: ${days === null ? 'no day recorded yet' : `done on ${days}`}`
+}
+
 /** The commissions month as a calendar, Monday first: `pad` empty cells before the 1st, then a cell a day. */
 export function calendarCells(commissions: Ledger['commissions']): { pad: number; cells: { day: string; state: string; today: boolean }[] } {
   const { days } = commissions

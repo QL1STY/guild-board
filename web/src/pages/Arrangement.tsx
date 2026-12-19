@@ -12,6 +12,8 @@ import { Glint } from '../ui/Glint.tsx'
 import { glideFrom, reducedMotion, useGlide, useGlint } from '../ui/motion.tsx'
 import { useUndoKey } from '../ui/note.tsx'
 import { Sign } from '../ui/Sign.tsx'
+import { SnowCap } from '../sky/SnowCap.tsx'
+import { seedOf } from '../sky/sky.ts'
 import { rangeOf, WIDGET_TYPES, widgetType } from '../widgets/registry.ts'
 import { type Head, HeadContext, type WidgetContext, type WidgetType } from '../widgets/widget.ts'
 import { WidgetBoundary } from '../widgets/WidgetBoundary.tsx'
@@ -215,6 +217,8 @@ function WidgetFrame({
         }
   const tools =
     editor === null ? null : <Tools widget={widget} type={type} editor={editor} extra={extraTools?.(widget)} />
+  // Its snow cap in the winter (the winter design, section 9), on the Board's widgets and never over the game.
+  const cap = ctx.place === 'overlay' ? null : <SnowCap seed={seedOf(widget.id)} />
   if (type === undefined) {
     return (
       <section data-widget={widget.id} {...frame}>
@@ -228,6 +232,7 @@ function WidgetFrame({
         <div className="w-body w-scroll">
           <p className="w-unknown">Not available in this version.</p>
         </div>
+        {cap}
       </section>
     )
   }
@@ -270,6 +275,7 @@ function WidgetFrame({
           {tag}
         </span>
       )}
+      {cap}
     </section>
   )
 }

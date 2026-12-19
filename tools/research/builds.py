@@ -40,7 +40,7 @@ OUT = HERE / "out"
 RAW = OUT / "builds_raw"
 DRAFTS = OUT / "drafts"
 INVENTORY = HERE.parent.parent / "src" / "guildboard" / "reference" / "characters" / "inventory.json"
-CHECKED = "2026-10-29"
+CHECKED = "2026-12-17"
 DELAY = 1.2  # seconds between two requests to the same site
 
 KQM_SITEMAP = "https://keqingmains.com/wp-sitemap-posts-quick-guides-1.xml"

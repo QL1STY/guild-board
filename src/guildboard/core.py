@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import copy
 import hashlib
 import logging
 import math
@@ -45,7 +46,8 @@ from guildboard.cloud.session import CloudStore
 from guildboard.cloud.stats import collect_stats, profile_facts
 from guildboard.cloud.sync import SYNCED_SETTINGS, SyncSeam, forget_the_account
 from guildboard.config import (
-    MAX_FOLDER_CHARS, MAX_GALLERY_FOLDERS, AppPaths, Settings, is_network_path, load_settings, save_settings, settings_from_dict,
+    MAX_FOLDER_CHARS, MAX_GALLERY_FOLDERS, MAX_RESTORES, AppPaths, Settings, is_network_path, load_settings, save_settings,
+    settings_from_dict,
 )
 from guildboard.events import EventBus
 from guildboard.freshness import history_notice
@@ -53,7 +55,7 @@ from guildboard.gallery import (
     DEMO_EXTRA_FOLDER, DEMO_FOLDER, THUMBS_FOLDER, Gallery, added_folders, demo_added, demo_locator, find_folder,
     same_folder,
 )
-from guildboard.gameday import SERVER_NAMES, game_day
+from guildboard.gameday import SERVER_NAMES, game_day, server_tz
 from guildboard.gamewatch import GameWatch, SessionTracker, list_process_names
 from guildboard.history import History
 from guildboard.hotkeys import hotkey_problem, parse_hotkey
@@ -83,6 +85,7 @@ from guildboard.sources.demo import (
 )
 from guildboard.sources.fandom_events import FandomEvents, live_fetchers
 from guildboard.store import Store, StoreError, iso, valid_text
+from guildboard.streak import restore_of, with_restore
 from guildboard.sync.policy import DAILY_CAP, MIN_GAP
 from guildboard.sync.runner import SyncRunner
 from guildboard.sync.scheduler import SyncScheduler
@@ -96,7 +99,7 @@ from guildboard.views.board import build_board
 from guildboard.views.timers import build_timers, count_ready
 from guildboard.views.commissions import build_commissions, count_left
 from guildboard.views.backlog import build_backlog
-from guildboard.views.ledger import build_history, build_ledger
+from guildboard.views.ledger import build_commission_streak, build_history, build_ledger
 from guildboard.views.nextup import build_next_up
 from guildboard.views.primogems import build_primogems
 from guildboard.views.calendar import build_calendar
@@ -115,7 +118,12 @@ EDITABLE_SETTINGS = (
     "overlay_hotkey", "overlay_display", "overlay_opacity", "overlay_pinned", "overlay_lines", "overlay_size",
     "overlay_full_screen", "gallery_enabled", "gallery_folder", "spending_currency", "spending_prices", "picture_quality",
     "sync_my_data", "page_size", "page_size_maximized", "theme", "ledger_spent_hidden",
+    "streak_on_plate", "streak_in_profile", "winter_decorations", "winter_snow",
 )
+# The commission streak's restores (the winter design, 7.3): a refusal says why in plain words, and nothing is written.
+NOT_RESTORABLE = "That day can no longer be restored."
+NOTHING_TO_UNDO = "There is nothing to undo."
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 # The shell holds the overlay's hotkey, or another program does, or there is no hotkey to hold.
 PAUSE_SECONDS = 5.5  # between two gift codes sent, which HoYoverse asks for
 LIVE_EVERY = 3600  # seconds between two looks at the livestream codes
@@ -235,6 +243,16 @@ class CodesRefused(ValueError):
 class SettingRefused(ValueError):
     """A setting's value that is refused, with the reason in a sentence for the player. Nothing of the change that
     held it is saved."""
+
+
+class StreakRefused(ValueError):
+    """A restore of the commission streak, or its undo, that the rules refuse, with the reason in a sentence for the
+    player. Nothing is written."""
+
+
+def in_winter(day: date) -> bool:
+    """Whether the game day is in the winter season, 18 December to 7 January (the winter design, section 9)."""
+    return (day.month == 12 and day.day >= 18) or (day.month == 1 and day.day <= 7)
 
 
 def _as_kept(name: str, value: Any) -> Any:
@@ -550,6 +568,7 @@ class Core:
             sleep=sleep,
         )
         self._online_task: asyncio.Task[None] | None = None
+        self._streak_kept: tuple[tuple[Any, ...], dict[str, Any]] | None = None  # the streak and what it was counted from
 
     # ------------------------------------------------------------------ the endgame's cycles (the Stats design, 3.5)
     def _endgame_cycles_at_start(self) -> None:
@@ -708,8 +727,69 @@ class Core:
         estimate, pity = self._pulls_figures(uid)
         return build_ledger(
             self.store, uid, self.server(), self.today(), self.settings, self.wish_import.ledger_import_state(),
-            estimate=estimate, pity=pity,
+            estimate=estimate, pity=pity, now=self.clock.now(),
         )
+
+    # ------------------------------------------------------------------ the commission streak (the winter design, 7)
+    def streak(self) -> dict[str, Any]:
+        """The commission streak of the account the Ledger shows: the run, the last two weeks of days, today, the day
+        offered for a restore and this month's allowance (streak.build_streak). The status reads it on every poll, and
+        it takes some milliseconds over six months of the log: it is kept while nothing it is counted from changed (the
+        account, the game day, the server's month the allowance follows, any row written to the store, the restores).
+        Each caller gets a copy of the kept answer, so that nothing a caller does to it changes the next one."""
+        now, server, uid = self.clock.now(), self.server(), self.ledger_uid()
+        today = game_day(now, server)
+        key = (
+            uid, server, today, now.astimezone(server_tz(server)).strftime("%Y-%m"), self.store.revision(),
+            repr(self.settings.streak_restores),
+        )
+        if self._streak_kept is None or self._streak_kept[0] != key:
+            self._streak_kept = (key, build_commission_streak(self.store, uid, server, today, now, self.settings))
+        return copy.deepcopy(self._streak_kept[1])
+
+    def _status_streak(self) -> dict[str, Any] | None:
+        """The streak for the status; None when it could not be worked out, so that the status itself never fails."""
+        try:
+            return self.streak()
+        except Exception:
+            log.exception("the commission streak could not be worked out")
+            return None
+
+    def restore_streak(self, day: str) -> dict[str, Any]:
+        """Restore the missed day the streak offers now ("YYYY-MM-DD"), the one restore of the month: an entry for this
+        account, with the core's time of the press, added to the synced setting. StreakRefused for any other day, and
+        when the month's restore is used (on this PC, or on another and synced in). The streak as it is then, and the
+        change in words for the note that offers Undo ("Restored Wednesday")."""
+        uid = self.ledger_uid()
+        offer = self.streak()["offer"]
+        if uid is None or offer is None or offer["day"] != day:
+            raise StreakRefused(NOT_RESTORABLE)
+        at = self.clock.now().astimezone(timezone.utc).isoformat(timespec="seconds")
+        entries = with_restore(self.settings.streak_restores, {"uid": uid, "day": day, "at": at}, MAX_RESTORES)
+        if entries is None:
+            raise StreakRefused(NOT_RESTORABLE)
+        self._save_settings_of({"streak_restores": entries}, ("streak_restores",))
+        return {"streak": self.streak(), "change": f"Restored {WEEKDAYS[date.fromisoformat(day).weekday()]}"}
+
+    def unrestore_streak(self, day: str) -> dict[str, Any]:
+        """Undo a restore of this account's day ("YYYY-MM-DD") pressed in the current game day, as a tick's undo; entries
+        of another shape or account stay as they are. StreakRefused when there is none. {"streak": the streak then}."""
+        uid, server = self.ledger_uid(), self.server()
+        today = game_day(self.clock.now(), server)
+
+        def undone(entry: Any) -> bool:
+            restore = restore_of(entry)
+            return (
+                restore is not None and restore.uid == uid and restore.day.isoformat() == day
+                and game_day(restore.at, server) == today
+            )
+
+        entries = self.settings.streak_restores
+        kept = [entry for entry in entries if not undone(entry)]
+        if uid is None or len(kept) == len(entries):
+            raise StreakRefused(NOTHING_TO_UNDO)
+        self._save_settings_of({"streak_restores": kept}, ("streak_restores",))
+        return {"streak": self.streak()}
 
     def primogems_model(self) -> dict[str, Any]:
         """The Primogems widget's model: what the Ledger holds of today, this week and this month."""
@@ -833,6 +913,10 @@ class Core:
             "verdict": characters.VERDICT,
             "online": self.online.view(),
             "history_notice": self._history_notice(),
+            # The commission streak (the winter design, section 7); None when it could not be worked out.
+            "streak": self._status_streak(),
+            # The winter season by the core's game day, 18 December to 7 January: the decorations show (section 9).
+            "winter": in_winter(self.today()),
         }
 
     def whats_new_at_start(self, db_existed: bool) -> None:
@@ -912,11 +996,17 @@ class Core:
         problem = hotkey_problem(hotkey) if isinstance(hotkey, str) else None
         if problem is not None:
             raise SettingRefused(problem)  # before anything of the request is saved
+        return self._save_settings_of(changes, EDITABLE_SETTINGS)
+
+    def _save_settings_of(self, changes: Mapping[str, Any], names: tuple[str, ...]) -> Settings:
+        """Save the changes to the settings `names`, each kept only as a value the settings accept, leave a line for sync
+        for each that syncs and changed, and tell the listeners and the pages. Settings' own changes go through here, and
+        the commission streak's restores (`restore_streak`)."""
         merged = self.settings.to_dict()
-        merged.update({name: changes[name] for name in EDITABLE_SETTINGS if name in changes})
+        merged.update({name: changes[name] for name in names if name in changes})
         candidate = settings_from_dict(merged)
         # A rejected value falls back to the default; keep the current value instead.
-        for name in EDITABLE_SETTINGS:
+        for name in names:
             if name in changes and getattr(candidate, name) != _as_kept(name, changes[name]):
                 setattr(candidate, name, getattr(self.settings, name))
         gallery_before = (self.settings.gallery_enabled, self.settings.gallery_folder)

@@ -25,9 +25,11 @@ test('themeOf resolves Match Windows with the system, and anything unknown is Pa
   for (const bad of [undefined, null, 3, '', 'Midnight', 'neon']) expect(themeOf(bad, true)).toBe('parchment')
 })
 
-test('the dark themes darken the title bar: Midnight, Slate, Dusk and the dark nations; every other setting follows Windows', () => {
-  for (const dark of ['midnight', 'slate', 'dusk', 'liyue', 'inazuma', 'fontaine', 'natlan']) expect(themeSourceOf(dark), dark).toBe('dark')
-  for (const light of ['mist', 'parchment', 'mondstadt', 'sumeru', 'snezhnaya', 'system', undefined, null, 'neon', 7]) {
+test('the dark themes darken the title bar: Midnight, Slate, Dusk, the dark nations and the two winter nights; every other setting follows Windows', () => {
+  for (const dark of ['midnight', 'slate', 'dusk', 'liyue', 'inazuma', 'fontaine', 'natlan', 'snezhnaya-night', 'anastasya-night']) {
+    expect(themeSourceOf(dark), dark).toBe('dark')
+  }
+  for (const light of ['mist', 'parchment', 'mondstadt', 'sumeru', 'snezhnaya', 'anastasya', 'system', undefined, null, 'neon', 7]) {
     expect(themeSourceOf(light), String(light)).toBe('system')
   }
 })
@@ -37,10 +39,10 @@ test("the shell's themes and its dark ones are the interface's own lists (web/sr
   expect(THEMES.filter((name) => themeSourceOf(name) === 'dark')).toEqual([...DARK_THEME_NAMES])
 })
 
-test('the shell has the twelve themes, and the dark ones are exactly those themes.css gives color-scheme: dark', () => {
-  expect(THEMES).toHaveLength(12)
+test('the shell has the fifteen themes, and the dark ones are exactly those themes.css gives color-scheme: dark', () => {
+  expect(THEMES).toHaveLength(15)
   const plain = themes.replace(/\/\*[\s\S]*?\*\//g, '')
-  const dark = [...plain.matchAll(/^\[data-theme='([a-z]+)'\]\s*\{([^{}]*)\}/gm)]
+  const dark = [...plain.matchAll(/^\[data-theme='([a-z-]+)'\]\s*\{([^{}]*)\}/gm)]
     .filter((rule) => /color-scheme:\s*dark\s*;/.test(rule[2]) && rule[1] !== 'system')
     .map((rule) => rule[1])
   expect(THEMES.filter((name) => themeSourceOf(name) === 'dark').sort()).toEqual(dark.sort())
@@ -92,8 +94,10 @@ function runTheme(search: string): string | undefined {
   return html.dataset.theme
 }
 
-test('theme.js sets data-theme from the address, to one of the twelve names alone', () => {
+test('theme.js sets data-theme from the address, to one of the fifteen names alone', () => {
   for (const theme of THEMES) expect(runTheme(`?theme=${theme}&labels=%5B%22A%22%5D`), theme).toBe(theme)
+  expect(runTheme('?theme=anastasya-night')).toBe('anastasya-night')
+  expect(runTheme('?theme=anastasya_night')).toBeUndefined()
   // No theme, or one that is not a theme's name (Match Windows is resolved before the address is made): Parchment's colours,
   // which the page has with no attribute.
   expect(runTheme('')).toBeUndefined()
@@ -136,6 +140,6 @@ test('dialog.css declares color-scheme: dark for the dark looks and for no other
 // The shell's list of looks and the interface's stylesheet must name the same ones: a look added to one and not the other
 // would open a window in one colour and draw the page in another.
 test("the shell's THEMES are the looks themes.css writes (Parchment is tokens.css), both ways", () => {
-  const written = [...themes.matchAll(/^\[data-theme='([a-z]+)'\]\s*\{/gm)].map((one) => one[1]).filter((name) => name !== 'system')
+  const written = [...themes.matchAll(/^\[data-theme='([a-z-]+)'\]\s*\{/gm)].map((one) => one[1]).filter((name) => name !== 'system')
   expect([...new Set(['parchment', ...written])].sort()).toEqual([...THEMES].sort())
 })

@@ -1,0 +1,48 @@
+<!-- @dsCard group="Frame" height=250 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WidgetCard</title>
+<style>
+  body { margin: 0; padding: 20px 22px; }
+  .ds-board { display: flex; align-items: flex-start; gap: 12px; }
+</style>
+</head>
+<body>
+<div id="root" class="ds-board"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement;
+  // The Resin widget's own markup (web/src/widgets/NotesWidgets.tsx), on demo values.
+  var resin = h('div', { className: 'resin' },
+    h('div', { className: 'resin-ring' },
+      h(G.SegmentRing, { value: 148, max: 200, segment: 20 },
+        h('span', { className: 'pic ring-pic' }, h(G.Sign, { name: 'moon' })),
+        h('span', { className: 'fig' }, '148'),
+        h('span', { className: 'of' }, 'of 200'))),
+    h('div', { className: 'resin-text' },
+      h('div', { className: 'resin-now' }, h('p', { className: 'fig' }, '148', h('small', null, '/200')), h('p', { className: 'when' }, 'Full today 16:26')),
+      h('div', { className: 'resin-left' }, h('p', { className: 'lead' }, 'Full in'), h('p', { className: 'big' }, '6 h 24 min'), h('p', { className: 'at' }, 'today 16:26'))));
+  // The Daily notes widget's own markup, on demo values.
+  function line(kind, sign, label, value, visual) {
+    return h('li', { className: kind }, h('span', { className: 'ic' }, h(G.Sign, { name: sign })), h('span', { className: 'lab' }, label), h('span', { className: 'val' }, value), visual);
+  }
+  var daily = h('div', { className: 'daily' },
+    h('ul', { className: 'dn' },
+      line('dn-commissions', 'star', 'Commissions', h(React.Fragment, null, h('b', null, '3'), ' of 4', h('span', { className: 'long' }, ' done')),
+        h('span', { className: 'vis' }, h(G.Pips, { total: 4, filled: 3, label: '3 of 4 done' }), h('span', { className: 'sub' }, 'Today, since 04:00'))),
+      line('dn-discounts', 'boss', h(React.Fragment, null, h('span', { className: 'short' }, 'Boss discounts'), h('span', { className: 'long' }, 'Weekly boss discounts')),
+        h(React.Fragment, null, h('b', null, '2'), h('span', { className: 'long' }, ' of 3'), ' left'),
+        h('span', { className: 'vis' }, h(G.Pips, { total: 3, filled: 2, label: '2 of 3 left' }), h('span', { className: 'sub' }, 'This week, since Monday'))),
+      line('dn-realm', 'teapot', 'Realm currency', h(React.Fragment, null, h('b', null, '1,840'), h('span', { className: 'long' }, ' of 2,400')),
+        h('span', { className: 'vis' }, h(G.Bar, { value: 1840, max: 2400 }), h('span', { className: 'sub' }, 'Full tomorrow 09:12'))),
+      line('dn-transformer', 'transformer', h(React.Fragment, null, h('span', { className: 'short' }, 'Transformer'), h('span', { className: 'long' }, 'Parametric Transformer')),
+        h(G.Seal, null, 'Ready'), null)));
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h(React.Fragment, null,
+      h(G.WidgetCard, { sign: 'moon', title: 'Resin', meta: 'read 10:02', w: 2, h: 2 }, resin),
+      h(G.WidgetCard, { sign: 'book', title: 'Daily notes', meta: 'read 10:02', w: 3, h: 2 }, daily))
+  );
+</script>
+</body>
+</html>

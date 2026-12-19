@@ -1,6 +1,6 @@
 import type { Locator, Page, Request } from '@playwright/test'
 import type { Ledger } from '../src/ledgertypes.ts'
-import type { PityCard, Pulls } from '../src/types.ts'
+import type { PityCard, Pulls, WishChoices } from '../src/types.ts'
 import { changeAnswer, holding } from './answers.ts'
 import { type Api, DEMO_NOW, expect, test } from './fixtures.ts'
 import { ring } from './ring.ts'
@@ -54,12 +54,12 @@ test("the page shows the demo's banners, cards, savings, planner and history", a
   await expect(sky.getByRole('heading')).toHaveText(/^Wishing now · ends in 10 d 2[12] h$/)
   const banners = sky.getByTestId('pulls-banner')
   await expect(banners).toHaveCount(3)
-  await expect(banners.nth(0)).toContainText("Void Star's Advent")
-  await expect(banners.nth(0)).toContainText('Skirk · your pity 61 · guaranteed')
-  await expect(banners.nth(1)).toContainText('La Chanson Cerise')
-  await expect(banners.nth(1)).toContainText('Escoffier · shares the same pity')
+  await expect(banners.nth(0)).toContainText('Darkest Night Turns to Dawn')
+  await expect(banners.nth(0)).toContainText('Anastasya · your pity 61 · guaranteed')
+  await expect(banners.nth(1)).toContainText("In the Pale Star's Service")
+  await expect(banners.nth(1)).toContainText('Danica · shares the same pity')
   await expect(banners.nth(2)).toContainText('Epitome Invocation')
-  await expect(banners.nth(2)).toContainText('Azurelight · Symphonist of Scents · pity 23')
+  await expect(banners.nth(2)).toContainText('Silverdawn · Torrents of Spring · pity 23')
   // The demo downloads nothing: each banner shows its sign in place of its art.
   for (const banner of await banners.all()) {
     await expect(banner.locator('img')).toBeHidden()
@@ -83,7 +83,7 @@ test("the page shows the demo's banners, cards, savings, planner and history", a
   await expect(character).toContainText('13 to soft pity')
   await expect(character).toContainText('4★ in 3')
   await expect(character.locator('.seal')).toHaveText('Next 5★ is the featured one')
-  await expect(card(page, 'weapon')).toContainText('Epitomized Path 0 of 1 · Azurelight')
+  await expect(card(page, 'weapon')).toContainText('Epitomized Path 0 of 1 · Silverdawn')
   await expect(card(page, 'weapon').locator('.seal')).toHaveText('Next 5★ is a 75/25')
   await expect(card(page, 'standard').locator('.seal')).toHaveCount(0) // it features nothing
   await expect(card(page, 'chronicled')).toContainText('No path chosen')
@@ -100,14 +100,14 @@ test("the page shows the demo's banners, cards, savings, planner and history", a
   await expect(savings).toContainText(`By 24 Oct, when these banners end: about ${model.savings.forecast.pulls}`)
   await expect(savings).toContainText('more if you finish your remaining achievements')
 
-  // The planner: each running character banner, and the weapon banner, which features the charted Azurelight.
+  // The planner: each running character banner, and the weapon banner, which features the charted Silverdawn.
   const planner = page.getByTestId('pulls-planner')
   const plans = planner.getByTestId('plan')
   await expect(plans).toHaveCount(3)
   await expect(planner).toContainText(/On the banners now\s*you have \d+ pulls by 24 Oct/)
-  await expect(plans.nth(0)).toContainText('SkirkCharacter eventuntil 24 Oct')
+  await expect(plans.nth(0)).toContainText('AnastasyaCharacter eventuntil 24 Oct')
   await expect(plans.nth(0)).toContainText('Certainat most 29 pulls · 2nd copy')
-  await expect(plans.nth(2)).toContainText('AzurelightWeapon eventuntil 24 Oct')
+  await expect(plans.nth(2)).toContainText('SilverdawnWeapon eventuntil 24 Oct')
   await expect(plans.nth(2)).toContainText(/(Likely|Maybe|Unlikely) · \d+%\d+ pulls by then · 2nd copy \d+%/)
   // The wishlist: Citlali, who is certain by her day, as the first character on the list starts from the card's
   // guarantee.
@@ -348,15 +348,15 @@ test('a correction turns at least into a number', async ({ page, api }) => {
   // The weapon card's Fate Point, as the game shows it: the next 5★ is the charted weapon.
   const weapon = card(page, 'weapon')
   await weapon.getByRole('button', { name: 'Set…' }).click()
-  await expect(weapon.getByLabel('Charted weapon')).toHaveValue('Azurelight')
+  await expect(weapon.getByLabel('Charted weapon')).toHaveValue('Silverdawn')
   await expect(weapon.getByLabel('Charted weapon')).toHaveAttribute('maxlength', '80')
   const points = page.waitForRequest((request) => request.method() === 'PUT' && request.url().endsWith('/api/pulls/settings'))
   await weapon.getByLabel('Fate Points now').selectOption('1')
   await weapon.getByRole('button', { name: 'Save' }).click()
   expect((await points).postDataJSON()).toEqual({ points: { weapon: 1 } })
-  await expect(weapon.locator('.seal')).toHaveText('Next 5★ is Azurelight')
-  await expect(weapon).toContainText('Epitomized Path 1 of 1 · Azurelight')
-  await expect(weapon).toHaveAttribute('aria-label', 'Weapon event: pity 23 of 80, next 5★ is Azurelight')
+  await expect(weapon.locator('.seal')).toHaveText('Next 5★ is Silverdawn')
+  await expect(weapon).toContainText('Epitomized Path 1 of 1 · Silverdawn')
+  await expect(weapon).toHaveAttribute('aria-label', 'Weapon event: pity 23 of 80, next 5★ is Silverdawn')
 })
 
 test('the chronicled card takes its path, and the standard card no guarantee', async ({ page, api }) => {
@@ -980,15 +980,21 @@ test('the wishlist adds from the faces, chains and removes', async ({ page }) =>
   const wishlist = page.getByTestId('pulls-wishlist')
   const wishes = wishlist.getByRole('listitem')
   await expect(wishes).toHaveCount(1)
+  // No one was announced and not out yet when 7.3 came out: a made-up name in the answer shows that group.
+  await changeAnswer<WishChoices>(page, '/api/pulls/choices', (data) => {
+    data.characters.unshift({ name: 'Newcomer', kind: 'character', rank: 5, group: 'soon', icon: null, ends_at: null })
+  })
   await planner.getByRole('button', { name: '+ Add a wish' }).click()
   const picker = page.getByTestId('wish-picker')
   await expect(picker.getByRole('searchbox', { name: 'Search by name' })).toBeFocused()
   // The groups in their order: the ones coming soon, those on the banners now with their banner's end, then every 5★ and 4★.
   await expect(picker.getByRole('region')).toHaveText([/^Coming soon/, /^On the banners now/, /^Every 5★/, /^Every 4★/])
-  await expect(picker.getByRole('region', { name: 'Coming soon' })).toContainText('Danicanot out yet')
-  await expect(picker.getByRole('region', { name: 'On the banners now' })).toContainText('Skirkuntil 24 Oct')
+  await expect(picker.getByRole('region', { name: 'Coming soon' })).toContainText('Newcomernot out yet')
+  // 7.3's two, on the banners now, are in the inventory: neither is coming soon any more.
+  await expect(picker.getByRole('region', { name: 'On the banners now' })).toContainText('Anastasyauntil 24 Oct')
+  await expect(picker.getByRole('region', { name: 'On the banners now' })).toContainText('Danicauntil 24 Oct')
   // A face on a banner now takes the banner's end as its day.
-  await picker.getByRole('button', { name: /^Skirk/ }).click()
+  await picker.getByRole('button', { name: /^Anastasya/ }).click()
   await expect(picker.getByLabel('About when')).toHaveValue('2026-10-24')
   // The search finds a name; another pick takes no day of its own.
   await picker.getByRole('searchbox', { name: 'Search by name' }).fill('mavu')
@@ -1029,14 +1035,14 @@ test('the wishlist adds from the faces, chains and removes', async ({ page }) =>
 })
 
 test('a planner entry shows the icon the model gives it', async ({ page }) => {
-  // The model names the icon of the 5★ each entry is for; nothing else on the page has Skirk's.
+  // The model names the icon of the 5★ each entry is for; nothing else on the page has Anastasya's.
   await changeAnswer<Pulls>(page, '/api/pulls', (data) => {
-    data.planner[0].icon = '/api/icon/wish.character.skirk'
+    data.planner[0].icon = '/api/icon/wish.character.anastasya'
   })
   await page.reload()
   const plans = page.getByTestId('pulls-planner').getByTestId('plan')
-  await expect(plans.nth(0).locator('img')).toHaveAttribute('src', '/api/icon/wish.character.skirk')
-  await expect(plans.nth(1).locator('img')).not.toHaveAttribute('src') // Escoffier's entry has none
+  await expect(plans.nth(0).locator('img')).toHaveAttribute('src', '/api/icon/wish.character.anastasya')
+  await expect(plans.nth(1).locator('img')).not.toHaveAttribute('src') // Danica's entry has none
 })
 
 test('the history shows every wish, the 4★ and 5★, or the 5★ alone', async ({ page }) => {
@@ -1159,9 +1165,9 @@ test('the strip places each banner by its times, not by the flag read with the m
   await page.reload()
   const banners = page.getByTestId('pulls-sky').getByTestId('pulls-banner')
   await expect(banners).toHaveCount(2)
-  await expect(banners.nth(0)).toContainText('La Chanson Cerise')
+  await expect(banners.nth(0)).toContainText("In the Pale Star's Service")
   await expect(banners.nth(0)).toContainText('from 13 Nov')
-  await expect(banners.nth(1)).toContainText('Azurelight · Symphonist of Scents · pity 23')
+  await expect(banners.nth(1)).toContainText('Silverdawn · Torrents of Spring · pity 23')
 })
 
 test('with only banners to come, the strip says when the next one starts', async ({ page }) => {

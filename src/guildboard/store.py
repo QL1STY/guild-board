@@ -792,6 +792,11 @@ class Store:
         self._in_transaction = False
         self._applying = 0  # how many applying_sync() blocks are open: the gate opens when the last one ends
 
+    def revision(self) -> int:
+        """A number that moves with every row written through this store (its one connection's total changes): a model
+        read from the store can be kept while it stays the same."""
+        return self._conn.total_changes
+
     @contextmanager
     def _commit(self) -> Iterator[None]:
         """One write, committed at once. Inside transaction() the outer block commits instead."""
@@ -2181,9 +2186,11 @@ class Store:
                 (uid, kind, iso(at), found, outcome, valid_text(message) if message is not None else None),
             )
 
-    def last_ledger_import(self, uid: int | None = None) -> datetime | None:
-        """When the newest import of a kind that ended well ended, of the account or of any; None before one."""
-        where, args = ("AND uid = ?", (uid,)) if uid is not None else ("", ())
+    def last_ledger_import(self, uid: int | None = None, kind: str | None = None) -> datetime | None:
+        """When the newest import that ended well ended, of the account or of any, of the kind or of any; None before one."""
+        where, args = ("AND uid = ?", [uid]) if uid is not None else ("", [])
+        if kind is not None:
+            where, args = f"{where} AND kind = ?", [*args, kind]
         row = self._conn.execute(
             f"SELECT at FROM ledger_imports WHERE outcome = 'ok' {where} ORDER BY id DESC LIMIT 1", args
         ).fetchone()

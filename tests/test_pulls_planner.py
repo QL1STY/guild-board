@@ -470,7 +470,8 @@ def test_a_wishlist_entry_the_wiki_does_not_know_counts_as_its_kind_and_a_four_s
     assert [weapon["chance"], character["chance"]] == pytest.approx(chain(entries))
 
 
-def test_a_wishlist_entry_coming_soon_says_so_until_the_wiki_lists_them(core):
+def test_a_wishlist_entry_coming_soon_says_so_until_the_wiki_lists_them(core, monkeypatch):
+    monkeypatch.setattr("guildboard.views.pulls.load_upcoming", lambda: ("Tsaritsa",))  # as the list read before 7.3
     keep_demo_like(core.store)
     core.pulls.add_wish("tsaritsa", "character", date(2026, 12, 16), 3)
     core.pulls.add_wish("A New Face", "character", date(2026, 12, 20), 1)

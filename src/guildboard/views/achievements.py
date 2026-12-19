@@ -2,17 +2,20 @@
 from __future__ import annotations
 
 import collections
+import re
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from typing import Any, Mapping
 
-from guildboard.achievements.catalog import Catalog, Stage
+from guildboard.achievements.catalog import Catalog, Stage, version_key
 from guildboard.achievements.notes import AchievementNotes, wiki_link
 from guildboard.store import ProgressRow, Store, iso
 
 VIEWS = ("left", "done", "all")
 # The category that shows every category's achievements, within the view. The list's own keys are numbers.
 EVERY_CATEGORY = "all"
+# A search that names a version, once trimmed and casefolded: "7.3", "v7.3" or "version 7.3" (winter design, section 6).
+VERSION_SEARCH = re.compile(r"(?:v|version)?\s*([0-9]+(?:\.[0-9]+)*)")
 
 
 @dataclass(frozen=True)
@@ -20,7 +23,10 @@ class Query:
     view: str = "left"            # one of VIEWS
     category: str | None = None   # a Category.key or EVERY_CATEGORY; None opens on the first category with something left
     pinned: bool = False          # the pinned achievements, from every category, whatever the view
-    search: str = ""              # names and descriptions, from every category, within the view
+    search: str = ""              # names, descriptions and a version it names, from every category, within the view
+    # The achievements with a stage of this version ("7.3"), within the view, the category or Pinned, and the search. A
+    # version the list does not hold is taken, and matches nothing.
+    version: str | None = None
     unlisted: bool = False        # instead of achievements, the progress on stages the list does not hold
     # Groups (by their first stage's id) that stay whatever the view or Pinned decides: the page keeps the cards the
     # player changed until the player moves on, so a tick in Left does not move the next card up under the pointer.
@@ -45,8 +51,9 @@ def _chosen(
     """The achievements the page shows, in list order, each with all of its stages.
 
     Pinned keeps those with a pinned stage, whatever the view; otherwise the view decides. A group in query.keep stays
-    whatever either decides. A search keeps those with it in a stage's name or description. Both look in every
-    category; without either, the page shows one category.
+    whatever either decides. A search keeps those with it in a stage's name or description, or with a stage of the
+    version it names. Both look in every category; without either, the page shows one category. A version keeps those
+    with a stage of that version, wherever the rest look, a kept group too.
     """
     if query.unlisted:
         return []
@@ -64,15 +71,32 @@ def _chosen(
 
     groups = [catalog.group(stage.id) for stage in catalog.stages if stage.order == 1]
     groups = [stages for stages in groups if stays(stages)]
+    if query.version is not None:
+        groups = [stages for stages in groups if any(stage.version == query.version for stage in stages)]
     needle = query.search.strip().casefold()
     if needle:
+        named = VERSION_SEARCH.fullmatch(needle)
+        version = None if named is None else named.group(1)
         return [
             stages for stages in groups
-            if any(needle in stage.name.casefold() or needle in stage.description.casefold() for stage in stages)
+            if any(
+                needle in stage.name.casefold() or needle in stage.description.casefold() or stage.version == version
+                for stage in stages
+            )
         ]
     if query.pinned or category == EVERY_CATEGORY:
         return groups
     return [stages for stages in groups if stages[0].category == category]
+
+
+def _versions(catalog: Catalog) -> list[dict[str, Any]]:
+    """Each version of the list with its stages counted, the newest first ("7.10" before "7.9"). A stage without a
+    version gives no choice: "" would be All versions under another name."""
+    counted = collections.Counter(stage.version for stage in catalog.stages if stage.version.strip())
+    return [
+        {"version": version, "stages": stages}
+        for version, stages in sorted(counted.items(), key=lambda item: version_key(item[0]), reverse=True)
+    ]
 
 
 def _stage(
@@ -170,6 +194,8 @@ def build_achievements(catalog: Catalog, notes: AchievementNotes, store: Store, 
             }
             for category in catalog.categories
         ],
+        # The list's versions for the page's version filter. Like the categories' counts, they do not follow the query.
+        "versions": _versions(catalog),
         "pinned": len({stage.group for stage in catalog.stages if stage.id in pinned}),
         "unlisted": len(unlisted),
         "unlisted_rows": [

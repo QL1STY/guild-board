@@ -1,6 +1,6 @@
 import { num } from '../../format.ts'
 import type { Ledger } from '../../ledgertypes.ts'
-import { calendarCells, monthTitle } from './ledgerdays.ts'
+import { calendarCells, commissionCell, commissionCounts, commissionLabel, commissionLead, monthTitle } from './ledgerdays.ts'
 import { compareRows, wishesCard } from './ledgercards.ts'
 
 /** Compared with last month (the Ledger revamp design, section 4.4): a sentence, two bars, each source's change and one line. */
@@ -46,24 +46,19 @@ export function Compared({ month, monthName, previousName }: { month: Ledger['mo
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-/** The class of a calendar cell, as Stats' `.mo-cal` has them: done is `l2`, missed the pale none, unknown `lx`, to come empty. */
-function cellClass(state: string, today: boolean): string {
-  const base = state === 'done' ? 'l2' : state === 'unknown' ? 'lx' : state === 'future' ? 'pad' : ''
-  return [base, today ? 'today' : ''].filter((part) => part !== '').join(' ')
-}
-
 /**
  * Daily commissions (the design, section 4.6): the month drawn as Stats draws "October, day by day", its three numbers beside
- * it when the card is wide enough and under it when it is not, and a small key.
+ * it when the card is wide enough and under it when it is not, and a small key. A day the streak's restore mended is drawn
+ * as done with a ring (the winter design, 7.2), and the key names it while the month has one.
  */
 export function Commissions({ commissions }: { commissions: Ledger['commissions'] }) {
   const { pad, cells } = calendarCells(commissions)
-  const done = commissions.days.filter((day) => day.state === 'done').length
-  const known = done + commissions.days.filter((day) => day.state === 'missed').length
+  const counts = commissionCounts(commissions.days)
+  const { restored } = counts
   return (
     <section className="gb-panel ld-card ld-ins" data-testid="ledger-commissions">
       <h2 className="gb-section-h ld-h">Daily commissions</h2>
-      <h3 className="ld-lead">{known === 0 ? 'No day recorded yet.' : `Done on ${done} of ${known} days.`}</h3>
+      <h3 className="ld-lead">{commissionLead(counts)}</h3>
       <div className="ld-calwrap">
         <div className="ld-calinner">
           <div className="ld-calbox">
@@ -72,19 +67,26 @@ export function Commissions({ commissions }: { commissions: Ledger['commissions'
                 <span key={name}>{name}</span>
               ))}
             </div>
-            <div className="ld-cal" role="img" aria-label={`${monthTitle(commissions.days[0]?.day ?? commissions.month + '-01')}: done on ${done} of ${known} days`}>
+            <div className="ld-cal" role="img" aria-label={commissionLabel(monthTitle(commissions.days[0]?.day ?? commissions.month + '-01'), counts)}>
               {Array.from({ length: pad }, (_, index) => (
                 <i key={`pad${index}`} className="pad" />
               ))}
-              {cells.map((cell) => (
-                <i key={cell.day} className={cellClass(cell.state, cell.today)} title={`${Number(cell.day.slice(8))} ${monthTitle(cell.day)}, ${cell.state === 'future' ? 'to come' : cell.state === 'unknown' ? 'not known' : cell.state}`} />
-              ))}
+              {cells.map((cell) => {
+                const { className, title } = commissionCell(cell.day, cell.state, cell.today)
+                return <i key={cell.day} className={className} title={title} />
+              })}
             </div>
             <div className="ld-keys" aria-hidden="true">
               <i className="missed" />
               Missed
               <i className="done" />
               Done
+              {restored > 0 && (
+                <>
+                  <i className="restored" />
+                  Restored
+                </>
+              )}
             </div>
           </div>
           <div className="ld-calstats">

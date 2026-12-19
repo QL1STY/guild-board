@@ -1,0 +1,20 @@
+{
+  "key": "danica", "name": "Danica", "element": "Electro", "weapon_type": "Claymore", "rarity": 5,
+  "pronouns": ["she", "her", "her"], "roles": ["support", "protector", "damage"], "keeps_alive": true,
+  "damage_talent": "skill", "talent_priority": ["skill", "burst", "normal"],
+  "goals": {"atk": 3000, "cr": 60, "cd": 180, "er": 160},
+  "mains": {"sands": ["er", "atk_pct"], "goblet": ["atk_pct"], "circlet": ["cr", "cd"]},
+  "weights": {"atk_pct": "wants", "er": "wants", "cr": "wants", "cd": "some", "atk": "some", "em": "some", "hp_pct": "none", "hp": "none", "def_pct": "none", "def": "none"},
+  "sets": [{"sets": ["heart-of-the-furnace"], "pieces": "4"}, {"sets": ["tenacity-of-the-millelith"], "pieces": "4"}, {"sets": ["disenchantment-in-deep-shadow"], "pieces": "4"}, {"sets": ["noblesse-oblige"], "pieces": "4"}],
+  "weapons": ["torrents-of-spring", "the-unforged", "forged-by-the-golden-melody", "skyward-pride", "beacon-of-the-reed-sea", "a-thousand-blazing-suns", "gest-of-the-mighty-wolf", "favonius-greatsword", "mailed-flower", "blade-of-atonement"],
+  "partners": ["Cryo", "Electro"], "partner_roles": ["damage"], "teams": [],
+  "notes": "The Tsaritsa's head maid, an Electro claymore character of the Stellar-Conduct teams (Electro with Cryo) who scales with ATK: her Storm Anchor attacks off the field, her Burst raises the party's ATK from her own, and her Will to Protect gives a shield, so she is a support and a protector first and can also carry on the field. She came out in 7.3 on 2026-12-16, and the guides are a day old. KQM had no quick guide for her on 2026-12-17 (its list of quick guides, https://keqingmains.com/wp-sitemap-posts-quick-guides-1.xml), so the card is written from Game8 and Icy Veins. They agree on 4pc Heart of the Furnace first and Tenacity of the Millelith as the alternative (when another member wears Heart of the Furnace); Game8 adds Disenchantment in Deep Shadow and Icy Veins Noblesse Oblige. Both put ATK% on the Goblet and CRIT on the Circlet; on the Sands Game8 gives ATK% or Energy Recharge and Icy Veins Energy Recharge before ATK%, so ER is first for the support. Torrents of Spring is first for both; The Unforged and Skyward Pride are Icy Veins', Forged by the Golden Melody, Beacon of the Reed Sea and A Thousand Blazing Suns Game8's. Her Skill holds her damage (the Storm Anchor's attacks and Will to Purge), so the damage talent is the Skill and the order is Game8's Skill, Burst, Normal Attack; Icy Veins levels the Burst first for the support and the Skill first for the carry. Goals: ATK 3,000 is where Game8's off-field range starts (3,000-4,000; 2,300 or more on the field), above Icy Veins' 2,200-2,400; ER 160% is the top of the 140-160% both give for two Electro members (Icy Veins: about 180% as the only Electro member; Game8: 100-110% from C1); CRIT Rate 60% is in both ranges (Game8 50-60%, Icy Veins 60-70%); CRIT DMG 180% is Game8's (Icy Veins 140-150%). Partners are inferred from the sources' teams (Anastasya, Odette, Mitya, Alyosha); the sources give no team list to keep. Confidence is low: one day after release, two sources, and their goals differ.",
+  "confidence": "low", "early": false,
+  "sources": [
+    {"url": "https://game8.co/games/Genshin-Impact/archives/606910", "checked": "2026-12-17"},
+    {"url": "https://www.icy-veins.com/genshin-impact/danica-guide-best-builds", "checked": "2026-12-17"},
+    {"url": "https://keqingmains.com/wp-sitemap-posts-quick-guides-1.xml", "checked": "2026-12-17"},
+    {"url": "https://wiki.hoyolab.com/pc/genshin/entry/13836", "checked": "2026-12-17"}
+  ],
+  "checked": "2026-12-17"
+}

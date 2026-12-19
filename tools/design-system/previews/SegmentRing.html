@@ -1,0 +1,36 @@
+<!-- @dsCard group="Marks" height=210 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SegmentRing</title>
+<style>
+  body { margin: 0; padding: 18px 22px; }
+  .ds-row { display: inline-flex; align-items: center; gap: 28px; padding: 14px 18px; border: 1px solid var(--w-border); border-radius: var(--radius-12); background: var(--w-bg); color: var(--w-ink); }
+  .ds-one { width: 140px; }
+  .ds-one .fig { font-size: 25px; font-weight: 800; line-height: 1; letter-spacing: -.01em; }
+  .ds-one .of { font-size: 12px; font-weight: 700; color: var(--w-muted); }
+  .ds-one .sign { width: 26px; height: 26px; color: var(--w-icon); }
+  .ds-one .ring-in { gap: 3px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  var G = window.GuildBoard, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'ds-row' },
+      h('div', { className: 'ds-one' },
+        h(G.SegmentRing, { value: 148, max: 200, segment: 20 },
+          h(G.Sign, { name: 'moon' }), h('span', { className: 'fig' }, '148'), h('span', { className: 'of' }, 'of 200'))),
+      h('div', { className: 'ds-one' },
+        h(G.SegmentRing, { value: 62, max: 90, segment: 0, mark: 74 },
+          h('span', { className: 'fig' }, '62'), h('span', { className: 'of' }, 'pity of 90'))),
+      h('div', { className: 'ds-one' },
+        h(G.SegmentRing, { value: 200, max: 200, segment: 20 },
+          h(G.Sign, { name: 'moon' }), h(G.Seal, null, 'Full')))
+    )
+  );
+</script>
+</body>
+</html>

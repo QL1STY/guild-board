@@ -101,7 +101,8 @@ function Progress({
  * One achievement as an even card (look pass spec 11.3 and 11.5), one height for every card of a list, in four rows:
  * its tick box, name, stage pips and Look it up; the text of the stage it stands at (the first not ticked, or the last
  * once every one is), with the stage's numeral when it has several; its progress (Progress); and the stage's reward and
- * version, with In progress, Pin and the button of its panel.
+ * version, with In progress, Pin and the button of its panel. The version's "Added in" is a button that sets the page's
+ * version filter to it (winter design, section 6), where the page has one.
  *
  * The box ticks or unticks that stage with the page's rules (ticking a stage ticks the earlier ones). Once every stage
  * is ticked the box stays ticked, unticking the last stage, and the Done seal says the day. Pin is the whole
@@ -126,6 +127,7 @@ export const AchievementCard = memo(function AchievementCard({
   open,
   onToggle,
   onWaiting,
+  onVersion,
 }: {
   group: AchievementGroup
   /** The number of the model read that `group` came from, while a click of the card's waits for a read; else 0. */
@@ -137,6 +139,11 @@ export const AchievementCard = memo(function AchievementCard({
   onToggle: (group: number) => void
   /** Hears when a click of the card's begins to wait for a read, and when none waits any more. */
   onWaiting: (group: number, waiting: boolean) => void
+  /**
+   * Sets the page's version filter to the version "Added in" names (winter design, section 6); null where the page has no
+   * version filter (versionFilterOffered), and "Added in" is then the words alone.
+   */
+  onVersion: ((version: string) => void) | null
 }) {
   const { shown, send, waiting } = useClicked(group.id, read, change)
   const told = useRef(false) // what onWaiting last heard: a card with no click to wait for says nothing
@@ -263,7 +270,20 @@ export const AchievementCard = memo(function AchievementCard({
             {/* Where the page shows every category, the card names its own, which gives way first to the version. */}
             {showCategory && <span className="ach-where">{group.category}</span>}
             <span className="ach-ver">
-              {showCategory && '· '}Added in {stage.version}
+              {showCategory && '· '}
+              {onVersion === null ? (
+                <>Added in {stage.version}</>
+              ) : (
+                <button
+                  type="button"
+                  className="ach-added"
+                  title={`Show the achievements added in ${stage.version}`}
+                  data-focus="version"
+                  onClick={() => onVersion(stage.version)}
+                >
+                  Added in {stage.version}
+                </button>
+              )}
             </span>
           </p>
           <span className="ach-acts">

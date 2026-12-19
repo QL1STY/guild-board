@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import '../styles/themepicker.css'
 import type { ThemeName, ThemeSetting } from '../theme.ts'
@@ -6,12 +6,12 @@ import { Sign } from '../ui/Sign.tsx'
 import {
   boardsOf,
   moreToTheRight,
-  NATIONS_FROM,
-  NATIONS_LABEL,
+  moves,
   optionLabel,
   scrollLeftToShow,
   SNAP_PADDING,
   sidewaysWheel,
+  THEME_MARKS,
   THEME_OPTIONS,
   themeAfterKey,
   wheelPixels,
@@ -56,14 +56,16 @@ function Sun() {
 }
 
 /**
- * The window's theme, chosen from thirteen tiles that each show a tiny Board in their own colours (the themes design,
- * sections 2 and 12), in one row that scrolls sideways: the five looks, Match Windows, a small "Nations" mark and the seven
- * nations. A radio group: one tab stop, the arrow keys choose. Match Windows is the Parchment Board with the Midnight
- * Board over it, cut on the diagonal, a sun on the day half and a moon on the night half. The chosen tile is scrolled into
- * view when the picker opens and when the choice moves; the mouse wheel over the row scrolls it sideways; a fade at the
- * right edge stands while more lies that way.
+ * The window's theme, chosen from sixteen tiles that each show a tiny Board in their own colours (the themes design,
+ * sections 2 and 12; the winter design, section 8), in one row that scrolls sideways: the five looks, Match Windows, a small
+ * "Nations" mark, the seven nations and Snezhnaya night, a small "Characters" mark and Anastasya's two, whose tiles say
+ * "Moves" (their window moves; the note is also the tile's description). A radio group: one tab stop, the arrow keys choose.
+ * Match Windows is the Parchment Board with the Midnight Board over it, cut on the diagonal, a sun on the day half and a moon
+ * on the night half. The chosen tile is scrolled into view when the picker opens and when the choice moves; the mouse wheel
+ * over the row scrolls it sideways; a fade at the right edge stands while more lies that way.
  */
 export function ThemePicker({ value, choose }: { value: ThemeSetting; choose: (value: ThemeSetting) => void }) {
+  const noteId = useId()
   const row = useRef<HTMLDivElement | null>(null)
   const tiles = useRef<(HTMLButtonElement | null)[]>([])
   const [more, setMore] = useState(false)
@@ -149,11 +151,14 @@ export function ThemePicker({ value, choose }: { value: ThemeSetting; choose: (v
         {THEME_OPTIONS.map((option, index) => {
           const boards = boardsOf(option.value)
           const on = index === selected
+          const mark = THEME_MARKS[option.value]
+          const moving = moves(option.value)
+          const note = `${noteId}-${option.value}-moves`
           return (
             <Fragment key={option.value}>
-              {option.value === NATIONS_FROM && (
-                <span className="tp-sep" aria-hidden="true" data-testid="tp-nations">
-                  <span>{NATIONS_LABEL}</span>
+              {mark !== undefined && (
+                <span className="tp-sep" aria-hidden="true" data-testid={`tp-${mark.toLowerCase()}`}>
+                  <span>{mark}</span>
                 </span>
               )}
               <button
@@ -164,6 +169,7 @@ export function ThemePicker({ value, choose }: { value: ThemeSetting; choose: (v
                 role="radio"
                 aria-checked={on}
                 aria-label={optionLabel(option)}
+                aria-describedby={moving ? note : undefined}
                 tabIndex={on ? 0 : -1}
                 className={on ? 'tp-tile on' : 'tp-tile'}
                 data-theme-option={option.value}
@@ -187,6 +193,11 @@ export function ThemePicker({ value, choose }: { value: ThemeSetting; choose: (v
                       {option.value === 'system' && (layer === 0 ? <Sun /> : <Sign name="moon" className="tp-moon" />)}
                     </Board>
                   ))}
+                  {moving && (
+                    <span className="tp-moves" id={note}>
+                      Moves
+                    </span>
+                  )}
                   <span className="tp-tick">
                     <Sign name="tick" />
                   </span>

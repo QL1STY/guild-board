@@ -265,3 +265,92 @@ def test_the_category_and_the_search_still_decide_for_a_kept_group(store):
 def test_the_query_names_the_kept_groups_in_order(store):
     assert _build(store)["query"]["keep"] == []
     assert _build(store, keep=frozenset({84512, 81732}))["query"]["keep"] == [81732, 84512]
+
+
+def test_a_version_keeps_the_achievements_of_that_version_within_the_category(store):
+    model = _build(store, category="0", version="2.3")
+    assert _ids(model) == [80127]  # Zoo Tycoon, whose stages are all of 2.3
+    assert model["query"]["version"] == "2.3"
+    assert _ids(_build(store, category="0", version="1.0")) == [84508, 84512]
+    assert _ids(_build(store, category="0", version="1.1")) == []  # 1.1's is in Challenger: Series II
+    assert _build(store, category="0")["query"]["version"] is None
+
+
+def test_a_version_keeps_to_the_view_pinned_and_every_category(store):
+    _done(store, 84512, 80001)
+    assert _ids(_build(store, category="all", version="1.0")) == [84508, 81222]
+    assert _ids(_build(store, category="all", version="1.0", view="done")) == [84512, 80001]
+    assert _ids(_build(store, category="all", version="1.0", view="all")) == [84508, 84512, 80001, 81222]
+    store.put_progress([ProgressRow(82055, "not_started", None, True, "", "player", NOW)])
+    assert _ids(_build(store, pinned=True, version="1.1")) == [82055]
+    assert _ids(_build(store, pinned=True, version="1.0")) == []
+
+
+def test_a_version_decides_with_the_search_and_for_a_kept_group(store):
+    assert _ids(_build(store, view="all", search="zoo", version="2.3")) == [80127]
+    assert _ids(_build(store, view="all", search="zoo", version="1.0")) == []
+    _done(store, 81732)
+    assert _ids(_build(store, category="0", version="1.0", keep=frozenset({81732}))) == [84508, 84512]
+
+
+def test_an_unknown_version_is_taken_and_shows_nothing(store):
+    model = _build(store, category="all", view="all", version="9.9")
+    assert model["groups"] == []
+    assert model["query"]["version"] == "9.9"
+
+
+def test_a_version_leaves_the_counts_as_they_are(store):
+    _done(store, 84508)
+    plain, filtered = _build(store, category="0"), _build(store, category="0", version="2.3")
+    assert filtered["categories"] == plain["categories"]
+    assert filtered["totals"] == plain["totals"]
+    assert filtered["versions"] == plain["versions"]
+
+
+def test_the_versions_are_counted_by_stage_newest_first(store):
+    assert _build(store)["versions"] == [
+        {"version": "7.1", "stages": 1},
+        {"version": "2.3", "stages": 3},
+        {"version": "1.1", "stages": 3},
+        {"version": "1.0", "stages": 4},
+    ]
+
+
+def test_version_7_10_comes_after_7_9(store):
+    later = copy.deepcopy(SMALL_LIST)
+    later["0"]["achievements"][1]["ver"] = "7.9"   # For the Love of Godwin
+    later["0"]["achievements"][2]["ver"] = "7.10"  # Winter Night's Letter
+    catalog = parse_catalog(list_bytes(later))
+    model = build_achievements(catalog, SAMPLE_NOTES, store, Query())
+    assert [(v["version"], v["stages"]) for v in model["versions"]] == [
+        ("7.10", 1), ("7.9", 1), ("2.3", 3), ("1.1", 3), ("1.0", 3),
+    ]
+
+
+@pytest.mark.parametrize("blank", ["", "  "])
+def test_a_stage_without_a_version_gives_the_filter_no_choice(store, blank):
+    # A choice of "" would be All versions under another name, and could not be chosen: the filter leaves it out.
+    later = copy.deepcopy(SMALL_LIST)
+    later["0"]["achievements"][2]["ver"] = blank  # Winter Night's Letter
+    catalog = parse_catalog(list_bytes(later))
+    model = build_achievements(catalog, SAMPLE_NOTES, store, Query())
+    assert [(v["version"], v["stages"]) for v in model["versions"]] == [("2.3", 3), ("1.1", 3), ("1.0", 4)]
+
+
+@pytest.mark.parametrize("search", ["2.3", "v2.3", "V2.3", "version 2.3", "Version 2.3", "  VERSION  2.3 ", "v 2.3"])
+def test_a_search_of_a_version_finds_the_achievements_of_that_version(store, search):
+    assert _ids(_build(store, view="all", search=search)) == [80127]
+
+
+def test_a_search_of_a_version_still_finds_names_and_descriptions(store):
+    later = copy.deepcopy(SMALL_LIST)
+    later["1"]["achievements"][1]["desc"] = "Light up a dark place, as 2.3 asks."  # Light Up the Dark, of 1.0
+    catalog = parse_catalog(list_bytes(later))
+    found = build_achievements(catalog, SAMPLE_NOTES, store, Query(view="all", search="2.3"))
+    assert [g["id"] for g in found["groups"]] == [80127, 81222]
+
+
+def test_a_search_of_part_of_a_version_finds_no_version(store):
+    assert _ids(_build(store, view="all", search="v2")) == []
+    assert _ids(_build(store, view="all", search="version 7")) == []
+    assert _ids(_build(store, view="all", search="2.3.1")) == []

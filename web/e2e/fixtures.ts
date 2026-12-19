@@ -13,6 +13,9 @@ const pythonProgram = path.join(projectRoot, '.venv', 'Scripts', 'python.exe')
 /** Every demo core starts at this instant, so every run shows the same numbers. */
 export const DEMO_NOW = '2026-10-13T08:00:00+00:00'
 
+/** An instant in the winter season (18 December to 7 January), when the winter decorations show (the winter design, section 9). */
+export const WINTER_NOW = '2026-12-20T10:00:00+00:00'
+
 /** A proxy address where nothing listens. */
 const NOWHERE = 'http://127.0.0.1:9'
 
@@ -85,6 +88,12 @@ type Options = {
   realCharts: string
   /** The demo core of tools/site_demo_core.py, whose models name each picture of the demo's list (the site's screenshots use it). */
   siteArt: boolean
+  /**
+   * The pictures' still frame (playwright.screens.config.ts sets it): before the page loads, the window is told that its sky is
+   * drawn once from a fixed seed and that its endless motion is paused (sky/SkyLayer.tsx), so that a picture waits for no
+   * motion that never ends. Guild Board itself never sets it.
+   */
+  still: boolean
 }
 
 function firstLine(child: ChildProcess): Promise<string> {
@@ -110,11 +119,15 @@ export const test = base.extend<Options & { core: Core; api: Api }>({
   bigArt: [false, { option: true }],
   realCharts: ['', { option: true }],
   siteArt: [false, { option: true }],
+  still: [false, { option: true }],
 
   core: async ({ mode, demoNow, endgame, bigArt, realCharts, siteArt }, use) => {
     const dataDir = mkdtempSync(path.join(tmpdir(), 'guildboard-e2e-'))
     const args = ['--no-shell', '--port', '0', '--data-dir', dataDir]
-    if (mode === 'demo') args.unshift('--demo', '--demo-now', demoNow)
+    // A demo core never sees the game (--demo-no-game): a game the player is playing on the PC would otherwise change what
+    // a test finds, as the window is still while the game runs (the winter design, section 10). A test that needs the game
+    // running says so in the answers the page gets (winter.spec.ts, "while the game runs").
+    if (mode === 'demo') args.unshift('--demo', '--demo-now', demoNow, '--demo-no-game')
     if (mode === 'demo' && endgame) args.push('--endgame')
     const program = (bigArt || realCharts !== '' || siteArt) && mode === 'demo' ? pythonProgram : coreProgram
     if (bigArt && mode === 'demo') {
@@ -197,8 +210,13 @@ export const test = base.extend<Options & { core: Core; api: Api }>({
     })
   },
 
-  page: async ({ page, core, api }, use) => {
+  page: async ({ page, core, api, still }, use) => {
     void api // the session exists before the page loads
+    if (still) {
+      await page.context().addInitScript(() => {
+        ;(window as Window & { gbStill?: boolean }).gbStill = true
+      })
+    }
     await page.goto(core.origin + '/')
     await use(page)
     // A test can end while one of its routes is still fetching from the core (route.fetch, as changeAnswer does), for

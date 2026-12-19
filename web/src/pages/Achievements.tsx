@@ -5,7 +5,7 @@ import '../styles/achievements.css'
 import { num, plural } from '../format.ts'
 import { Frame } from '../frame/Frame.tsx'
 import { type Live, useModel } from '../live.ts'
-import { hashOfPlace, placeOfHash } from '../route.ts'
+import { hashOfPlace, placeOfHash, versionOfHash } from '../route.ts'
 import type {
   AchievementGroup as AchievementGroupModel, Achievements as AchievementsModel, AchievementStatus,
 } from '../types.ts'
@@ -19,6 +19,7 @@ import type { Change } from './AchievementGroup.tsx'
 import {
   categoryName, categoryTicked, changesListing, contentTitle, emptyLine, EVERY_CATEGORY, type FocusControl, keptAfter, type LostFocus,
   matchingControl, modelPath, type Place, placeAfter, sentSearch, shareGroups, takesPlace, unlistedDetails,
+  versionChoices, versionFilterOffered,
 } from './achievementsview.ts'
 import { Commissions } from './Commissions.tsx'
 import { CheckButton, ListPanel, type ListUpdates, useListUpdates } from './ListPanel.tsx'
@@ -269,6 +270,37 @@ function SearchBox({ search, onSearch }: { search: string; onSearch: (search: st
   )
 }
 
+/**
+ * The version filter (winter design, section 6): a pill that reads "All versions" or the version chosen, with each
+ * version's stages counted in its choices, the newest first. A version chosen takes the accent's tint and border. It
+ * looks within the view, the category or Pinned, as the search does.
+ */
+function VersionFilter({
+  versions,
+  version,
+  onChange,
+}: {
+  versions: AchievementsModel['versions']
+  version: string | null
+  onChange: (version: string | null) => void
+}) {
+  return (
+    <span className={version === null ? 'ach-version' : 'ach-version on'}>
+      <select
+        aria-label="Version"
+        value={version ?? ''}
+        onChange={(event) => onChange(event.target.value === '' ? null : event.target.value)}
+      >
+        {versionChoices(versions, version).map((choice) => (
+          <option key={choice.value} value={choice.value}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+    </span>
+  )
+}
+
 
 /** Progress on stages that the installed list does not hold. It is kept (spec 6.3): status, note, pin, parts and count. */
 function Unlisted({ rows }: { rows: AchievementsModel['unlisted_rows'] }) {
@@ -374,6 +406,7 @@ function Content({
   change,
   title,
   moves,
+  onVersion,
 }: {
   data: AchievementsModel
   /** The number of the model read that `data` came from. */
@@ -382,6 +415,8 @@ function Content({
   title: RefObject<HTMLHeadingElement | null>
   /** How many times the player has moved on (Achievements): an open panel closes then. */
   moves: number
+  /** Sets the version filter, as a card's "Added in" does; null where the page has no version filter. */
+  onVersion: ((version: string) => void) | null
 }) {
   const groups = useSharedGroups(data.groups)
   const { cards, onFocus, onBlur } = useFocusKept(groups, title)
@@ -426,6 +461,7 @@ function Content({
           open={open === group.id}
           onToggle={toggle}
           onWaiting={onWaiting}
+          onVersion={onVersion}
         />
       ))}
     </div>
@@ -439,6 +475,10 @@ export function Achievements({ live }: { live: Live }) {
     category: null, pinned: false, unlisted: false, special: placeOfHash(window.location.hash),
   }))
   const [search, setSearch] = useState('')
+  // The version filter's version, or null for every version. The address keeps it, so that a reload keeps it. The site's
+  // browser demo has no version filter, and follows no version in its address.
+  const filtered = versionFilterOffered()
+  const [version, setVersion] = useState<string | null>(() => (filtered ? versionOfHash(window.location.hash) : null))
   // How many times the player moved on with a choice in the categories: each ends the search, with a new, empty box, and
   // the cards Daily commissions kept in their places leave them.
   const [movedOn, setMovedOn] = useState(0)
@@ -459,7 +499,7 @@ export function Achievements({ live }: { live: Live }) {
   }
   // Both numbers only go up, so their sum moves on whenever either does.
   const { data, error, read } = useModel<AchievementsModel>(
-    modelPath({ view, ...place, search, keep: kept }),
+    modelPath({ view, ...place, search, version, keep: kept }),
     live.version + failures,
   )
   useEffect(() => {
@@ -483,19 +523,33 @@ export function Achievements({ live }: { live: Live }) {
     setMoves((count) => count + 1)
   }, [])
   // A choice names its special category, or none. The address follows, in place: the browser's history gains no step,
-  // and a reload, or the shell's window opened again, comes back to the special category.
+  // and a reload, or the shell's window opened again, comes back to the special category, and to the version chosen.
   const choose = (next: Partial<Place>) => {
     const special = next.special ?? null
     moveOn({ ...next, special })
-    window.history.replaceState(window.history.state, '', hashOfPlace(special))
+    window.history.replaceState(window.history.state, '', hashOfPlace(special, version))
   }
-  // A change of the address opens the special category it names, as the shell's after a click on a reminder (spec 10);
-  // the address of the page itself, as the rail's link, leaves it.
+  // A change of the address opens the special category it names, as the shell's after a click on a reminder (spec 10),
+  // with the version it names; the address of the page itself, as the rail's link, leaves both.
   useEffect(() => {
-    const follow = () => moveOn({ special: placeOfHash(window.location.hash) })
+    const follow = () => {
+      moveOn({ special: placeOfHash(window.location.hash) })
+      setVersion(filtered ? versionOfHash(window.location.hash) : null)
+    }
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
-  }, [moveOn])
+  }, [moveOn, filtered])
+  // Another version is another list, as another search is; the search and the place stay. The address keeps it.
+  const chooseVersion = useCallback(
+    (next: string | null) => {
+      if (next === version) return // the version already chosen, as a card's "Added in" can name
+      setVersion(next)
+      setKept([])
+      setMoves((count) => count + 1)
+      window.history.replaceState(window.history.state, '', hashOfPlace(place.special, next))
+    },
+    [version, place.special],
+  )
   const chooseView = (next: Query['view']) => {
     if (next === view) return // the view already chosen; Segmented does not call for it either
     setView(next)
@@ -537,6 +591,9 @@ export function Achievements({ live }: { live: Live }) {
                 {place.special === null && !place.pinned && !place.unlisted && (
                   <Segmented label="Show" options={VIEWS} value={view} onChange={chooseView} />
                 )}
+                {filtered && place.special === null && !place.unlisted && (
+                  <VersionFilter versions={data.versions} version={version} onChange={chooseVersion} />
+                )}
                 {place.special === null && !place.unlisted && (
                   <SearchBox key={movedOn} search={search} onSearch={searchFor} />
                 )}
@@ -555,6 +612,7 @@ export function Achievements({ live }: { live: Live }) {
                 change={changeGroup}
                 title={title}
                 moves={moves}
+                onVersion={filtered ? chooseVersion : null}
               />
             )}
           </div>

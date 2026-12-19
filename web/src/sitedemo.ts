@@ -73,7 +73,8 @@ function readFile(key: string): Promise<unknown> {
 /**
  * The transport of the recording. `read` gives a file by its key (null: none), and `clock` the time here in milliseconds; both are
  * the page's own in the site and a test's in a test. The status says the time of the recording carried forward by the time since the
- * page opened, so the clock on screen runs on from the recorded moment instead of going back to it at each read.
+ * page opened, so the clock on screen runs on from the recorded moment instead of going back to it at each read. A status recorded
+ * before 2.3.0 has no streak and no winter: it says none (`streak: null`, `winter: false`), so that neither shows.
  */
 export function recordedTransport(
   read: (key: string) => Promise<unknown> = readFile,
@@ -92,7 +93,7 @@ export function recordedTransport(
     const answer = await file
     if (answer === null || answer === undefined) throw new ApiError(404, GONE_FROM_RECORDING)
     if (path === '/api/status' && typeof answer === 'object' && 'now' in answer && typeof answer.now === 'string') {
-      return { ...answer, now: new Date(Date.parse(answer.now) + (clock() - opened)).toISOString() }
+      return { streak: null, winter: false, ...answer, now: new Date(Date.parse(answer.now) + (clock() - opened)).toISOString() }
     }
     return answer
   }

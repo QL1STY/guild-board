@@ -46,7 +46,7 @@ test('readme: the Board', { tag: README }, async ({ page, core }) => {
 
 test('readme: Achievements', { tag: README }, async ({ page, core }) => {
   await page.goto(`${core.origin}/#/achievements`)
-  await expect(page.getByText('of 1,854 ticked')).toBeVisible()
+  await expect(page.getByText('of 1,923 ticked')).toBeVisible()
   await take(page, 'achievements')
 })
 

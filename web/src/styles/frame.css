@@ -50,8 +50,9 @@ a.gb-nav:hover { color: var(--rail-text); }
 .gb-main.wide { max-width: none; }
 .gb-main.wide > :not(.board) { max-width: 1912px; }
 /* A page change (look pass spec 14.2): the page's content fades in once, over 160 ms, and then its own opening motion
-   plays. The top bar and the banners are not part of it, and the rail is outside it: they stay still. */
-.gb-main > :not(.gb-top, .gb-banner, .gb-hint, .note-host) { animation: fade-in 160ms var(--ease-out); }
+   plays. The top bar, the banners and the winter lights (sky.css) are not part of it, and the rail is outside it: they stay
+   still. */
+.gb-main > :not(.gb-top, .gb-banner, .gb-hint, .note-host, .gb-lights) { animation: fade-in 160ms var(--ease-out); }
 /* A page whose rows and tables are made for the 1,250 pixels of a window 1,440 pixels wide keeps 1,440 at most, as
    Settings does (settings.css): Backlog and Stats. */
 .gb-page { max-width: 1440px; }
@@ -363,10 +364,11 @@ a.gb-plate-cell:hover, .gb-plate-sync:has(.gb-sync-text:hover) { background: col
 .gb-warn-ico { flex: none; color: var(--fill); }
 .gb-act { padding: 6px 12px; font-size: 13px; }
 
-/* The drop-downs: the plate's parchment, under the plate on the right and beside the card in the rail. */
+/* The drop-downs: the plate's parchment, under the plate on the right and beside the card in the rail. Over the plate's and
+   the profile card's own snow caps (sky.css, z-index 7), which are drawn in the same plate or rail. */
 .gb-pop {
   position: absolute;
-  z-index: 5;
+  z-index: 8;
   width: 290px;
   padding: 14px 16px;
   border: 1px solid var(--border);

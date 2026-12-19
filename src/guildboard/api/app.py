@@ -36,7 +36,7 @@ from guildboard.characters.service import NO_SUCH_CHARACTER, CharactersRefused, 
 from guildboard.config import REGIONS
 from guildboard.checkin import CheckInRefused
 from guildboard.codes import MAX_PRIMOGEMS
-from guildboard.core import CodesRefused, Core, SettingRefused
+from guildboard.core import CodesRefused, Core, SettingRefused, StreakRefused
 from guildboard.events import EventBus
 from guildboard.gallery import VIDEO_CHUNK, PictureMissing, RangeNotSatisfiable, VideoFile, byte_range
 from guildboard.places import launch_target
@@ -98,6 +98,7 @@ MAX_LIVE_CODES = 50  # the livestream codes a page names for Redeem all: a strea
 MAX_CODE_CHARS = 40  # a gift code is about a dozen letters
 # A player's id as the server gives it, and nothing else: it goes into the address of a request to the server.
 PLAYER_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+ISO_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")  # a game day, as the commission streak names one
 LEDGER_ROWS = 50  # the Ledger history's page
 MAX_LEDGER_ROWS = 100
 NO_OFFSET = "Give the time with its offset, for example 2026-10-20T10:00:00+02:00."
@@ -875,6 +876,7 @@ def create_app(core: "Core", port: int, web_dir: Path | None = None) -> FastAPI:
         category: str | None = None,
         pinned: bool = False,
         q: str = "",
+        v: str = "",  # a version, "7.3"; one the list does not hold matches nothing
         unlisted: bool = False,
         keep: list[str] = Query([]),  # repeated: keep=81732&keep=81733
     ) -> Response:
@@ -883,7 +885,8 @@ def create_app(core: "Core", port: int, web_dir: Path | None = None) -> FastAPI:
         if not all(WHOLE_NUMBER.fullmatch(value) for value in keep):
             return _error(422, UNEXPECTED_REQUEST)  # as FastAPI's own refusal of a query value of the wrong kind
         query = AchievementQuery(
-            view=view, category=category, pinned=pinned, search=q, unlisted=unlisted, keep=frozenset(map(int, keep))
+            view=view, category=category, pinned=pinned, search=q, version=v.strip() or None, unlisted=unlisted,
+            keep=frozenset(map(int, keep)),
         )
         return JSONResponse(core.achievements(query))
 
@@ -1385,6 +1388,26 @@ def create_app(core: "Core", port: int, web_dir: Path | None = None) -> FastAPI:
     async def ledger() -> Response:
         """The Ledger page: spending, this month's primogems, the last 30 days' artifacts, and the import's state."""
         return JSONResponse(core.ledger())
+
+    @app.post("/api/streak/restore")
+    async def streak_restore(body: dict[str, Any] = Body(...)) -> Response:
+        """Restore the missed day the commission streak offers, {"day": "YYYY-MM-DD"}: {"streak", "change"}, or 409 when
+        that day is not the one offered now (the month's restore is used, or the day moved on)."""
+        day = body.get("day")
+        if set(body) != {"day"} or not isinstance(day, str) or ISO_DAY.fullmatch(day) is None:
+            return _error(422, UNEXPECTED_REQUEST)
+        try:
+            return JSONResponse(core.restore_streak(day))
+        except StreakRefused as error:
+            raise HTTPException(409, detail=str(error)) from None
+
+    @app.delete("/api/streak/restore/{day}")
+    async def streak_unrestore(day: str) -> Response:
+        """Undo the restore of the day pressed in the current game day: {"streak"}, or 409 when there is none."""
+        try:
+            return JSONResponse(core.unrestore_streak(day))
+        except StreakRefused as error:
+            raise HTTPException(409, detail=str(error)) from None
 
     @app.get("/api/primogems")
     async def primogems() -> Response:

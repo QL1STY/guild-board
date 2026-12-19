@@ -105,9 +105,12 @@ def test_each_group_builds_its_record_type():
 def test_the_demos_calendar_has_the_made_up_board_the_mockup_draws_relative_to_now():
     for now in (NOW, NOW + timedelta(days=40)):
         board = build("calendar", now).board
-        assert [(banner.kind, banner.names) for banner in board.banners[:2]] == [
-            ("character", ("Skirk", "Escoffier")), ("weapon", ("Azurelight", "Symphonist of Scents")),
+        # 7.3's banners: Anastasya and Danica now, then the reruns of Nicole and Varka.
+        assert [(banner.kind, banner.names) for banner in board.banners] == [
+            ("character", ("Anastasya", "Danica")), ("weapon", ("Silverdawn", "Torrents of Spring")),
+            ("character", ("Nicole", "Varka")), ("weapon", ("Angelos' Heptades", "Gest of the Mighty Wolf")),
         ]
+        assert [face.name for face in board.banners[0].faces] == ["Anastasya", "Danica", "Alyosha", "Sucrose", "Layla"]
         shift = timedelta(seconds=(now - demo.DEMO_PULLS_NOW) // timedelta(seconds=1))
         assert board.banners[0].starts == (demo.BANNERS_START + shift).isoformat(timespec="seconds")
         assert board.banners[0].ends == (demo.BANNERS_END + shift).isoformat(timespec="seconds")
@@ -363,7 +366,7 @@ def test_the_demo_history_is_the_same_every_time_and_once(store):
     window = {pool: iso(NOW - timedelta(days=180)) for pool in ALL_POOLS}
     window["standard"] = iso(store.wishes(uid, "standard")[0].at)
     assert account.corrections == {pool: {"pity": 0, "guaranteed": False, "from": window[pool]} for pool in ALL_POOLS}
-    assert (account.charted_weapon, account.chronicled_path) == ("Azurelight", "")
+    assert (account.charted_weapon, account.chronicled_path) == ("Silverdawn", "")
     assert (account.balance_primogems, account.balance_fates, account.balance_set_at) == (9840, 14, NOW)
     [entry] = store.wishlist(uid)
     assert (entry.name, entry.kind, entry.about, entry.copies) == ("Citlali", "character", date(2026, 11, 11), 1)
@@ -418,7 +421,7 @@ def test_the_demo_cards_read_as_the_mockup(tmp_path, clock):
         assert (model["uid"], model["account_uid"]) == (DEMO_ACCOUNT.uid, DEMO_ACCOUNT.uid)
         character, weapon, standard, chronicled = model["pity"]
         assert (character["pity"], character["known"], character["guarantee"], character["four"]) == (61, True, "guaranteed", 7)
-        assert (weapon["pity"], weapon["known"], weapon["path"]) == (23, True, {"item": "Azurelight", "points": 0, "max": 1})
+        assert (weapon["pity"], weapon["known"], weapon["path"]) == (23, True, {"item": "Silverdawn", "points": 0, "max": 1})
         assert (standard["pity"], standard["known"]) == (10, True)
         assert (chronicled["pity"], chronicled["path"]) == (5, {"item": "", "points": 0, "max": 1})
         history = model["history"]
@@ -427,7 +430,7 @@ def test_the_demo_cards_read_as_the_mockup(tmp_path, clock):
         assert model["savings"]["pulls"] == 75
         assert [entry["name"] for entry in model["wishlist"]] == ["Citlali"]
         assert [entry["banner"]["name"] for entry in model["planner"]] == [
-            "Void Star's Advent", "La Chanson Cerise", "Epitome Invocation",
+            "Darkest Night Turns to Dawn", "In the Pale Star's Service", "Epitome Invocation",
         ]
         # A sync on the day the balance was set adds that day's income to the diary. It was earned before the balance
         # was typed, so the balance holds it already (ruling R16): still 75 pulls.
@@ -463,9 +466,9 @@ def test_the_demo_banners_end_ten_days_after_the_demo_start(store):
     seed_banners(store, NOW)
     banners = store.banners()
     assert [(banner.name, banner.pool, banner.featured) for banner in banners] == [
-        ("Void Star's Advent", "character", ("Skirk",)),
-        ("La Chanson Cerise", "character", ("Escoffier",)),
-        ("Epitome Invocation", "weapon", ("Azurelight", "Symphonist of Scents")),
+        ("Darkest Night Turns to Dawn", "character", ("Anastasya",)),
+        ("In the Pale Star's Service", "character", ("Danica",)),
+        ("Epitome Invocation", "weapon", ("Silverdawn", "Torrents of Spring")),
     ]
     for banner in banners:
         assert (banner.starts_at, banner.ends_at) == (datetime(2026, 9, 23, 5, tzinfo=UTC), datetime(2026, 10, 24, 6, tzinfo=UTC))
@@ -473,10 +476,11 @@ def test_the_demo_banners_end_ten_days_after_the_demo_start(store):
         assert banner.ends_at - NOW == timedelta(days=10, hours=22)
     # Each has the official picture of its announcement (the demo itself downloads nothing: its icon cache refuses, so the page
     # draws the sign; the site's recording and screenshots read them from these addresses), and the label the icon route serves.
+    # 7.3's: the banner pictures of HoYoverse's announcements 22037, 22038 and 22043 (getAnnList, 2026-12-17).
     assert [banner.art_url for banner in banners] == [
-        "https://sdk.hoyoverse.com/upload/ann/2026/09/23/8668a2e84580c1426c290a447320bcd9_5708783295049261864_transformed.jpg",
-        "https://sdk.hoyoverse.com/upload/ann/2026/09/23/e77eb5aab52127e55989bb8162d671d8_5676769242945454268_transformed.jpg",
-        "https://sdk.hoyoverse.com/upload/ann/2026/09/23/ccc187c09296b4a1990c8cf98dcadb46_5421147638874447905_transformed.jpg",
+        "https://sdk.hoyoverse.com/upload/ann/2026/12/03/b6853f032fb09cb2b643964c18e80467_3774562794291537879_transformed.jpg",
+        "https://sdk.hoyoverse.com/upload/ann/2026/12/03/21950242dbca340cba011181ad3c433a_272234883063065089_transformed.jpg",
+        "https://sdk.hoyoverse.com/upload/ann/2026/12/09/6a4b2f5dda237ccec23fa888d4057c94_3102694493107309613_transformed.jpg",
     ]
     for banner in banners:
         assert store.label(f"banner.{banner.ann_id}").icon_url == banner.art_url

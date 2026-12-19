@@ -1,0 +1,104 @@
+/*
+ * The sky and the winter decorations (sky/SkyLayer.tsx, WinterLights.tsx, SnowCap.tsx; the winter design, sections 8.1, 9 and
+ * 10), from the accepted mockup, 2026-12-17-winter-mockups/mockup.css. Anastasya's own motion is anastasya.css.
+ *
+ * The canvas behind the cards (Anastasya's veil and crystals, the snow behind the cards) lies under everything but the page's
+ * own colour (a negative z-index in the page's root, over the background the body gives the window); the canvas in front lies
+ * over everything and takes no clicks. Each is one pixel per CSS pixel, stretched to the window. Nothing here moves anything
+ * but opacity and transform for ever (animation.test.ts). While `<html>` has `sky-still` (the window hidden, the game running,
+ * reduced motion) the endless animations are paused where they are.
+ */
+.sky-back,
+.sky-front {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+.sky-back { z-index: -1; }
+.sky-front { z-index: 9000; }
+
+/*
+ * The lights: a cable draped from hook to hook across the top of the page, from one edge of the page area to the other
+ * (frame.css gives .gb-main 16 and 20 pixels of padding, which the box reaches back over), a glass bulb in a socket hanging
+ * under it every few centimetres, each with its own glow. The bulbs breathe slowly and are never off: the glow's opacity, and
+ * a gleam's over the glass, a layer for each rhythm (WinterLights.tsx), whose opacity the compositor moves alone. The box
+ * takes no room; the plate and the title row's badge and buttons hang in front of the cable, and a quiet button, which has
+ * no fill of its own, takes the cards' colour there, so that no bulb shows through it.
+ */
+.gb-lights {
+  position: relative;
+  z-index: 3;
+  top: -16px;
+  height: 0;
+  margin: 0 -20px;
+  pointer-events: none;
+}
+.gb-main.wide > .gb-lights.gb-lights { max-width: none; }
+.gb-lights svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
+html.winter .gb-top :is(.gb-badge, .gb-btn, .gb-seg) { position: relative; z-index: 4; }
+html.winter .gb-top .gb-btn.quiet { background-color: var(--surface); }
+html.winter .gb-top .gb-btn.quiet:not(:disabled, [aria-disabled='true']):hover {
+  background-color: color-mix(in srgb, currentColor 8%, var(--surface));
+}
+.gb-lights .cable { fill: none; stroke: #23382B; stroke-width: 2.4; stroke-linecap: round; }
+.gb-lights .cable-hi { fill: none; stroke: #4F6E58; stroke-width: .8; stroke-linecap: round; transform: translateY(-.6px); }
+.gb-lights .hook { fill: #23382B; }
+.gb-lights .socket { fill: #2C3A30; }
+.gb-lights .socket-hi { fill: #8E8A63; }
+.gb-lights .shine { fill: #FFFFFF; opacity: .75; }
+/* A glow is .55 at its brightest and .22 at its faintest; a gleam .2, and nothing. Under reduced motion, where the breathing
+   takes no time, they rest at their brightest; while the window is otherwise still, each waits where its breath was. */
+.gb-lights .halo { opacity: .55; }
+.gb-lights .gleam { fill: #FFFFFF; opacity: .2; }
+.gb-lights .lights-glow { animation: lights-breathe var(--ld, 3.4s) ease-in-out var(--lo, 0s) infinite; }
+.gb-lights .lights-gleam { animation: lights-gleam var(--ld, 3.4s) ease-in-out var(--lo, 0s) infinite; }
+@keyframes lights-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .4; }
+}
+@keyframes lights-gleam {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+/* On the dark themes the cable is darker still. */
+:is([data-theme='midnight'], [data-theme='slate'], [data-theme='dusk'], [data-theme='liyue'], [data-theme='inazuma'],
+  [data-theme='fontaine'], [data-theme='natlan'], [data-theme='snezhnaya-night'], [data-theme='anastasya-night']) .gb-lights .cable {
+  stroke: #0B140F;
+}
+
+/*
+ * Snow caps: drawn for each card at its own width, so no two are alike (SnowCap.tsx): a drift of soft lumps that rises above
+ * the top edge, wraps a little over each corner and hangs a few drips below it, with a shaded underside and a shadow. The
+ * plate and the profile card get a few icicles too. A widget clips what it holds to its frame; with a cap it lets the cap out.
+ * The cap lies over what its card holds and no further: a widget with a cap is a stacking context of its own (isolation), so
+ * that the top bar's panels, the profile panel and a widget being dragged are drawn over it, as over any widget.
+ */
+.gb-cap {
+  position: absolute;
+  top: -12px;
+  left: -5px;
+  z-index: 7;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 1.5px 1.2px rgb(40 70 120 / .28));
+}
+.gb-cap .under { fill: #D3DFEC; }
+.gb-cap .snow { fill: #FFFFFF; }
+.gb-cap .ice { fill: #EAF4FD; stroke: #BFD6EC; stroke-width: .6; }
+:is([data-theme='midnight'], [data-theme='slate'], [data-theme='dusk'], [data-theme='liyue'], [data-theme='inazuma'],
+  [data-theme='fontaine'], [data-theme='natlan'], [data-theme='snezhnaya-night'], [data-theme='anastasya-night']) .gb-cap .under {
+  fill: #A9BCD6;
+}
+:is([data-theme='midnight'], [data-theme='fontaine'], [data-theme='snezhnaya-night'], [data-theme='anastasya-night']) .gb-cap {
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / .45));
+}
+.w:has(> .gb-cap) { overflow: clip; overflow-clip-margin: 16px; isolation: isolate; }
+
+/* Still: the endless motion of the lights waits where it is. */
+html.sky-still .gb-lights .lights-glow,
+html.sky-still .gb-lights .lights-gleam {
+  animation-play-state: paused;
+}

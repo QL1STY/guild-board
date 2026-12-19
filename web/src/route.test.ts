@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { hashOf, hashOfPlace, movedTo, PAGE_TITLES, pageOf, placeOfHash, routeOf, type Route } from './route.ts'
+import {
+  hashOf, hashOfPlace, movedTo, PAGE_TITLES, pageOf, placeOfHash, routeOf, type Route, versionOfHash,
+} from './route.ts'
 
 test('the address names the page', () => {
   expect(pageOf('#/achievements')).toBe('achievements')
@@ -51,6 +53,23 @@ test('a special category has one address, and the rest of the Achievements page 
   expect(placeOfHash(hashOfPlace('commissions'))).toBe('commissions')
   expect(hashOfPlace(null)).toBe('#/achievements')
   expect(placeOfHash(hashOfPlace(null))).toBeNull()
+})
+
+test("the Achievements page's address keeps the version chosen, so that a reload keeps it", () => {
+  expect(hashOfPlace(null, '7.3')).toBe('#/achievements?v=7.3')
+  expect(hashOfPlace('timers', '7.10')).toBe('#/achievements/timers?v=7.10')
+  expect(hashOfPlace(null, null)).toBe('#/achievements')
+  expect(versionOfHash('#/achievements?v=7.3')).toBe('7.3')
+  expect(versionOfHash(hashOfPlace('commissions', '1.0'))).toBe('1.0')
+  expect(placeOfHash(hashOfPlace('commissions', '1.0'))).toBe('commissions')
+  expect(pageOf(hashOfPlace(null, '7.3'))).toBe('achievements')
+  expect(versionOfHash(hashOfPlace(null, 'a b&c'))).toBe('a b&c') // whatever it holds comes back as it went
+  // None chosen.
+  expect(versionOfHash('#/achievements')).toBeNull()
+  expect(versionOfHash('#/achievements?v=')).toBeNull()
+  expect(versionOfHash('#/achievements?v=%20')).toBeNull()
+  expect(versionOfHash('#/achievements?view=all')).toBeNull()
+  expect(versionOfHash('')).toBeNull()
 })
 
 // The Characters plan, Task U1: five addresses on two pages.
