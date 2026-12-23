@@ -11,6 +11,9 @@ If you never sign in with Discord, nothing about you reaches the developer. Ever
 - your HoYoLAB login, encrypted for your Windows user, sent only to HoYoverse;
 - what HoYoLAB and the game's history pages return, your wishes, your ledger, your notes and your settings.
 
+When you press the key that reads a test result, with that turned on in Settings, Guild Board takes one picture of the screen, reads the
+result's numbers from it in memory and lets it go. The picture is never saved and never leaves your PC.
+
 Guild Board talks to HoYoverse's sites to read your account. It talks to GitHub only to look for a new version, and for Paimon.moe's
 achievement list when you ask. It may also download public pictures from other sites, such as the Endgame headers from the
 Genshin Impact wiki on Fandom and from Reddit, and sends nothing of yours with them. GitHub, HoYoverse and those sites see your IP
@@ -29,18 +32,22 @@ The reason for keeping it is that you asked for these features.
 | Status is on | Whether you are playing, and since when | Friends |
 | Each stat you switch on | Primogems, play time, achievements, endgame results, account figures, wishes, spending | Friends. Each is off until you switch it on. |
 | Sync is on | Your achievement ticks, commissions, timers, Board layouts, widget notes, wishlist, gift codes, play sessions, character plans and some settings | You, on your other PCs |
+| Share with friends or Share with everyone is on (both off at first) | For each team, your best result of the map's DPS test, and your best one that carries the page's check when that is another: the test's day, time and check, the damage, DPS and each character's numbers, and what HoYoLAB had for those characters (constellation, level, rarity, weapon with its refinement, artifact sets, and whether the page's stats match) | With friends: your friends who share with friends. With everyone: players who share with everyone. Both see your name and tag beside it, not your picture. |
+| Phone is on | A copy of what your pages show, made partly from what HoYoLAB returns, encrypted on your PC with a key that only your PC and your paired phones hold | You, on your phones. The developer sees that a copy exists, its size, when it changed, each phone's model name, when that phone was connected and when it last asked for the copy, and cannot read it. |
 
-The developer can read everything in this table in the project's dashboard, and will look only to keep the service working. Treat
+The developer can read everything in this table in the project's dashboard, but for the phone's encrypted copy, and will look only to keep the service working. Treat
 your widget notes accordingly: do not sync anything you would not want read.
 
-**Never sent online:** your HoYoLAB login or cookies, wish or Feedback keys, what HoYoLAB returns, and anything from the game's
-folders. A test in this repository, `tests/test_handsoff.py`, enforces this.
+**Never sent online:** your HoYoLAB login or cookies, wish or Feedback keys, what HoYoLAB returns (but for the encrypted copy
+for your phone, only while Phone is on, and for what it had for the characters of a result you share, only while you share it), and anything from the game's folders. A test in this repository,
+`tests/test_handsoff.py`, enforces this.
 
 Supabase, which hosts the project, and Discord, which signs you in, keep their own technical records, as such services do.
 
 ## How long it is kept, and how to leave
 
-The data stays until you delete it. In Guild Board, go to Settings, Online, and delete your online data. That removes your account and
+The data stays until you delete it. Turning off a switch that shares your results takes them out of that ranking at once, and with both off none stays on the server (an account that is not signed in at that moment is told at its next sign-in on this PC); a result's check is remembered, so that it cannot be sent again by someone else, also after your account is deleted, then with nothing beside it that says whose it was. If the developer stops an account from sharing results, a hash of its Discord ID is kept, so that the stop holds after the account is deleted. Turning Phone off deletes the phone's copy and disconnects the phones, and a copy your PC has
+not updated for 90 days is deleted the next time any player's Guild Board sends one. A phone you disconnect keeps the last copy it has until it is online again. In Guild Board, go to Settings, Online, and delete your online data. That removes your account and
 everything in the table, and cannot be undone. If you cannot reach the app, open an issue on GitHub and your data will be removed by hand.
 
 You can ask what is held about you, have it corrected or removed, and complain to your data protection authority. In Poland that

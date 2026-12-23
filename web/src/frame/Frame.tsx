@@ -23,6 +23,7 @@ const NAV: { page: Page; label: string; sign: SignName }[] = [
   { page: 'stats', label: 'Stats', sign: 'bars' },
   { page: 'pulls', label: 'Pulls', sign: 'star' },
   { page: 'ledger', label: 'Ledger', sign: 'scroll' },
+  { page: 'results', label: 'Results', sign: 'target' },
   { page: 'friends', label: 'Friends', sign: 'people' },
   { page: 'gallery', label: 'Gallery', sign: 'oculus' },
   { page: 'settings', label: 'Settings', sign: 'gear' },
@@ -127,6 +128,7 @@ export function Frame({
               className={item.page === page ? 'gb-nav on' : 'gb-nav'}
               href={hashOf(item.page)}
               aria-current={item.page === page ? 'page' : undefined}
+              data-tour={item.page === 'characters' || item.page === 'plan' ? 'nav-characters' : undefined}
             >
               <Sign name={item.sign} />
               {item.label}

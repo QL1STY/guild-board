@@ -52,7 +52,7 @@ def _kind(data: bytes) -> str | None:
     return None
 
 
-def _is_picture_host(url: str) -> bool:
+def is_picture_host(url: str) -> bool:
     """An https address on one of PICTURE_HOSTS, with no port and no user."""
     try:
         parts = urlsplit(url)
@@ -81,7 +81,7 @@ class IconCache:
         self._failed: dict[str, float] = {}  # the addresses that gave no picture, and until when they are not asked again
 
     async def get(self, url: str) -> tuple[bytes, str] | None:
-        if not url or not _is_picture_host(url) or not netpolicy.is_hoyoverse(url):
+        if not url or not is_picture_host(url) or not netpolicy.is_hoyoverse(url):
             return None
         path = self._folder / _file_name(url)
         kept = await asyncio.to_thread(self._kept, path)

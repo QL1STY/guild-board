@@ -317,12 +317,26 @@ export function Gallery({ live }: { live: Live }) {
   const [looking, setLooking] = useState(false)
   const opened = useRef(false)
 
+  // The favourites on their way to the core (`saving`) and how often one was pressed or kept (`changes`): an answer to what was asked
+  // before the last of these is of a folder without it, and is asked for again once all are kept (`again`).
+  const favourites = useRef({ saving: 0, changes: 0, again: false })
+
   /** Asks the core: `fresh` looks at the folder again, as on opening the page and on Look again. */
   const read = useCallback(async (fresh: boolean) => {
+    const stars = favourites.current
     try {
-      const next = fresh
+      let asked = stars.changes
+      let next = fresh
         ? await api.post<GalleryModel>('/api/gallery/rescan')
         : await api.get<GalleryModel>('/api/gallery')
+      while (stars.saving === 0 && asked !== stars.changes) {
+        asked = stars.changes
+        next = await api.get<GalleryModel>('/api/gallery')
+      }
+      if (stars.saving > 0) {
+        stars.again = true
+        return
+      }
       setModel(next)
       setError(null)
     } catch (failure) {
@@ -357,10 +371,19 @@ export function Gallery({ live }: { live: Live }) {
 
   const favourite = async (id: string, on: boolean) => {
     setModel((before) => (before !== null && before.enabled ? { ...before, months: withFavourite(before.months, id, on) } : before))
+    const stars = favourites.current
+    stars.saving += 1
+    stars.changes += 1
     try {
       await api.put(`/api/gallery/${encodeURIComponent(id)}/favourite`, { on })
     } catch (failure) {
       setError(messageOf(failure))
+      stars.again = true
+    }
+    stars.saving -= 1
+    stars.changes += 1
+    if (stars.again && stars.saving === 0) {
+      stars.again = false
       await read(false)
     }
   }

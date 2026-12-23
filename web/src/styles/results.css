@@ -1,0 +1,305 @@
+/*
+ * The Results page (the plan of the Results page, part 1; the accepted mockup 2026-12-22-results-mockup, mock.css), and
+ * the card that says what was read, on the page and over the game. No colour is written here: every one is a token.
+ * A row of cards ends on one line: the cards are the grid's own cells, stretched.
+ */
+
+.rs .gb-section-h { margin: 0; font-size: 16px; font-weight: 800; }
+/* A choice has been made on the page: a card that is new to it is there at once, without Anastasya's settle. */
+[data-theme^='anastasya'] .rs.chosen .gb-panel:not(.glint, .editing) { animation-duration: 0s; }
+
+.rs-card {
+  min-width: 0;
+  padding: 20px 22px;
+  background: linear-gradient(180deg, var(--ledger-light), var(--surface) 70%);
+  box-shadow: inset 0 0 0 3px var(--ledger-light), inset 0 0 0 4px var(--hairline);
+}
+.rs, .rs-toast { font-variant-numeric: lining-nums tabular-nums; }
+.rs .up { color: var(--good); }
+.rs .dn { color: var(--bad); }
+.rs-sub { margin: 4px 0 0 19px; color: var(--muted); font-size: 13px; }
+.rs-note { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+.rs-error { margin: 10px 0 0; color: var(--bad); font-size: 13.5px; }
+.rs-lbl { color: var(--muted); font-weight: 700; font-size: 13.5px; }
+.rs-link { padding: 0; border: 0; background: none; font: inherit; color: var(--gold-ink); text-decoration: underline; cursor: pointer; }
+
+/* The row of choices over a view. */
+.rs-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 2px 0 14px; }
+.rs-top .gb-seg, .rs-filter .gb-seg { font-size: 14px; }
+.rs-top .gb-seg button { padding: 7px 18px; }
+.rs-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 13.5px; }
+.rs-top .rs-sub { margin: 0; }
+.rs-find { width: 250px; height: 34px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--field); color: var(--ink); font: inherit; font-size: 13.5px; }
+
+/* A face: the app's avatar, its drawn bust where there is no picture. */
+.rs-face { display: block; flex: none; }
+.rs-fs { display: flex; }
+.rs-fs .rs-face { margin-left: -9px; }
+.rs-fs .rs-face:first-child { margin-left: 0; }
+
+/* The teams' list and the chosen team. */
+.rs-grid { display: grid; grid-template-columns: 392px minmax(0, 1fr); gap: 18px; align-items: stretch; }
+.rs-list { display: grid; gap: 2px; align-content: start; max-height: 400px; margin: 12px -10px 0; overflow-y: auto; scrollbar-width: thin; }
+.rs-list button, .rs-strip button {
+  box-sizing: border-box;
+  border: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.rs-list button { display: grid; grid-template-columns: 26px auto minmax(0, 1fr); align-items: center; gap: 4px 10px; width: 100%; padding: 10px; border-radius: 10px; background: transparent; }
+.rs-list button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.rs-list button.on { background: color-mix(in srgb, var(--gold) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent); }
+.rs-list button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.rs-rank { color: var(--muted); font-weight: 700; font-size: 14px; text-align: center; }
+.rs-rank.top { color: var(--gold-ink); }
+.rs-d { text-align: right; font-weight: 800; font-size: 17px; }
+.rs-d small { display: block; font-weight: 500; font-size: 12.5px; color: var(--muted); }
+.rs-lead { display: flex; flex-direction: column; justify-content: center; }
+/* The chosen team over its players; the last card of the column takes what is left, so the columns end on one line. */
+.rs-right { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.rs-right > :last-child { flex: 1; }
+/* Among friends and everyone the list is as long as the column beside it, and scrolls where there are more teams. */
+.rs-teams { display: flex; flex-direction: column; }
+.rs-grid.ranked .rs-list { flex: 1 1 0; min-height: 400px; max-height: none; }
+.rs-d small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Where the page says that a ranking is being read: the room left in the row of choices, so that the words move nothing. */
+.rs-reading { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--muted); font-size: 13.5px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.rs-matched { padding-block: 6px; font-size: 13.5px; }
+.rs-state { align-self: center; max-width: 560px; text-align: center; }
+.rs-state p { margin: 0 0 10px; font-size: 15px; }
+.rs-state .rs-note { margin: 0 0 14px; }
+.rs-lead > .rs-sub { margin: 0; }
+.rs-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px 30px; }
+.rs-big { font-size: 50px; line-height: 1; font-weight: 800; letter-spacing: -.01em; }
+.rs-big small { margin-left: 8px; font-size: 19px; font-weight: 700; letter-spacing: 0; color: var(--muted); }
+.rs-hero p, .rs-head p { margin: 8px 0 0; color: var(--ink2); font-size: 14.5px; }
+.rs-hero p b, .rs-head p b { color: var(--ink); }
+
+/* A team with its constellations. */
+.rs-who { display: flex; gap: 16px; }
+.rs-who > div { display: flex; flex-direction: column; align-items: center; width: 104px; text-align: center; }
+.rs-who.small { gap: 8px; }
+.rs-who.small > div { width: 80px; }
+.rs-who b { margin-top: 9px; font-size: 14px; }
+/* Room for a weapon's name in two lines, so that another team's names do not move what is under them. */
+.rs-who small { min-height: 2.6em; color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+.rs-cn { position: relative; margin-top: -13px; padding: 1px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--rail); color: var(--rail-text); font-weight: 800; font-size: 12.5px; }
+.rs-cn[hidden] { display: block; visibility: hidden; }
+
+/* One's own teams: the strip, then the record beside who did the damage. */
+.rs-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 2px; }
+.rs-strip button { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.rs-strip button:hover { border-color: var(--outline); }
+.rs-strip button.on { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--surface)); }
+.rs-strip button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.rs-strip .rs-d { margin-left: auto; font-size: 19px; }
+.rs-two { scroll-margin-top: 90px; display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 18px; margin-top: 18px; }
+.rs-two + .rs-card, .rs-card + .rs-card[data-testid='results-tests'] { margin-top: 18px; }
+.rs-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px 20px; }
+.rs-head p { margin-top: 4px; }
+.rs-amt { font-size: 42px; font-weight: 800; line-height: 1.1; }
+.rs-amt small { margin-left: 8px; font-size: 17px; font-weight: 700; color: var(--muted); }
+.rs-chart { min-height: 250px; margin-top: 10px; }
+.rs-chart svg { display: block; overflow: visible; }
+.rs-chart text { fill: var(--muted); font-size: 13px; font-weight: 500; } /* no font shorthand: it takes away the page's figures */
+.rs-stop-top { stop-color: var(--gold); stop-opacity: .2; }
+.rs-stop-foot { stop-color: var(--gold); stop-opacity: 0; }
+.rs-line { fill: none; stroke: var(--gold); stroke-width: 2.6; }
+.rs-dot { fill: var(--surface); stroke: var(--gold); stroke-width: 2; }
+.rs-dot.record { fill: var(--gold); }
+/* The pointer's test, as the Ledger marks a day; the chosen test's ring, and the dashed one of the test it is compared with. */
+.rs-chart svg { cursor: pointer; }
+.rs-xline { stroke: var(--ink); stroke-width: 1; }
+.rs-held { fill: var(--gold); stroke: var(--surface); stroke-width: 2.5; }
+.rs-ring { fill: none; stroke: var(--ink); stroke-width: 2; }
+.rs-ring.other { stroke: var(--muted); stroke-dasharray: 3.5 3; }
+.rs-xline, .rs-held, .rs-ring { pointer-events: none; }
+
+/* Bars and lists. An element's class gives its colour (elements.css). */
+.rs-bar { height: 8px; overflow: hidden; border-radius: 9px; background: var(--track); }
+.rs-bar i { display: block; height: 100%; border-radius: 9px; background: var(--el2, var(--fill)); }
+.rs-bar i.rest { background: var(--deemph); }
+.rs-sh { display: grid; gap: 13px; margin-top: 14px; }
+.rs-sh > div { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 3px 10px; font-size: 14px; }
+.rs-sh .rs-face { grid-row: span 2; }
+.rs-sh b { font-weight: 700; }
+.rs-sh .rs-bar { grid-column: 2 / 4; }
+.rs-split { display: flex; gap: 3px; height: 12px; margin: 16px 0 14px; }
+.rs-split i { border-radius: 3px; background: var(--el2); }
+.rs-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--muted); font-size: 13px; }
+.rs-key i, .rs-ls i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--el2); }
+.rs-key i { margin-right: 6px; }
+
+/* The team in the last test. */
+.rs-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.rs-stats > div { padding: 14px; border: 1px solid var(--hairline); border-radius: 12px; background: color-mix(in srgb, var(--rail) 8%, transparent); }
+.rs-stats header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.rs-stats header b { display: block; font-size: 15px; }
+.rs-stats header small { color: var(--muted); font-size: 12.5px; }
+.rs-stats dl { display: grid; grid-template-columns: 1fr auto auto; gap: 3px 10px; margin: 0; font-size: 13.5px; }
+.rs-stats dl > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.rs-stats dt { color: var(--muted); }
+.rs-stats dd { margin: 0; font-weight: 700; text-align: right; }
+/* What a number is above or below the other test's. */
+.rs-by { font-style: normal; font-weight: 700; font-size: .93em; }
+.rs-by.same { color: var(--muted); font-weight: 500; }
+.rs-sh .rs-by { margin-right: 8px; }
+/* The two tests, each with its ring on the chart, and the team's numbers under them. */
+.rs-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--muted); font-size: 14px; }
+.rs-pair h2 { margin-right: auto; }
+.rs-choice { position: relative; display: flex; align-items: center; }
+.rs-choice svg { position: absolute; left: 11px; width: 16px; height: 16px; pointer-events: none; }
+.rs-choice svg circle { stroke-width: 3; }
+.rs-choice select {
+  height: 34px;
+  max-width: 330px;
+  padding: 0 10px 0 35px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  cursor: pointer;
+}
+.rs-total dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; }
+.rs-total dl > div { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 10px; padding: 0 14px; }
+.rs-total dt { grid-column: 1 / -1; color: var(--muted); font-size: 13.5px; }
+.rs-total dd { margin: 0; font-weight: 800; font-size: 24px; line-height: 1.25; }
+.rs-total dd + dd { font-size: 16px; }
+.rs-was { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.rs-ok, .rs-no { margin: 10px 0 0; font-size: 13px; }
+.rs-ok { color: var(--good); font-weight: 700; }
+.rs-no { color: var(--muted); }
+
+/* The tests. */
+.rs-day { margin: 16px 0 2px; color: var(--muted); font-weight: 700; font-size: 13.5px; }
+.rs-entry:not(:has(.rs-day)) .rs-tx { border-top: 1px solid var(--hairline); }
+.rs-tx { display: grid; position: relative; grid-template-columns: 40px minmax(0, 1fr) auto 34px 34px; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; }
+.rs-mark { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: 50%; color: var(--gold); }
+/* The whole row shows its test; the eye and Remove lie over it. */
+.rs-show { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; font-size: 15px; font-variant-numeric: lining-nums tabular-nums; cursor: pointer; }
+.rs-show::after { content: ''; position: absolute; inset: 0 -10px; border-radius: 10px; }
+.rs-tx:hover .rs-show::after { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.rs-tx.on .rs-show::after { background: color-mix(in srgb, var(--gold) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent); }
+.rs-show:focus-visible { outline: none; }
+.rs-show:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -2px; }
+.rs-tx > .rs-eye, .rs-tx > .rs-remove, .rs-ask { z-index: 1; }
+.rs-tx small { display: block; color: var(--muted); font-size: 13px; }
+.rs-tx small.rs-refused { color: var(--bad); }
+.rs-diff { font-weight: 800; text-align: right; color: var(--muted); }
+.rs-eye, .rs-remove, .rs-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.rs-eye:hover, .rs-remove:hover, .rs-close:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.rs-eye svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rs-remove .sign, .rs-close .sign { width: 16px; height: 16px; }
+/* The cross itself, and not the round place around it, ends where the row's line does. */
+.rs-tx > .rs-remove { justify-self: end; margin-right: -9px; }
+.rs-tx > .rs-eye { justify-self: end; margin-right: -16px; }
+/* The question lies over the row's end, whose parts keep their places under it: nothing moves. */
+.rs-ask { position: absolute; right: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 172px; }
+.rs-tx.asked > .rs-diff, .rs-tx.asked > .rs-eye, .rs-tx.asked > .rs-remove { visibility: hidden; }
+.rs-ask .gb-btn { padding-left: 6px; padding-right: 6px; text-align: center; }
+.rs-tag { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; background: var(--gold-soft); color: var(--gold-ink); font-size: 12px; font-weight: 700; vertical-align: 1px; }
+.rs-tag.plain { background: none; box-shadow: inset 0 0 0 1px var(--border); color: var(--ink2); }
+.rs-more { display: block; margin: 12px auto 0; }
+
+/*
+ * Every player as a dot (the mockup's swarm). Four colours from the theme's ramp of one hue, the lightest for no extra
+ * copies; Parchment's own steps are close together, so it takes them wider apart.
+ */
+.rs { --rs-t1: var(--r1); --rs-t2: var(--r2); --rs-t3: var(--r3); --rs-t4: var(--r4); }
+[data-theme='parchment'] .rs { --rs-t1: color-mix(in srgb, var(--r1) 55%, var(--surface)); --rs-t2: var(--r1); --rs-t3: var(--r3); --rs-t4: var(--r4); }
+.rs-swarm { position: relative; height: 190px; margin-top: 14px; }
+.rs-swarm svg { display: block; overflow: visible; }
+.rs-swarm text { fill: var(--muted); font-size: 13px; font-weight: 500; } /* no font shorthand: it takes away the page's figures */
+.rs-swarm .rs-you { fill: var(--ink); font-size: 14.5px; font-weight: 800; }
+.rs-swarm circle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.rs-axis { stroke: var(--axis); }
+circle.rs-t1 { fill: var(--rs-t1); }
+circle.rs-t2 { fill: var(--rs-t2); }
+circle.rs-t3 { fill: var(--rs-t3); }
+circle.rs-t4 { fill: var(--rs-t4); }
+.rs-key i.rs-t1 { background: var(--rs-t1); }
+.rs-key i.rs-t2 { background: var(--rs-t2); }
+.rs-key i.rs-t3 { background: var(--rs-t3); }
+.rs-key i.rs-t4 { background: var(--rs-t4); }
+.rs-mine { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.rs-mine-line { stroke: var(--ink); stroke-width: 1.5; }
+.rs-tip { position: absolute; z-index: 9; translate: -50% calc(-100% - 10px); padding: 8px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--rail); color: var(--rail-text); font-size: 13.5px; white-space: nowrap; pointer-events: none; }
+.rs-tip small { display: block; color: var(--rail-muted); }
+
+/* The players with a team. */
+.rs-scroll { overflow-x: auto; }
+.rs-pt { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 14px; }
+.rs-pt th { padding: 6px 10px; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; }
+.rs-pt td { height: 45px; padding: 4px 10px; border-top: 1px solid var(--hairline); vertical-align: middle; }
+.rs-pt .r { text-align: right; }
+.rs-pt tr.me td { background: color-mix(in srgb, var(--gold) 13%, transparent); }
+.rs-pt tr.gap td { height: auto; padding-block: 3px; color: var(--muted); text-align: center; letter-spacing: 2px; }
+.rs-pt .rs-rank { text-align: center; }
+.rs-nm { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.rs-nm b { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.rs-nm small { color: var(--muted); }
+.rs-barcell { width: 100%; }
+.rs-barcell .rs-bar { height: 7px; min-width: 60px; }
+.rs-cs { display: flex; gap: 10px; }
+.rs-cs > span { display: flex; align-items: center; gap: 5px; width: 50px; font-size: 13px; font-weight: 700; }
+.rs-cs > span.c0 { color: var(--muted); font-weight: 500; }
+.rs-mk { display: block; color: var(--muted); font-size: 13px; line-height: 1.3; white-space: nowrap; }
+.rs-mk.ok { color: var(--good); font-weight: 700; }
+.rs-when { white-space: nowrap; }
+
+/* A month. */
+.rs-sum { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: stretch; }
+.rs-tiles { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 20px; border-top: 1px solid var(--hairline); }
+.rs-tiles > div { padding: 14px 14px 0 0; }
+.rs-tiles > div + div { padding-left: 16px; border-left: 1px solid var(--hairline); }
+.rs-tiles b { display: block; font-size: 26px; line-height: 1.15; }
+.rs-tiles span { color: var(--muted); font-size: 13px; }
+.rs-sum > [data-testid='results-characters'] { display: flex; flex-direction: column; }
+.rs-sum > [data-testid='results-characters'] .rs-sh { flex: 1; align-content: space-evenly; }
+.rs-stack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.rs-stack > :last-child { flex: 1; }
+.rs-wk { display: grid; gap: 12px; margin-top: 14px; }
+.rs-wk > div { display: grid; grid-template-columns: 96px minmax(0, 1fr) 70px; align-items: center; gap: 12px; font-size: 14px; }
+.rs-wk .rs-bar { height: 10px; }
+.rs-wk b { text-align: right; }
+.rs-wk span { color: var(--muted); }
+.rs-ls { display: grid; gap: 9px; }
+.rs-ls > div { display: grid; grid-template-columns: 12px 1fr auto 44px; align-items: center; gap: 10px; font-size: 14px; }
+.rs-ls b { text-align: right; }
+.rs-ls span:last-child { color: var(--muted); text-align: right; }
+.rs-verdict { margin: 12px 0 0; font-size: 17px; font-weight: 800; }
+
+/* Before the first result. */
+.rs-first { max-width: 760px; margin: 40px auto; }
+.rs-first ol { display: grid; gap: 8px; margin: 14px 0 0; padding-left: 22px; font-size: 15px; }
+
+/* What was read: the mockup's card, at the top of the page or of the overlay. */
+.rs-answer { position: fixed; top: 76px; left: 50%; z-index: 30; translate: -50% 0; }
+.rs-toast {
+  width: min(560px, calc(100vw - 32px));
+  padding: 18px 22px;
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--hairline), 0 24px 60px -12px rgba(0, 0, 0, .6);
+}
+.rs-toast-head { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+.rs-toast-head > span { color: var(--brand); }
+.rs-toast-head small { margin-left: auto; color: var(--muted); font-weight: 500; }
+.rs-toast-head .rs-close { margin: -6px -8px -6px auto; }
+.rs-toast-main { display: flex; align-items: center; gap: 20px; margin-top: 12px; }
+.rs-toast-main .rs-amt { font-size: 44px; }
+.rs-toast-main .rs-fs { margin-left: auto; }
+.rs-toast p { margin: 10px 0 0; color: var(--ink2); font-size: 15px; }
+
+/* A narrow window: the columns stand under one another. */
+@media (max-width: 1250px) {
+  .rs-grid, .rs-two, .rs-sum { grid-template-columns: minmax(0, 1fr); }
+  .rs-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Over the game the card stands with the overlay's lines, under its bar, in its dark tokens. */
+.ov-top > [role='status']:empty { display: none; }

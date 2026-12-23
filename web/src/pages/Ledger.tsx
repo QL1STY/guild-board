@@ -52,6 +52,7 @@ export function ImportButton({ busy, press }: { busy: boolean; press: () => Prom
     <button
       type="button"
       className="gb-btn"
+      data-tour="ledger-import"
       aria-disabled={busy}
       title="Import: reads your history with your HoYoLAB login, or, without one, from the link the game writes when you open Feedback."
       onClick={() => void press()}

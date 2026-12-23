@@ -15,6 +15,8 @@ export default defineConfig<{ still: boolean }>({
   testDir: 'screens',
   // Only the specs: screens/encode.test.mjs is node:test's (node --test), never loaded by a picture run.
   testMatch: '**/*.spec.ts',
+  // The phone app's pictures have their own page and config (playwright.phone-screens.config.ts).
+  testIgnore: '**/phone*.spec.ts',
   outputDir: 'test-results/screens',
   timeout: 60_000,
   expect: { timeout: 15_000 },

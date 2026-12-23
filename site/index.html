@@ -1,238 +1,165 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="slate">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Guild Board</title>
-  <meta name="description" content="Guild Board puts a Genshin Impact day on one board: resin, commissions, achievements, wishes, primogems and your characters' plans, in a free, open source Windows app that keeps it all on your PC. Unofficial and fan-made.">
+  <title>Guild Board: your Genshin day on one board</title>
+  <meta name="description" content="A free, open source Windows app for Genshin Impact: Resin, wishes, builds, primogems and a DPS ranking in one window. Unofficial and fan-made.">
   <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#2C333F">
+  <!-- What a link to this page shows where it is shared. -->
+  <link rel="canonical" href="https://ql1sty.github.io/guild-board/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ql1sty.github.io/guild-board/">
+  <meta property="og:title" content="Guild Board: your Genshin day on one board">
+  <meta property="og:description" content="Resin, wishes, builds, primogems and a DPS ranking in one free Windows app.">
+  <meta property="og:image" content="https://ql1sty.github.io/guild-board/shots/card.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <!-- Nothing is loaded from anywhere else: the page's own files, and one read of GitHub's public API for the latest release (site.js). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://upload-static.hoyoverse.com https://act-upload.hoyoverse.com; font-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233B4255'/%3E%3Cpath d='M16 5l2.6 8.4L27 16l-8.4 2.6L16 27l-2.6-8.4L5 16l8.4-2.6z' fill='%23D3BC8E'/%3E%3C/svg%3E">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23232933'/%3E%3Cpath d='M16 5l2.6 8.4L27 16l-8.4 2.6L16 27l-2.6-8.4L5 16l8.4-2.6z' fill='%23DDBB72'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/alegreya-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
   <script src="site.js" defer></script>
 </head>
 <body>
-<div class="frame">
-  <aside class="rail">
-    <a class="mark" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 14.6 9.4 23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>Guild Board</a>
-    <nav aria-label="Sections">
-      <a href="#top" aria-current="true">Board</a>
-      <a href="#pages">What it does</a>
-      <a href="#reads">What it reads</a>
-      <a href="#get">Get it</a>
-      <a href="#faq">Questions</a>
-    </nav>
-    <a class="get" href="https://github.com/QL1STY/guild-board/releases/latest" data-release-link>Download</a>
-    <small>Unofficial and fan-made</small>
-  </aside>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="bar">
+  <a class="mark" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 14.6 9.4 23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>Guild Board</a>
+  <nav aria-label="Sections">
+    <a href="#ranking">Ranking</a>
+    <a href="#pages">Pages</a>
+    <a href="#safe">Safety</a>
+    <a href="#faq">Questions</a>
+  </nav>
+  <div class="look" role="group" aria-label="The look of this page and its pictures">
+    <button type="button" data-look-is="slate" aria-pressed="true">Slate</button>
+    <button type="button" data-look-is="parchment" aria-pressed="false">Parchment</button>
+  </div>
+  <a class="btn" href="https://github.com/QL1STY/guild-board/releases/latest" data-release-link>Download</a>
+</header>
 
-  <main class="main">
-    <div class="wrap">
-      <section class="hero" id="top">
-        <div class="pitch">
-          <h1>Your Genshin day on one board</h1>
-          <p>Resin, commissions, achievements, wishes, primogems and your characters' plans, in one Windows app that keeps it all on your PC.</p>
-          <div class="acts">
-            <a class="btn" href="https://github.com/QL1STY/guild-board/releases/latest" data-release-link>Download for Windows</a>
-            <a class="btn gold" href="demo/"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Try the live demo</span> <small>In your browser, nothing to install</small></a>
-          </div>
-          <p class="facts">Free and open source. No ads and no account needed.</p>
-        </div>
-
-        <!-- A working sample of the Board, on a made-up account. Its widgets are the app's own, drawn as the app draws them
-             (web/src/styles/widgets.css, checkin.css and marks.css). -->
-        <div class="board" role="group" aria-label="A working sample of the Board, on a made-up account">
-          <section class="w wide" id="check">
-            <div class="w-head"><svg class="sign" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.2 9.3V8.2A4.6 4.6 0 0 1 7.8 3.6h4.4a4.6 4.6 0 0 1 4.6 4.6v1.1M3.2 9.3h13.6v6.3a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6zM8.5 9.3v2.1a1.5 1.5 0 0 0 3 0V9.3"/></svg><span>Daily check-in</span><span class="w-meta" id="check-count">11 of 30</span></div>
-            <div class="w-body checkin">
-              <div class="checkin-today">
-                <div class="prize" id="prize">
-                  <img class="game-icon" src="https://upload-static.hoyoverse.com/hoyolab-wiki/2023/01/19/194600931/8902272b2dbb45cce8fbd6f596c6904b_3502391192719350131.png" alt="" referrerpolicy="no-referrer" width="62" height="62">
-                  <svg class="sign" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2c.8 4.3 3.4 6.9 7.8 7.8-4.4.9-7 3.5-7.8 7.8-.8-4.3-3.4-6.9-7.8-7.8 4.4-.9 7-3.5 7.8-7.8zM10 6v8M6 10h8"/></svg>
-                  <span class="stamp" aria-hidden="true"><svg class="sign" viewBox="0 0 20 20"><path d="M4.6 10.4l3.6 3.6 7.2-7.8"/></svg></span>
-                </div>
-                <div class="checkin-words">
-                  <p class="checkin-name">Primogem <b>&times;20</b></p>
-                  <button class="btn" id="claim" type="button">Claim</button>
-                  <p class="wid-line" id="claim-note" role="status" hidden>Next reward in 7 h 59 min</p>
-                </div>
-              </div>
-              <ol class="days" id="days" aria-hidden="true"></ol>
-              <template id="day"><li class="day"><span class="day-n"></span><svg class="sign" viewBox="0 0 20 20"><path d="M10 2.2c.8 4.3 3.4 6.9 7.8 7.8-4.4.9-7 3.5-7.8 7.8-.8-4.3-3.4-6.9-7.8-7.8 4.4-.9 7-3.5 7.8-7.8zM10 6v8M6 10h8"/></svg><span class="day-x"></span><svg class="sign day-tick" viewBox="0 0 20 20"><path d="M4.6 10.4l3.6 3.6 7.2-7.8"/></svg></li></template>
-            </div>
-          </section>
-
-          <section class="w">
-            <div class="w-head"><svg class="sign" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.6 2.8a7.4 7.4 0 1 0 4.6 10 6 6 0 0 1-4.6-10zM14.5 4.8l1.6-1.6"/></svg><span>Resin</span><span class="w-meta">Read at 13:16</span></div>
-            <div class="w-body resin">
-              <div class="ring-wrap">
-                <svg class="ring" viewBox="0 0 100 100" role="img" aria-label="Resin ring">
-                  <circle class="r-track" cx="50" cy="50" r="42" pathLength="200"/>
-                  <circle class="r-fill" cx="50" cy="50" r="42" pathLength="200" stroke-dasharray="77 200"/>
-                  <circle class="r-gaps" cx="50" cy="50" r="42" pathLength="200" stroke-dasharray="1.6 18.4" stroke-dashoffset="0.8"/>
-                </svg>
-                <div class="ring-in">
-                  <img class="game-icon" src="https://act-upload.hoyoverse.com/event-ugc-hoyowiki/2025/07/03/237301566/4328202cd795d7c4a7d5cd54e331c43b_1224981524026882289.png" alt="" referrerpolicy="no-referrer" width="36" height="36">
-                  <svg class="sign" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.6 2.8a7.4 7.4 0 1 0 4.6 10 6 6 0 0 1-4.6-10zM14.5 4.8l1.6-1.6"/></svg>
-                  <b>77</b><small>of 200</small>
-                </div>
-              </div>
-              <div class="resin-left"><p class="resin-lead">Full in</p><p class="resin-big">16 h 23 min</p></div>
-            </div>
-          </section>
-
-          <section class="w">
-            <div class="w-head"><svg class="sign" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2c.7 4.1 3.7 7.1 7.8 7.8-4.1.7-7.1 3.7-7.8 7.8-.7-4.1-3.7-7.1-7.8-7.8 4.1-.7 7.1-3.7 7.8-7.8z"/></svg><span>Commissions</span><span class="w-meta" id="done" role="status">1 of 3 today</span></div>
-            <div class="w-body tasks">
-              <button class="task" type="button" aria-pressed="true"><span class="box"><svg class="sign" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.6 10.4l3.6 3.6 7.2-7.8"/></svg></span>For Old Time's Sake</button>
-              <button class="task" type="button" aria-pressed="false"><span class="box"><svg class="sign" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.6 10.4l3.6 3.6 7.2-7.8"/></svg></span>Tianqiu Treasure Trove</button>
-              <button class="task" type="button" aria-pressed="false"><span class="box"><svg class="sign" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.6 10.4l3.6 3.6 7.2-7.8"/></svg></span>Knocking on the Door</button>
-            </div>
-          </section>
-        </div>
-      </section>
-
-      <section id="pages">
-        <h2>Everything you check in six tabs, in one window</h2>
-        <p class="lead">It reads your HoYoLAB account and the game's own history pages, and keeps what it finds. These pictures use a made-up account.</p>
-        <div class="shots">
-          <div class="tabs" role="tablist" aria-label="Pages of the app">
-            <button class="tab" role="tab" id="tab-board" aria-controls="shot-panel" aria-selected="true" data-src="shots/board.png" data-alt="The Board page">Board<small>Your day at a glance</small></button>
-            <button class="tab" role="tab" id="tab-achievements" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-src="shots/achievements.png" data-alt="The Achievements page">Achievements<small>Tick them off, find what's left</small></button>
-            <button class="tab" role="tab" id="tab-pulls" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-src="shots/pulls.png" data-alt="The Pulls page">Pulls<small>Pity, luck and what you can afford</small></button>
-            <button class="tab" role="tab" id="tab-stats" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-src="shots/stats.png" data-alt="The Stats page">Stats<small>Primogems and play time over time</small></button>
-            <button class="tab" role="tab" id="tab-year" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-src="shots/year.png" data-alt="The Year page: Wrapped">Year<small>Your Wrapped, saved as a picture</small></button>
-            <button class="tab" role="tab" id="tab-overlay" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-src="shots/overlay.png" data-alt="The overlay over the game">Overlay<small>Timers over the game</small></button>
-          </div>
-          <p class="tab-note" id="tab-note">Your day at a glance</p>
-          <div class="window" id="shot-panel" role="tabpanel" aria-labelledby="tab-board">
-            <div class="pane" id="shot-pane"><button class="zoom" id="zoom" type="button" aria-haspopup="dialog" aria-label="Open the picture at full size"><img id="shot" src="shots/board.png" alt="The Board page" width="1640" height="1000"></button></div>
-          </div>
-          <p class="swipe"><span class="swipe-touch">Swipe the picture sideways to see all of it. </span>Press it to open it at full size.</p>
-          <div class="acts">
-            <a class="btn gold" href="demo/"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Open the full demo</span> <small>In your browser, nothing to install</small></a>
-          </div>
-          <p class="facts">The demo is the real interface running on a recording of a made-up account. Nothing in it changes, and nothing you do leaves your browser.</p>
-        </div>
-      </section>
-
-      <section id="reads">
-        <h2>It reads your account and stays out of your game</h2>
-        <div class="two">
-          <div class="card">
-            <h3 class="card-head">What it reads</h3>
-            <ul class="list">
-              <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>Your account summary, exploration, resin and Real-Time Notes</li>
-              <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>Your characters, builds, materials and endgame results</li>
-              <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>Your wishes and primogem history, with a read-only key</li>
-              <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>The current banners, events and your check-in month</li>
-            </ul>
-          </div>
-          <div class="card never">
-            <h3 class="card-head">What it never does</h3>
-            <ul class="list">
-              <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Open the game's process, read its memory or hook into it</li>
-              <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Send keys or clicks to the game, or capture its screen</li>
-              <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Change anything in the game's folder</li>
-              <li><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Send your HoYoLAB login anywhere but HoYoverse</li>
-            </ul>
-          </div>
-        </div>
-        <p class="lead">A test in the source code fails if any of this stops being true. <a href="https://github.com/QL1STY/guild-board/blob/main/tests/test_handsoff.py">Read the test</a>, or <a href="#verify">see how to check the download yourself.</a></p>
-      </section>
-
-      <section class="risk">
-        <h2>The risk, plainly</h2>
-        <p>Guild Board is not made or approved by HoYoverse. Reading a HoYoLAB account with a third-party tool goes against the spirit of its terms. It changes your account in two ways only, when you press the button: redeeming a gift code and claiming the daily check-in. Nobody can promise that an account will never be penalised. You use it at your own risk.</p>
-      </section>
-
-      <section id="get">
-        <h2>Get Guild Board</h2>
-        <ol class="route">
-          <li class="stop">
-            <div class="scene">
-              <div class="file">
-                <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="4" width="32" height="40" rx="5" fill="#3B4255"/><path d="M24 12l2.6 8.4L35 23l-8.4 2.6L24 34l-2.6-8.4L13 23l8.4-2.6z" fill="#D3BC8E"/></svg>
-                <div><b data-release="name">Guild Board Setup</b><small data-release="size" hidden></small><div class="fill"><i></i></div></div>
-              </div>
-            </div>
-            <h3>Download the installer</h3>
-            <p>One file. It needs no administrator rights.</p>
-          </li>
-          <li class="stop">
-            <div class="scene">
-              <div class="smart" id="smart" aria-label="A picture of the warning Windows may show">
-                <b>Windows protected your PC</b>
-                <span id="smart-text" role="status">Windows SmartScreen stopped an app it does not know yet.</span>
-                <button class="more" id="more" type="button">More info</button>
-                <div class="keys" id="keys"><button class="key" id="stay" type="button">Don't run</button></div>
-              </div>
-            </div>
-            <h3>Get past the warning</h3>
-            <p>New apps have no reputation yet. Press More info above, then Run anyway, to see how it goes.</p>
-          </li>
-          <li class="stop">
-            <div class="scene">
-              <div class="login">
-                <b>Log in to HoYoLAB</b>
-                <div class="line"></div><div class="line"></div>
-                <div class="go">Log in</div>
-                <small>Or look around on the made-up demo first</small>
-              </div>
-            </div>
-            <h3>Log in, and your Board fills up</h3>
-            <p>Your login stays on your PC, encrypted for your Windows user.</p>
-          </li>
-        </ol>
-        <div class="acts">
-          <a class="btn" href="https://github.com/QL1STY/guild-board/releases/latest" data-release-link><span data-release-label>Download Guild Board</span></a>
-          <a class="btn quiet" href="#verify">Check the file</a>
-        </div>
-        <p class="facts">Windows 10 or 11<span data-release="size-facts" hidden></span>. Updates install with one press.</p>
-        <p class="facts release-line" data-release="line" hidden></p>
-      </section>
-
-      <!-- The support section stays off until the player turns it on (the public release plan, P3): the tip is voluntary and
-           unlocks nothing. Remove the hidden attribute and add the link only when the checks of that plan are done. -->
-      <section id="support" hidden>
-        <h2>Support the work</h2>
-        <p class="lead">Guild Board is free, and it stays free. If it saves you time, a tip is welcome and never expected. It pays for the online project that friends and sync run on, and for the time that goes into the app. It unlocks nothing: every feature works for everyone.</p>
-      </section>
-
-      <section id="faq">
-        <h2>Questions</h2>
-        <div class="faq">
-          <details open><summary>Will I get banned?</summary><p>Guild Board never touches the running game, which is what anti-cheat looks for. It reads your account much as the HoYoLAB site does. Still, that is against the spirit of the terms and nobody can promise anything.</p></details>
-          <details><summary>Where does my login go?</summary><p>It stays on your PC, encrypted for your Windows user, and goes only to HoYoverse. It never goes online with your friends' features, and never into a log.</p></details>
-          <details><summary>What goes online?</summary><p>Nothing, unless you sign in with Discord for friends or sync. Then your name, UID and what you switch on go to the project's database in the EU. Discord is not asked for your e-mail address. You can delete all of it in Settings. Guild Board may also download public pictures from other sites, such as the Endgame headers, and sends nothing of yours with them.</p></details>
-          <details id="verify"><summary>How do I know the download is what the source says?</summary>
-            <p>Each installer is built on GitHub from a public commit, with an attestation. With the <a href="https://cli.github.com/">GitHub command line</a> installed, run <code data-release="verify">gh attestation verify PATH-TO-THE-INSTALLER -R QL1STY/guild-board</code> to check it.</p>
-            <p data-release="hash" hidden>Its SHA-256 is <code data-release="sha"></code>. In PowerShell, <code>Get-FileHash PATH-TO-THE-INSTALLER</code> shows the same value for the file you downloaded.</p>
-          </details>
-          <details><summary>Why does Windows warn about it?</summary><p>New programs have no reputation with SmartScreen yet. The warning fades as more people install it.</p></details>
-        </div>
-      </section>
-
-      <footer class="foot">
-        <div class="links">
-          <a href="https://github.com/QL1STY/guild-board">Source on GitHub</a>
-          <a href="https://github.com/QL1STY/guild-board/blob/main/PRIVACY.md">Privacy</a>
-          <a href="https://github.com/QL1STY/guild-board/blob/main/LICENSE">Licence</a>
-          <a href="https://github.com/QL1STY/guild-board/blob/main/THIRD-PARTY-NOTICES.txt">Third-party licences</a>
-          <a href="https://github.com/QL1STY/guild-board/blob/main/SECURITY.md">Security</a>
-          <a href="https://github.com/QL1STY/guild-board/issues">Report a problem</a>
-        </div>
-        <div>Unofficial and fan-made. Not affiliated with or endorsed by HoYoverse or COGNOSPHERE. Game content and materials belong to their owners.</div>
-      </footer>
+<main id="main">
+  <section class="hero" id="top">
+    <h1>Your Genshin day on one board</h1>
+    <div class="pitch">
+      <p>Resin, wishes, builds, primogems and a DPS ranking, in one free app for Windows.</p>
+      <div class="acts">
+        <a class="btn big" href="https://github.com/QL1STY/guild-board/releases/latest" data-release-link>Download for Windows</a>
+        <a class="btn big quiet" href="demo/">Try it in your browser</a>
+      </div>
+      <p class="facts">Open source, with no ads.</p>
     </div>
-  </main>
-</div>
+    <!-- The Board with nothing on it, which is there at once; its nine widgets fly in once their picture has come (site.js). -->
+    <div class="stage" id="stage">
+      <img id="stage-empty" src="shots/board-empty-slate-half.webp" srcset="shots/board-empty-slate-half.webp 1230w, shots/board-empty-slate-mid.webp 1640w, shots/board-empty-slate.webp 2460w" sizes="(max-width: 700px) 190vw, (max-width: 1360px) 94vw, 1280px" alt="" width="2460" height="1434" fetchpriority="high">
+      <noscript><img class="over" src="shots/board-slate.webp" alt="The Board: Resin, expeditions, a commission streak, a calendar of banners and events, pity, savings and friends" width="2460" height="1434"></noscript>
+    </div>
+  </section>
 
-<!-- The picture of a tab at its own size: 1,640 wide, which scrolls inside the window where the screen is narrower. -->
-<dialog id="shot-dialog" aria-label="The picture at full size">
-  <div class="dialog-bar"><button class="btn" id="shot-close" type="button">Close</button></div>
-  <div class="dialog-pane"><img id="shot-big" alt="" width="1640" height="1000"></div>
-</dialog>
+  <section class="ranking" id="ranking">
+    <div class="tell">
+      <h2>See where your team stands</h2>
+      <p>Hit the dummy for 60 seconds, then press three keys. Sign in with Discord, turn sharing on, and your team is in the ranking.</p>
+      <p class="keys" id="keys" aria-label="Ctrl, Alt and R"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>R</kbd></p>
+      <p class="facts">The dummy is in Perygeum DPS Lab, a Miliastra Wonderland map on the Europe server.</p>
+      <p class="guid"><span>Stage GUID <b id="guid">29093341033</b></span><button type="button" class="btn quiet" id="copy">Copy</button></p>
+    </div>
+    <div class="chart" id="chart">
+      <div class="chart-head">
+        <div>
+          <p class="big-number"><b id="dps">346,910</b> DPS</p>
+          <p id="place" role="status">#132 of 212 players</p>
+        </div>
+        <img class="team" data-page="team" src="shots/team-slate.webp" alt="The team: Danica, Yae Miko, Odette and Anastasya, each with their constellation and weapon" width="690" height="225" loading="lazy">
+      </div>
+      <svg id="swarm" role="img" aria-label="Every player's best DPS with this team, a dot each. Yours is a little below the middle."></svg>
+      <div class="chart-foot">
+        <span id="copies-name">Extra copies</span>
+        <div class="seg" role="radiogroup" aria-labelledby="copies-name" id="copies">
+          <button type="button" role="radio" aria-checked="true" data-most="99">Any</button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1" data-most="8">Up to 8</button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1" data-most="3">Up to 3</button>
+          <button type="button" role="radio" aria-checked="false" tabindex="-1" data-most="0">None</button>
+        </div>
+        <small>These players are made up.</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="pages" id="pages">
+    <h2>Everything else, in the same window</h2>
+    <div class="viewer">
+      <div class="tabs" role="tablist" aria-label="Pages of the app" aria-orientation="vertical">
+        <button class="tab" role="tab" id="tab-simulator" aria-controls="shot-panel" aria-selected="true" data-page="simulator"><b>Characters</b><span>Try an artifact before you farm it</span></button>
+        <button class="tab" role="tab" id="tab-pulls" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-page="pulls"><b>Pulls</b><span>Pity, luck and what you can afford</span></button>
+        <button class="tab" role="tab" id="tab-ledger" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-page="ledger"><b>Ledger</b><span>Where every primogem came from</span></button>
+        <button class="tab" role="tab" id="tab-achievements" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-page="achievements"><b>Achievements</b><span>Find the ones you missed</span></button>
+        <button class="tab" role="tab" id="tab-results" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-page="results"><b>Results</b><span>Every test, every team</span></button>
+        <button class="tab" role="tab" id="tab-year" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-page="year"><b>Year</b><span>Your year, ready to share</span></button>
+        <button class="tab" role="tab" id="tab-overlay" aria-controls="shot-panel" aria-selected="false" tabindex="-1" data-page="overlay"><b>Overlay</b><span>Your timers over the game</span></button>
+      </div>
+      <div class="pane" id="shot-panel" role="tabpanel" aria-labelledby="tab-simulator" tabindex="0">
+        <img id="shot" src="shots/simulator-slate-half.webp" srcset="shots/simulator-slate-half.webp 1230w, shots/simulator-slate-mid.webp 1640w, shots/simulator-slate.webp 2460w" sizes="(max-width: 900px) 860px, (max-width: 1360px) 72vw, 960px" alt="The Characters page, with a changed artifact that hits 4.3 percent harder" width="2460" height="1500" loading="lazy">
+      </div>
+    </div>
+    <p class="facts">These are the app's own pages, with a made-up account. <a href="demo/">Click through all of them in your browser.</a></p>
+  </section>
+
+  <section class="safe" id="safe">
+    <h2>It never touches your game</h2>
+    <ul>
+      <li>Never opens the game's process or reads its memory</li>
+      <li>Never sends it a key or a click</li>
+      <li>Never changes a file of the game's</li>
+      <li>Never sends your HoYoLAB login anywhere but HoYoverse</li>
+    </ul>
+    <p><a href="https://github.com/QL1STY/guild-board/blob/main/tests/test_handsoff.py">A test in the code</a> fails if any of this stops being true. Even so, HoYoverse has not made or approved Guild Board, and nobody can promise that an account will never be penalised. You use it at your own risk.</p>
+  </section>
+
+  <section class="get" id="get">
+    <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 14.6 9.4 23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>
+    <h2>Get Guild Board</h2>
+    <a class="btn big" href="https://github.com/QL1STY/guild-board/releases/latest" data-release-link><span data-release-label>Download Guild Board</span></a>
+    <p class="facts">Windows 10 or 11<span data-release="size-facts" hidden></span>. It needs no administrator rights and updates with one press.</p>
+    <p class="facts">Windows may warn about an app it does not know yet: choose More info, then Run anyway. <a href="#verify">Check the file first, if you like.</a></p>
+  </section>
+
+  <!-- The support section stays off until the player turns it on (the public release plan, P3): the tip is voluntary and
+       unlocks nothing. Remove the hidden attribute and add the link only when the checks of that plan are done. -->
+  <section id="support" hidden>
+    <h2>Support the work</h2>
+    <p>Guild Board is free, and it stays free. If it saves you time, a tip is welcome and never expected. It unlocks nothing: every feature works for everyone.</p>
+  </section>
+
+  <section class="faq" id="faq">
+    <h2>Questions</h2>
+    <div>
+      <details><summary>Will I get banned?</summary><p>Guild Board never touches the running game, which is what anti-cheat looks for. It reads your account much as the HoYoLAB site does. Still, that is against the spirit of the terms, and nobody can promise anything. It changes your account in two ways only, when you press the button: redeeming a gift code and claiming the daily check-in.</p></details>
+      <details><summary>What does it read?</summary><p>Your HoYoLAB account: Resin and the daily notes, characters and builds, exploration, endgame results, and your wish and primogem history with a read-only key. It takes one picture of the screen when you press the key to read a DPS result, and only after you turn that on. The picture is never saved or sent.</p></details>
+      <details><summary>Where does my login go?</summary><p>It stays on your PC, encrypted for your Windows user, and goes only to HoYoverse.</p></details>
+      <details><summary>What goes online?</summary><p>Nothing, unless you sign in with Discord for friends, rankings or sync. Then your name, UID, your own Guild Board data and what you switch on go to the project's database in the EU. Discord is not asked for your e-mail address, and you can delete all of it in Settings. Guild Board may also download public pictures from other sites, and sends nothing of yours with them.</p></details>
+      <details id="verify"><summary>Is the download what the source says?</summary>
+        <p>Each installer is built on GitHub from a public commit, with an attestation. With the <a href="https://cli.github.com/">GitHub command line</a> installed, run <code data-release="verify">gh attestation verify PATH-TO-THE-INSTALLER -R QL1STY/guild-board</code> to check it.</p>
+        <p data-release="hash" hidden>Its SHA-256 is <code data-release="sha"></code>. In PowerShell, <code>Get-FileHash PATH-TO-THE-INSTALLER</code> shows the same value for the file you downloaded.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="links">
+    <a href="https://github.com/QL1STY/guild-board">Source on GitHub</a>
+    <a href="https://github.com/QL1STY/guild-board/blob/main/PRIVACY.md">Privacy</a>
+    <a href="https://github.com/QL1STY/guild-board/blob/main/LICENSE">Licence</a>
+    <a href="https://github.com/QL1STY/guild-board/blob/main/THIRD-PARTY-NOTICES.txt">Third-party licences</a>
+    <a href="https://github.com/QL1STY/guild-board/blob/main/SECURITY.md">Security</a>
+    <a href="https://github.com/QL1STY/guild-board/issues">Report a problem</a>
+  </div>
+  <p>Unofficial and fan-made. Not affiliated with or endorsed by HoYoverse or COGNOSPHERE. Game content and materials belong to their owners.</p>
+</footer>
 </body>
 </html>

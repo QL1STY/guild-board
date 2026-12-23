@@ -30,6 +30,7 @@ export type SignName =
   | 'fish'
   | 'mask'
   | 'person'
+  | 'phone'
   | 'map'
   | 'chest'
   | 'oculus'
@@ -61,6 +62,7 @@ export type SignName =
   | 'abyss'
   | 'theater'
   | 'stygian'
+  | 'target'
 
 /**
  * What each sign draws, on a 20 by 20 square with its lines about 2 units inside the edge. The drawings have no colour,
@@ -185,6 +187,8 @@ const DRAWINGS: Record<SignName, ReactElement> = {
   // The Unusual Hilichurl.
   mask: <path d="M4 5.5h12v4.2a6 6 0 0 1-12 0zM7 9.6h1.6M11.4 9.6H13M8.2 13h3.6" />,
   // An expedition's character: head and shoulders.
+  // Settings' Phone group.
+  phone: <path d="M7 2.5h6a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 16V4A1.5 1.5 0 0 1 7 2.5zM8.8 14.8h2.4" />,
   person: (
     <>
       <circle cx="10" cy="7.3" r="3.3" />
@@ -372,6 +376,14 @@ const DRAWINGS: Record<SignName, ReactElement> = {
   theater: <path d="M3.5 3.1h13v5.75a6.5 6.5 0 0 1-13 0zM6.5 7.75h2.25M11.25 7.75h2.25M7.5 12c1.4 1.1 3.6 1.1 5 0" />,
   stygian: (
     <path d="M10 1.9c1 3.25 5.4 5 5.4 10.25a5.4 5.4 0 0 1-10.8 0c0-2.5 1.25-4 2.5-5 0 2.1 1 3.5 2.4 3.5C9.5 7.5 8.75 5 10 1.9z" />
+  ),
+  // Results: a target, the mockup's sign drawn on 20 by 20.
+  target: (
+    <>
+      <circle cx="10" cy="10" r="6.7" />
+      <circle cx="10" cy="10" r="3" />
+      <path d="M10 1.7v3M10 15.3v3M1.7 10h3M15.3 10h3" />
+    </>
   ),
 }
 

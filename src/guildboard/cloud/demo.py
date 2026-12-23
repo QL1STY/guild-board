@@ -4,14 +4,17 @@ its states. Its values are the mockup's, and its months follow the demo's clock.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Any, Iterable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 from guildboard.clock import Clock
 from guildboard.cloud import SHARE_KEYS, SITE, STAT_KEYS
+from guildboard.cloud.demo_results import DemoServer
 from guildboard.cloud.models import (
     NOT_A_FRIEND, NOT_CHANGED, SIGN_IN_AGAIN, SIGN_IN_FIRST, OnlineRefused, age_of, build_compare, build_friends, check_pins,
     refusal,
 )
+from guildboard.cloud.results import Results, ResultsSeam, empty_team, empty_teams
+from guildboard.cloud.service import NOT_TAKEN_OFFLINE
 from guildboard.cloud.signin import tag_name
 from guildboard.events import EventBus
 from guildboard.gameday import game_day, week_start
@@ -125,7 +128,7 @@ def _as_friend(card: Mapping[str, Any]) -> dict[str, Any]:
 
 
 class DemoOnline:
-    def __init__(self, bus: EventBus, clock: Clock) -> None:
+    def __init__(self, bus: EventBus, clock: Clock, results: ResultsSeam | None = None) -> None:
         self._bus = bus
         self._clock = clock
         self._state = "signed_in"
@@ -139,6 +142,14 @@ class DemoOnline:
         self._outgoing: list[dict[str, Any]] = []
         self._invite: dict[str, Any] | None = None
         self._message: str | None = None
+        # The rankings, by a stand-in for the server that lives as long as this core does.
+        self._seam = results
+        self._results = Results(
+            results, DemoServer(clock, DEMO_NAME, DEMO_TAG).rpc, lambda: clock.now().timestamp(),
+            lambda: bus.publish("results_changed"),
+        ) if results is not None else None
+        if self._results is not None:
+            self._results.forget_account(DEMO_USER)  # what an earlier start of the demo sent went with that start
         self._shown = self.view()
 
     # ------------------------------------------------------------------ what the pages read
@@ -359,6 +370,76 @@ class DemoOnline:
     def drop_invite(self) -> None:
         self._invite = self._message = None
         self._changed()
+
+    # ------------------------------------------------------------------ the map's results in the rankings
+    def _signed_in(self) -> bool:
+        return self._state == "signed_in"
+
+    def _switches(self) -> tuple[bool, bool]:
+        return self._seam.switches() if self._seam is not None else (False, False)
+
+    def result_taken_back(self, team: str) -> None:
+        if self._results is not None:
+            self._results.taken_back(team)
+
+    def result_gained_a_check(self, ident: str, team: str) -> None:
+        if self._results is not None:
+            self._results.gained_a_check(ident, team)
+
+    def results_kick(self) -> None:
+        return None  # the stand-in is brought up to date when it is read
+
+    async def results_turn(self) -> None:
+        if self._results is not None and self._signed_in() and not self._offline:
+            await self._results.reconcile(DEMO_USER)
+
+    def sharing_model(self) -> dict[str, Any]:
+        friends, everyone = self._switches()
+        state = "signed_out" if not self._signed_in() else "on" if friends or everyone else "off"
+        said = self._results if state == "on" else None
+        return {
+            "state": state, "friends": friends, "everyone": everyone,
+            "refused": said.refused(DEMO_USER) if said is not None else [],
+            "unchecked": said.unchecked(DEMO_USER) if said is not None else [],
+        }
+
+    async def set_result_sharing(self, friends: bool, everyone: bool, save: Callable[[], Any]) -> Any:
+        was = self._switches()
+        if self._offline and ((was[0] and not friends) or (was[1] and not everyone)):
+            raise OnlineRefused(NOT_TAKEN_OFFLINE, 503)
+        saved = save()
+        await self.results_turn()
+        return saved
+
+    def _closed(self, scope: str) -> str | None:
+        """Why a ranking cannot be read, or None."""
+        if self._results is None or not self._signed_in():
+            return "signed_out"
+        friends, everyone = self._switches()
+        if not (friends if scope == "friends" else everyone):
+            return "not_sharing"
+        return "offline" if self._offline else None
+
+    async def results_ranking(self, scope: str, max_extra: int | None, matched: bool = False) -> dict[str, Any]:
+        state = self._closed(scope)
+        if state is not None or self._results is None:
+            return empty_teams(state or "signed_out")
+        await self.results_turn()
+        return await self._results.teams(DEMO_USER, scope, max_extra, matched)
+
+    async def results_ranking_team(
+        self, scope: str, team: str, max_extra: int | None, matched: bool = False,
+    ) -> dict[str, Any]:
+        state = self._closed(scope)
+        if state is not None or self._results is None:
+            return empty_team(state or "signed_out", team)
+        await self.results_turn()
+        return await self._results.team(DEMO_USER, scope, team, max_extra, matched)
+
+    async def result_place(self, team: str) -> tuple[int, int] | None:
+        answer = await self.results_ranking_team("everyone", team, None)
+        place = answer.get("my_place")
+        return (place, answer["players"]) if place is not None else None
 
     # ------------------------------------------------------------------ the core's task
     async def run(self) -> None:

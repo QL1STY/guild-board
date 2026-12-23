@@ -14,6 +14,14 @@ describe('HANDS_OFF', () => {
     )
   })
 
+  it('looks at the screen only when the player presses the key for it, and keeps no picture', () => {
+    expect(HANDS_OFF[2]).toBe(
+      'It never sends keys or clicks to the game. It looks at your screen only when you press the key that reads a test ' +
+        'result, and only with that turned on in Settings: one picture, held in memory until it is read, never saved and ' +
+        'never sent anywhere.',
+    )
+  })
+
   it("keeps a wish-history link's key in memory only, for the import and for up to a day after it", () => {
     expect(HANDS_OFF[3]).toBe(
       'Your HoYoLAB login is kept only on this PC, encrypted for your Windows user. It is never written to a log and ' +

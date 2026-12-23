@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The star of shell/assets/icon.svg, scaled into an adaptive icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.25"
+        android:scaleY="2.25"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:fillColor="#D3BC8E"
+            android:pathData="M16,5l2.6,8.4L27,16l-8.4,2.6L16,27l-2.6,-8.4L5,16l8.4,-2.6z" />
+    </group>
+</vector>

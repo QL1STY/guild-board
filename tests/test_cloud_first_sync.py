@@ -12,9 +12,10 @@ import pytest
 from cloud_fakes import USER_ID, FakeCloud, answer
 from guildboard.backups import read_manifest, stage_database
 from guildboard.cloud.models import SENTENCES
-from guildboard.cloud.sync import KINDS, SYNCED_SETTINGS
-from guildboard.store import _SYNCED_AT_12, Store, TimerRow
+from guildboard.cloud.sync import KINDS, SYNCED_SETTINGS, read_row
+from guildboard.store import _SYNCED_AT_12, MIGRATIONS, Store, TimerRow
 from test_cloud_sync import PROFILE, Bench, make_core, own_row, quiet
+from test_map_results_store import BUILD, a_character, a_row
 from test_sync_outbox import CASES
 
 NOW = datetime(2026, 10, 13, 8, 0, tzinfo=timezone.utc)
@@ -75,6 +76,8 @@ class Account(FakeCloud):
         rows = list(self.rows.values())
         if "device_id" in query:
             rows = [row for row in rows if row["device_id"] != query["device_id"][0].removeprefix("neq.")]
+        if "kind" in query:
+            rows = [row for row in rows if row["kind"] == query["kind"][0].removeprefix("eq.")]
         if "received_at" in query:
             since = datetime.fromisoformat(query["received_at"][0].removeprefix("gte."))
             rows = [row for row in rows if datetime.fromisoformat(row["received_at"]) >= since]
@@ -399,6 +402,56 @@ async def test_use_the_accounts_data_backs_up_first(tmp_path, clock):
     store.close()
 
 
+async def test_use_the_accounts_data_keeps_what_hoyolab_said_of_a_result_here(tmp_path, clock):
+    """The account has the map's results without their characters' builds, which are made of HoYoLAB's answers: a result this
+    PC had, and has again from the account, keeps its own."""
+    store = Store.open(tmp_path / "db" / "guildboard.db", tmp_path / "backups", NOW)
+    mine, gone = a_row(characters=[a_character(build=BUILD)]), a_row("b" * 32, characters=[a_character(build=BUILD)])
+    store.keep_map_result(mine)
+    data = read_row(store, "map_results", json.dumps([mine.id]))
+    store.keep_map_result(gone)
+    account = Account([*THEIRS, {"kind": "map_results", "row_key": json.dumps([mine.id]), "data": data}])
+    bench = Bench(tmp_path, clock, account, settled=False, store=store)
+    await bench.online.sync_turn()
+    await bench.online.first_sync("use")
+    assert store.map_results() == [mine] and store.sync_outbox(100) == []
+    store.close()
+
+
+async def test_a_pc_updated_later_gets_the_results_it_passed_over(tmp_path, clock):
+    """2.3.0 does not know the kind, and its cursor goes past the results another PC sent: once updated, a PC reads them once
+    more, them alone, and an answer that fails leaves that to the next turn."""
+    source = Store.in_memory()
+    source.keep_map_result(a_row())
+    data = read_row(source, "map_results", json.dumps(["a" * 32]))
+    source.close()
+    account = Account([{"kind": "map_results", "row_key": json.dumps(["a" * 32]), "data": data}, *THEIRS])
+    path = tmp_path / "db" / "guildboard.db"
+    path.parent.mkdir()
+    old = sqlite3.connect(path)
+    old.executescript("".join(MIGRATIONS[:17]))
+    old.execute("PRAGMA user_version = 17")
+    cursor = (datetime.fromisoformat(max(row["received_at"] for row in account.rows.values())) + timedelta(hours=1)).isoformat()
+    old.executemany("INSERT INTO meta (key, value) VALUES (?, ?)", [("sync_cursor", cursor), ("sync_first", "done"), ("sync_account", USER_ID)])
+    old.commit()
+    old.close()
+    store = Store.open(path, tmp_path / "backups", NOW)
+    bench = Bench(tmp_path, clock, account, store=store)
+    account.fail_reads = 1
+    await bench.online.sync_turn()
+    assert store.map_results() == [] and store.meta("sync_passed_over") == "map_results"
+    clock.advance(hours=1)
+    await bench.online.sync_turn()
+    assert store.map_results() == [a_row()] and store.meta("sync_passed_over") is None
+    assert store.layout("board") is None  # the other rows were read before, and are not read again
+    assert any("results_changed" in told for told in bench.told)
+    before = len([path for _, path, *_ in account.requests if "kind=eq.map_results" in path])
+    clock.advance(hours=1)
+    await bench.online.sync_turn()
+    assert len([path for _, path, *_ in account.requests if "kind=eq.map_results" in path]) == before
+    store.close()
+
+
 async def test_use_the_accounts_data_with_a_server_that_fails_changes_nothing(tmp_path, clock):
     path = tmp_path / "db" / "guildboard.db"
     store = Store.open(path, tmp_path / "backups", NOW)
@@ -473,7 +526,7 @@ def test_every_kind_is_stamped_and_the_apps_defaults_are_not_a_pcs_data(store):
         store._conn.execute(CASES[kind][0])
     store._conn.execute("DELETE FROM sync_outbox")
     assert store.sync_has_data() is True
-    assert store.sync_stamp_all() == 18
+    assert store.sync_stamp_all() == len(CASES) == 19
     assert sorted(line.kind for line in store.sync_outbox(100)) == sorted(kind.table for kind in KINDS)
     assert not any(line.deleted for line in store.sync_outbox(100))
 

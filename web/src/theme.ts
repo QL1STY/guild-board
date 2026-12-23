@@ -154,6 +154,8 @@ export function useTheme(setting: ThemeSetting | undefined): ThemeName {
 
 // The site's browser demo has no core to keep the setting, so it keeps the visitor's choice itself, in the browser.
 const SITE_KEY = 'gb-theme'
+/** What the browser demo wears until the visitor chooses: the site's own look, Slate. */
+export const SITE_THEME: ThemeSetting = 'slate'
 const siteListeners = new Set<() => void>()
 let siteChoice: ThemeSetting | null = null
 

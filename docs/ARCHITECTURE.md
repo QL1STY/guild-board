@@ -14,12 +14,14 @@ Guild Board is a Windows program in four parts: a **core** in Python, a **shell*
 
 The sources of data are behind small seams: `sources/hoyolab.py` is the only module that imports the `genshin` library, and `sources/demo.py` stands in for it in the demo, which makes up an account and never contacts anything.
 
+**The phone app** (`phone/`, `web/src/phone/`), not released yet. It only shows: while the player has Phone on, the core seals the answers its pages read (`src/guildboard/phone/`, `parts.py` lists them) with a key of the PC's own, sends what changed to the online project, and an Android app (Capacitor around the same interface code) opens them. What changes as time passes is sent as the answers of the moments to come, so that a timer turns ready on the phone while the PC is off. The phone gets the key from a QR code on the PC's screen; the online project holds only sealed rows, and hashes of what a phone shows it.
+
 ## Where data lives
 
 Everything the player has lives in one folder, `%LOCALAPPDATA%\GuildBoard` (`GUILDBOARD_DATA_DIR` or `--data-dir` change it; the demo uses `GuildBoard-demo`). It holds:
 
 - `guildboard.db`, the SQLite database. Its schema version is `PRAGMA user_version`; a migration takes a backup first.
-- `token.bin`, the HoYoLAB session token, encrypted with Windows DPAPI for this Windows user (`tokenstore.py`). `cloud.bin` is the online account's session, kept the same way (`cloud/session.py`). Neither goes into a log, an API response, the database, a backup or a test fixture.
+- `token.bin`, the HoYoLAB session token, encrypted with Windows DPAPI for this Windows user (`tokenstore.py`). `cloud.bin` is the online account's session, kept the same way (`cloud/session.py`), and `phone.bin` the key of the phone's copy (`phone/keep.py`). None of them goes into a log, an API response, the database, a backup or a test fixture, but for the key's one way out: the answer that the window shows as a QR code when the player presses Connect a phone.
 - `settings.json`, `logs/`, `backups/` (a copy a day, and the files the player makes), `cache/` (pictures read from HoYoverse's hosts), and the screenshot gallery's thumbnails when the gallery is on.
 
 Guild Board writes only inside this folder, apart from a file the player chooses to export and the desktop shortcut. It reads the game's folders only on the player's press (Pulls and Ledger import) or while the gallery is on, read-only.

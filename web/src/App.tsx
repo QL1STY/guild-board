@@ -15,16 +15,18 @@ import { Overlay } from './pages/Overlay.tsx'
 import { MapPage } from './pages/Map.tsx'
 import { Pulls } from './pages/Pulls.tsx'
 import { Ledger } from './pages/Ledger.tsx'
+import { Results } from './pages/Results.tsx'
 import { Settings } from './pages/Settings.tsx'
 import { Stats } from './pages/Stats.tsx'
 import { YourProfile } from './pages/YourProfile.tsx'
-import { siteTheme, subscribeSiteTheme, type ThemeSetting, useTheme } from './theme.ts'
+import { SITE_THEME, siteTheme, subscribeSiteTheme, type ThemeSetting, useTheme } from './theme.ts'
 import { hashOf, movedTo, type Page, pageOf, routeOf } from './route.ts'
 import { endgameShown, placeWhileHidden } from './pages/characters/hidden.ts'
 import { closeNote } from './ui/note.tsx'
 import { PageBoundary } from './ui/PageBoundary.tsx'
 import { SkyBoundary } from './sky/SkyBoundary.tsx'
 import { SkyLayer } from './sky/SkyLayer.tsx'
+import { TourHost } from './tour/Tour.tsx'
 
 function useHash(): string {
   const [hash, setHash] = useState(() => window.location.hash)
@@ -66,7 +68,7 @@ export default function App() {
   // core, so the visitor's own choice stands in, and the page draws again when they change it.
   const visitorTheme = useSyncExternalStore(subscribeSiteTheme, siteTheme)
   const kept: ThemeSetting | undefined = live.settings === null ? undefined : (live.settings.theme ?? 'parchment')
-  const theme = useTheme(import.meta.env.VITE_SITE_DEMO === '1' ? (visitorTheme ?? 'parchment') : kept)
+  const theme = useTheme(import.meta.env.VITE_SITE_DEMO === '1' ? (visitorTheme ?? SITE_THEME) : kept)
   if (overlay) {
     // Over the game nothing shows until the core has answered, and nothing before the risk statement is acknowledged.
     if (live.status === null || live.settings === null || !live.settings.risk_acknowledged) return null
@@ -94,6 +96,7 @@ export default function App() {
       <PageBoundary page={galleryOff ? 'settings' : page} live={live} again={[hash, live.version]}>
         {pageShown(page, hash, live, galleryOff, hiddenPlace)}
       </PageBoundary>
+      <TourHost live={live} page={page} />
     </>
   )
 }
@@ -110,6 +113,7 @@ function pageShown(page: Page, hash: string, live: Live, galleryOff: boolean, hi
   if (page === 'backlog') return <Backlog live={live} />
   if (page === 'pulls') return <Pulls live={live} />
   if (page === 'ledger') return <Ledger live={live} />
+  if (page === 'results') return <Results live={live} />
   const route = hiddenPlace !== null ? routeOf('#/characters') : routeOf(hash)
   if (route.page === 'friends') {
     if (route.view === 'me') return <YourProfile live={live} />

@@ -19,6 +19,7 @@ CSS = (SITE / "site.css").read_text(encoding="utf-8")
 JS = (SITE / "site.js").read_text(encoding="utf-8")
 RELEASES = "https://github.com/QL1STY/guild-board/releases/latest"
 SOURCE = "https://github.com/QL1STY/guild-board"
+PAGES = "https://ql1sty.github.io/guild-board/"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
 
 
@@ -77,26 +78,13 @@ def test_the_site_is_three_files_and_holds_no_picture():
     assert sorted(path.name for path in SITE.iterdir()) == ["index.html", "site.css", "site.js"]
 
 
-# The two game icons of the hero's sample widgets, read by the visitor's browser from HoYoverse's own addresses (the player's
-# choice of 2026-11-03), as the browser demo reads its pictures: the primogem of the check-in and the resin in its ring. No
-# game picture is kept in the repository, and the page sends no referrer.
-GAME_ICONS = {
-    "https://upload-static.hoyoverse.com/hoyolab-wiki/2023/01/19/194600931/8902272b2dbb45cce8fbd6f596c6904b_3502391192719350131.png",
-    "https://act-upload.hoyoverse.com/event-ugc-hoyowiki/2025/07/03/237301566/4328202cd795d7c4a7d5cd54e331c43b_1224981524026882289.png",
-}
-
-
-def test_the_page_loads_nothing_from_a_third_party_but_the_two_game_icons_and_runs_no_inline_script():
+def test_the_page_loads_nothing_from_a_third_party_and_runs_no_inline_script():
     page = _page()
-    icons = []
     for tag, attrs in page.tags:
         if tag in {"script", "link", "img", "iframe", "source", "video", "audio", "embed", "object"}:
-            address = attrs.get("src") or attrs.get("href") or ""
-            if tag == "img" and address in GAME_ICONS:
-                icons.append(address)
-                assert attrs.get("referrerpolicy") == "no-referrer" and attrs.get("alt") == "", attrs
-                continue
-            assert address == "" or not re.match(r"(https?:)?//", address), (tag, address)
+            for address in (attrs.get("src") or attrs.get("href") or "", attrs.get("srcset") or ""):
+                own = attrs.get("rel") == "canonical" and address == PAGES
+                assert own or not re.search(r"(https?:)?//", address.split("data:image/svg+xml", 1)[0]), (tag, address)
         assert "style" not in attrs, f"an inline style on <{tag}> would need 'unsafe-inline'"
         assert not any(name.startswith("on") for name in attrs), f"an inline handler on <{tag}>"
     scripts = [attrs for tag, attrs in page.tags if tag == "script"]
@@ -106,11 +94,10 @@ def test_the_page_loads_nothing_from_a_third_party_but_the_two_game_icons_and_ru
     assert not re.search(r"url\((?!['\"]?(fonts/|data:))", CSS), "the stylesheet names only its own fonts"
     policy = next(attrs["content"] for tag, attrs in page.tags if tag == "meta" and attrs.get("http-equiv") == "Content-Security-Policy")
     assert "default-src 'none'" in policy and "connect-src https://api.github.com;" in policy
-    assert "unsafe" not in policy
-    assert sorted(icons) == sorted(GAME_ICONS), "each game icon is on the page once"
-    assert "img-src 'self' data: https://upload-static.hoyoverse.com https://act-upload.hoyoverse.com;" in policy
-    # The only request the script makes is GitHub's public API, for the releases repository's latest release.
-    assert re.findall(r"https?://[^'\"\s)]+", JS) == ["https://api.github.com/repos/"]
+    assert "unsafe" not in policy and "img-src 'self' data:;" in policy, "no picture comes from anywhere but the page itself"
+    # The only request the script makes is GitHub's public API, for the releases repository's latest release. The other address is the
+    # name of SVG's own elements, which nothing is asked of.
+    assert sorted(re.findall(r"https?://[^'\"\s)]+", JS)) == ["http://www.w3.org/2000/svg", "https://api.github.com/repos/"]
     assert "XMLHttpRequest" not in JS and "sendBeacon" not in JS and "document.cookie" not in JS
     assert "localStorage" not in JS and "sessionStorage" not in JS
 
@@ -135,7 +122,7 @@ def test_no_number_of_the_mockup_is_written_into_the_page():
     assert not re.search(r"\b1\.0\.0\b", HTML + JS), "no version is written in: it comes from the release"
     assert not re.search(r"\b\d+ ?MB\b", text), "no size is written in: it comes from the release"
     assert not re.search(r"\b[0-9a-f]{64}\b", HTML)
-    for hidden_until_known in ('data-release="size" hidden', 'data-release="size-facts" hidden', 'data-release="hash" hidden', 'data-release="line" hidden'):
+    for hidden_until_known in ('data-release="size-facts" hidden', 'data-release="hash" hidden'):
         assert hidden_until_known in HTML, hidden_until_known
 
 
@@ -164,104 +151,123 @@ def test_the_footer_links_go_to_real_files_of_the_source_repository():
     assert f"{SOURCE}/blob/main/tests/test_handsoff.py" in HTML and (ROOT / "tests" / "test_handsoff.py").is_file()
 
 
-def test_the_page_names_each_screenshot_the_tabs_read():
-    page = _page()
-    sources = [attrs["data-src"] for tag, attrs in page.tags if tag == "button" and "data-src" in attrs]
-    assert sources == [f"shots/{name}.png" for name in ("board", "achievements", "pulls", "stats", "year", "overlay")]
+# ------------------------------------------------------------------------------------------------- the two looks and the pictures
+def _tool(name: str):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), ROOT / "tools" / f"{name}.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    return tool
 
 
-def test_the_tabs_fill_one_row_and_wrap_only_into_even_rows():
-    tabs = len(re.findall(r'<button class="tab" role="tab"', HTML))
-    assert tabs == 6
-    # Six equal columns where the row has room for them, and narrower an even split of them, so that no tab is left alone on
-    # a row of its own. Narrower still, the tabs are one row of chips that scrolls (the test of a narrow screen, below).
-    columns = [int(count) for count in re.findall(r"\.tabs \{[^}]*grid-template-columns: repeat\((\d+), minmax\(0, 1fr\)\)", CSS)]
-    assert columns[0] == tabs and len(columns) > 1
-    assert all(tabs % count == 0 for count in columns), columns
+def test_the_page_opens_in_slate_and_a_button_turns_it_to_parchment():
+    assert re.search(r'<html lang="en" data-look="slate">', HTML)
+    looks = [(attrs["data-look-is"], attrs["aria-pressed"]) for tag, attrs in _page().tags if tag == "button" and "data-look-is" in attrs]
+    assert looks == [("slate", "true"), ("parchment", "false")]
+    assert ":root[data-look='parchment'] {" in CSS and "var look = 'slate';" in JS
+    # The same whatever the system prefers, and nothing of it is kept.
+    assert "prefers-color-scheme" not in CSS + JS
+    # Every colour of one look has its other.
+    slate = set(re.findall(r"(--[\w-]+):", _block(CSS, "\n:root {")))
+    parchment = set(re.findall(r"(--[\w-]+):", _block(CSS, ":root[data-look='parchment'] {")))
+    assert slate - parchment == {"--sans", "--mono", "--ease"} and parchment <= slate
 
 
-SCREEN = (
-    '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/>'
-    '<path d="M8 21h8M12 17v4"/></svg>'
-)
+def _contrast(one: str, other: str) -> float:
+    def light(colour: str) -> float:
+        parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    high, low = sorted((light(one), light(other)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
 
 
-def test_the_demo_opens_from_two_gold_buttons_of_one_look():
+@pytest.mark.parametrize("opening", ["\n:root {", ":root[data-look='parchment'] {"])
+def test_words_are_readable_in_both_looks(opening):
+    colours = dict(re.findall(r"(--[\w-]+): (#[0-9A-F]{6});", _block(CSS, opening)))
+    for ground in ("--page", "--deep", "--surface"):
+        for words in ("--ink", "--soft", "--muted"):
+            assert _contrast(colours[words], colours[ground]) >= 4.5, (words, ground)
+    assert _contrast(colours["--button-ink"], colours["--button"]) >= 4.5
+    assert _contrast(colours["--gold"], colours["--page"]) >= 4.5  # the mark's words
+
+
+def test_every_picture_the_page_asks_for_is_one_the_tools_make_and_put_in_the_site():
+    made = set(_tool("site-pictures").names())
+    assert made == set(_tool("assemble-site").SHOTS)
+    asked = set(re.findall(r"shots/([\w.-]+)", HTML))
+    assert asked <= made, asked - made
+    # The script names the rest: each page of a tab in both looks and in three widths, and the overlay in its one.
+    tabs = [attrs["data-page"] for tag, attrs in _page().tags if tag == "button" and "data-page" in attrs]
+    assert tabs == ["simulator", "pulls", "ledger", "achievements", "results", "year", "overlay"]
+    for page in tabs + ["board", "board-empty"]:
+        for name in ([page] if page == "overlay" else [f"{page}-slate", f"{page}-parchment"]):
+            assert {f"{name}.webp", f"{name}-mid.webp", f"{name}-half.webp"} <= made, name
+    alt = re.search(r"var ALT = \{(.*?)\n  \};", JS, flags=re.S).group(1)
+    assert re.findall(r"^    (\w+): '", alt, flags=re.M) == tabs, "each says in words what it shows"
+
+
+def test_only_what_is_seen_first_is_loaded_first():
+    images = [attrs for tag, attrs in _page().tags if tag == "img"]
+    assert all(attrs.get("width") and attrs.get("height") and "alt" in attrs for attrs in images), "nothing moves as a picture comes"
+    first = [attrs["src"] for attrs in images if attrs.get("fetchpriority") == "high"]
+    assert first == ["shots/board-empty-slate-half.webp"]
+    later = [attrs["src"] for attrs in images if attrs.get("loading") == "lazy"]
+    assert later == ["shots/team-slate.webp", "shots/simulator-slate-half.webp"]
+    assert "parchment" not in "".join(attrs["src"] + (attrs.get("srcset") or "") for attrs in images), "the other look comes when asked for"
+    # The page itself stays small: its words, its look and its script together.
+    assert len((HTML + CSS + JS).encode()) < 60_000
+
+
+def test_a_shared_link_shows_the_boards_picture_and_the_pages_words():
+    meta = {attrs.get("property") or attrs.get("name"): attrs.get("content") for tag, attrs in _page().tags if tag == "meta"}
+    assert meta["og:image"] == PAGES + "shots/card.jpg" and (meta["og:image:width"], meta["og:image:height"]) == ("1200", "630")
+    assert meta["og:url"] == PAGES and meta["twitter:card"] == "summary_large_image"
+    assert meta["og:title"] and meta["og:description"] and "Unofficial and fan-made" in meta["description"]
+
+
+def test_the_board_puts_itself_together_from_nine_pieces_inside_the_picture():
+    pieces = [[float(n) for n in row.split(",")] for row in re.findall(r"\[([\d., -]+)\]", re.search(r"var PIECES = \[(.*?)\n  \];", JS, flags=re.S).group(1))]
+    assert len(pieces) == 9 and all(len(piece) == 6 for piece in pieces)
+    assert all(x >= 0 and y >= 0 and x + w <= 100 and y + h <= 100 for x, y, w, h, _, _ in pieces)
+    # Without a script the whole Board is there at once.
+    assert re.search(r'<noscript><img class="over" src="shots/board-slate\.webp" alt="[^"]+"', HTML)
+
+
+def test_the_demo_opens_from_the_hero_and_from_under_the_pages():
     links = _links()
-    to_demo = [(link["class"], " ".join(link["text"].split())) for link in links.links if link["href"] == "demo/"]
-    assert to_demo == [
-        ("btn gold", "Try the live demo In your browser, nothing to install"),
-        ("btn gold", "Open the full demo In your browser, nothing to install"),
-    ]
-    # The widgets stay controls of their own: no link holds a button or another link.
-    assert links.inside == []
-    # Each has the small screen, which does not move, and the hero's stands beside Download for Windows.
-    assert HTML.count(SCREEN) == 2
-    assert not re.search(r"\.(ico|gold)\b[^{}]*\{[^}]*(animation|transition)", CSS)
-    pitch = HTML.split('<div class="pitch">', 1)[1].split('<div class="board"', 1)[0]
-    assert re.search(r'<div class="acts">\s*<a class="btn" href="[^"]+" data-release-link>Download for Windows</a>\s*<a class="btn gold" href="demo/">', pitch)
-
-
-def test_the_heros_board_is_the_apps_own_widgets_with_no_window_around_them():
-    hero = HTML.split('<section class="hero" id="top">', 1)[1].split('<section id="pages">', 1)[0]
-    assert not re.search(r'class="(demo|demo-bar|demo-body|demo-rail|strip)"', HTML), "no window frame and no strip"
-    assert not re.search(r"\.(demo|strip)\b", CSS)
-    board = hero.split('<div class="board" role="group" aria-label="A working sample of the Board, on a made-up account">', 1)[1]
-    # Headed as the app heads a widget: its sign, its name and its meta.
-    heads = [_words(head) for head in re.findall(r'<div class="w-head">(.*?)</div>', board, flags=re.S)]
-    assert heads == ["Daily check-in 11 of 30", "Resin Read at 13:16", "Commissions 1 of 3 today"]
-    assert board.count('<div class="w-head"><svg class="sign"') == 3
-    # Resin's ring as the app draws it: 77 of 200 from the top, cut into ten parts of 20.
-    ring = re.search(r'<svg class="ring"[^>]*>(.*?)</svg>', board, flags=re.S).group(1)
-    assert ring.count('pathLength="200"') == 3 and 'stroke-dasharray="77 200"' in ring and 'stroke-dasharray="1.6 18.4"' in ring
-    # The month's days come from one tile, the check-in claims with one button, and the commissions tick.
-    assert re.search(r'<template id="day"><li class="day">', HTML)
-    assert re.search(r'<button class="btn" id="claim" type="button">Claim</button>', board)
-    assert re.findall(r'<button class="task" type="button" aria-pressed="(true|false)">', board) == ["true", "false", "false"]
-    assert "for (var i = 1; i <= 30; i += 1)" in JS, "the whole month, as the app shows it"
-
-
-def test_the_check_in_lays_itself_out_as_the_app_and_keeps_its_words_whole_on_a_small_phone():
-    # The month stands beside today's reward from a check-in 500 wide, the app's own threshold (web/src/styles/checkin.css).
-    assert re.search(r"@container \(min-width: 500px\) \{\s*\.checkin \{", CSS) and "420" not in CSS
-    # Resin's ring shrinks with a narrow card, on a small phone or two cards to a row, so that how long until full fits beside
-    # it, and a day's reward is left out of a tile too narrow to hold it.
-    assert re.search(r"\n\.ring-wrap \{[^}]*width: min\(116px, 40cqi\)", CSS)
-    assert re.search(r"\.days \{[^}]*container: month / inline-size", CSS)
-    assert re.search(r"@container month \(max-width: \d+px\) \{ \.day-x \{ display: none; \} \}", CSS)
+    assert [" ".join(link["text"].split()) for link in links.links if link["href"] == "demo/"] == ["Try it in your browser", "Click through all of them in your browser."]
+    assert links.inside == [], "no link holds a button or another link"
+    assert re.search(r'<div class="acts">\s*<a class="btn big" href="[^"]+" data-release-link>Download for Windows</a>\s*<a class="btn big quiet" href="demo/">', HTML)
 
 
 def test_buttons_in_a_row_are_one_size():
     acts = re.search(r"\n\.acts \{([^}]*)\}", CSS).group(1)
-    assert "display: grid" in acts and "grid-auto-flow: column" in acts
-    assert "grid-auto-columns: 1fr" in acts and "grid-auto-rows: 1fr" in acts, "one width and one height, in a row or stacked"
+    assert "display: grid" in acts and "grid-auto-flow: column" in acts and "grid-auto-columns: 1fr" in acts
+    assert re.search(r"\.acts \{ grid-auto-flow: row; width: 100%; \}", _block(CSS, "@media (max-width: 760px) {")), "stacked, one width"
 
 
-READS = [
-    "Your account summary, exploration, resin and Real-Time Notes",
-    "Your characters, builds, materials and endgame results",
-    "Your wishes and primogem history, with a read-only key",
-    "The current banners, events and your check-in month",
-]
-NEVER = [
-    "Open the game's process, read its memory or hook into it",
-    "Send keys or clicks to the game, or capture its screen",
-    "Change anything in the game's folder",
-    "Send your HoYoLAB login anywhere but HoYoverse",
-]
+def test_what_it_never_does_and_the_risk_are_said_plainly():
+    safe = re.search(r'<section class="safe" id="safe">(.*?)</section>', HTML, flags=re.S).group(1)
+    assert [_words(item) for item in re.findall(r"<li>(.*?)</li>", safe, flags=re.S)] == [
+        "Never opens the game's process or reads its memory",
+        "Never sends it a key or a click",
+        "Never changes a file of the game's",
+        "Never sends your HoYoLAB login anywhere but HoYoverse",
+    ]
+    words = _words(safe)
+    assert "HoYoverse has not made or approved Guild Board" in words and "at your own risk" in words
+    # What it does look at and what it does change are in the answers.
+    faq = _words(re.search(r'<section class="faq" id="faq">(.*?)</section>', HTML, flags=re.S).group(1))
+    assert "one picture of the screen when you press the key" in faq and "only after you turn that on" in faq
+    assert "redeeming a gift code and claiming the daily check-in" in faq
 
 
-def test_what_it_reads_and_never_does_are_two_cards_with_their_words_as_they_were():
-    reads = re.search(r'<section id="reads">(.*?)</section>', HTML, flags=re.S).group(1)
-    cards = re.findall(r'<div class="card( never)?">\s*<h3 class="card-head">(.*?)</h3>(.*?)</ul>', reads, flags=re.S)
-    assert [(never, head) for never, head, _ in cards] == [("", "What it reads"), (" never", "What it never does")]
-    for (_, _, body), words in zip(cards, (READS, NEVER)):
-        items = re.findall(r"<li>(.*?)</li>", body, flags=re.S)
-        assert [_words(item) for item in items] == words
-        assert all(item.startswith('<span class="dot" aria-hidden="true"><svg') for item in items)
-    assert re.search(r'</div>\s*</div>\s*<p class="lead">A test in the source code fails if any of this stops being true\.', reads)
-    phone = _block(CSS, "@media (max-width: 860px) {")
-    assert re.search(r"(^|\s)[^{}]*\.two[^{}]*\{ grid-template-columns: minmax\(0, 1fr\);", phone), "the cards stack on a phone"
+def test_the_bar_leads_to_parts_that_are_there():
+    nav = re.search(r'<nav aria-label="Sections">(.*?)</nav>', HTML, flags=re.S).group(1)
+    ids = [attrs.get("id") for _, attrs in _page().tags]
+    assert re.findall(r'href="#([\w-]+)"', nav) == ["ranking", "pages", "safe", "faq"]
+    for section in re.findall(r'href="#([\w-]+)"', HTML):
+        assert ids.count(section) == 1, section
 
 
 def _block(css: str, opening: str) -> str:
@@ -275,43 +281,32 @@ def _block(css: str, opening: str) -> str:
 
 
 def test_on_a_narrow_screen_a_picture_keeps_a_readable_size_inside_a_frame_that_scrolls_by_itself():
-    page = _page()
-    by_id = {attrs["id"]: tag for tag, attrs in page.tags if "id" in attrs}
-    assert by_id["shot-dialog"] == "dialog" and by_id["zoom"] == "button" and by_id["shot-close"] == "button"
-    assert "Swipe the picture sideways" in HTML and "Press it to open it at full size" in HTML
-    narrow = _block(CSS, "@media (max-width: 1200px) {")
-    width = int(re.search(r"\.window img \{ width: (\d+)px; max-width: none;", narrow).group(1))
-    assert width >= 860 and f".zoom {{ width: {width}px; }}" in narrow
-    assert re.search(r"\.pane \{[^}]*overflow-x: auto", narrow), "the frame scrolls sideways by itself"
-    assert re.search(r"\.tabs \{ display: flex;[^}]*overflow-x: auto", narrow), "the tabs are one row of chips that scrolls"
-    assert "grid-template-columns: repeat(2" not in narrow and "grid-template-columns: repeat(2" not in _block(CSS, "@media (max-width: 860px) {").split(".foot")[0]
+    phone = _block(CSS, "@media (max-width: 760px) {")
+    assert int(re.search(r"\.pane img \{ width: (\d+)px; max-width: none;", phone).group(1)) >= 860
+    assert re.search(r"\.pane \{[^}]*overflow-x: auto", phone), "the frame scrolls sideways by itself"
+    assert re.search(r"\.tabs \{ display: flex;[^}]*overflow-x: auto", _block(CSS, "@media (max-width: 1080px) {")), "the tabs are one row of chips"
     assert not re.search(r"^(html|body)\s*\{[^}]*overflow-x", CSS, flags=re.M), "the page itself is never made to scroll sideways"
-    # The picture opens at its own size in a dialog at every width, and a new picture is read from its left edge.
-    assert "showModal" in JS and "pane.scrollLeft = 0" in JS and "event.target === dialog" in JS
-    assert re.search(r"\.dialog-pane img \{[^}]*width: 1640px", CSS)
+    assert "pane.scrollLeft = 0" in JS, "a new picture is read from its left edge"
 
 
-def test_a_phone_has_tap_targets_of_44_pixels_and_one_column_of_stops():
-    phone = _block(CSS, "@media (max-width: 860px) {")
-    assert phone.count("min-height: 44px") >= 7
-    for target in (".mark", ".rail .get", ".w .btn", ".task", ".smart .more, .smart .key", ".foot .links a", ".stop h3"):
-        assert re.search(re.escape(target) + r" \{[^}]*min-height: 44px", phone), target
-    assert "position: sticky" in phone.split(".rail {")[1].split("}")[0], "the top bar stays in view"
-    assert ".stop::after" in phone and ".route::before { display: none; }" in phone
+def test_a_phone_has_tap_targets_a_thumb_can_hit():
+    phone = _block(CSS, "@media (max-width: 760px) {")
+    assert re.search(r"\.btn\.big \{ min-height: 54px", phone) and re.search(r"\.faq summary, \.foot \.links a \{ min-height: 44px", phone)
+    assert re.search(r"\.tab \{[^}]*min-height: 44px", _block(CSS, "@media (max-width: 1080px) {"))
 
 
 def test_the_page_works_without_a_mouse_and_with_reduced_motion():
     assert ":focus-visible" in CSS and "prefers-reduced-motion: reduce" in CSS
-    assert 'role="tablist"' in HTML and "ArrowRight" in JS
+    assert 'role="tablist"' in HTML and 'role="radiogroup"' in HTML and "ArrowRight" in JS
+    # What moves by script asks first: the Board's pieces, the ranking's fall, the turn of the look and the change of a picture.
+    assert JS.count("still.matches") >= 5
     assert re.search(r"<meta name=\"viewport\" content=\"width=device-width", HTML)
 
 
 def test_the_fonts_are_self_hosted():
     names = set(re.findall(r"url\('fonts/([\w.-]+)'\)", CSS))
-    spec = importlib.util.spec_from_file_location("assemble_site", ROOT / "tools" / "assemble-site.py")
-    tool = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(tool)
-    assert names == set(tool.font_files())
+    assert names == set(_tool("assemble-site").font_files())
+    assert set(re.findall(r'<link rel="preload" href="fonts/([\w.-]+)"', HTML)) <= names
 
 
 def _facts(release: object) -> object:
@@ -351,60 +346,40 @@ def test_a_release_without_an_installer_gives_nothing(release):
     assert _facts(release) is None
 
 
-# ------------------------------------------------------------------------------------------------- the rail's marker
-# The rail's items, in its order: Board (#top), What it does, What it reads, Get it and Questions (#faq). Each case gives
-# the sections' tops from the top of the window, how far the page is scrolled, the window's height and the page's.
-def _marked(*cases: tuple[list[float], float, float, float]) -> list[int]:
-    program = (
-        "const s = require(process.argv[1]);"
-        "console.log(JSON.stringify(JSON.parse(process.argv[2]).map((c) => s.markedSection(c[0], c[1], c[2], c[3]))))"
-    )
-    done = subprocess.run(["node", "-e", program, str(SITE / "site.js"), json.dumps(cases)], capture_output=True, text=True, timeout=60)
+# ------------------------------------------------------------------------------------------------- the ranking to play with
+def _node(program: str) -> object:
+    done = subprocess.run(["node", "-e", "const s = require(process.argv[1]);" + program, str(SITE / "site.js")], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
 
 
 @needs_node
-def test_the_rail_marks_board_at_the_very_top_and_questions_at_the_very_bottom():
-    assert _marked(
-        # A tall window at the top of the page: the second section's top is above the line a third of the way down (466 of
-        # 1,400) already, and Board is marked all the same.
-        ([40, 450, 1500, 2400, 3300], 0, 1400, 4400),
-        # A page that does not scroll at all is at its top.
-        ([40, 300, 500, 700, 900], 0, 1400, 1300),
-        # At the bottom the last section is too short for its top to reach the line, and it is marked all the same, also
-        # where the page stops a fraction short of its end, as a zoomed page does.
-        ([-2960, -2550, -1500, -600, 300], 3000, 1400, 4400),
-        ([-2959.5, -2549.5, -1499.5, -599.5, 300.5], 2999.5, 1400, 4400),
-    ) == [0, 0, 4, 4]
+def test_the_ranking_counts_the_players_and_the_visitors_place_for_each_filter():
+    got = _node("console.log(JSON.stringify([99, 8, 3, 0].map((most) => { const r = s.ranked(most); return [r.players, r.place]; })))")
+    assert got == [[212, 132], [181, 101], [122, None], [41, None]]
+    assert "#132 of 212 players" in HTML and '<b id="dps">346,910</b>' in HTML, "the page says the same before the script runs"
+    assert [int(n) for n in re.findall(r'data-most="(\d+)"', HTML)] == [99, 8, 3, 0]
+    assert "These players are made up." in HTML
 
 
 @needs_node
-def test_in_between_the_rail_marks_the_last_section_whose_top_has_passed_a_third_of_the_window():
-    assert _marked(
-        ([-500, 380, 1400, 2300, 3200], 540, 1100, 5000),  # the line is at 366: only Board's top has passed it
-        ([-900, 300, 1000, 1900, 2800], 940, 1100, 5000),
-        ([-900, -500, 366, 1300, 2200], 1500, 1100, 5000),  # a top on the line has passed it
-        ([-3000, -2600, -1700, -800, 400], 3600, 1100, 5000),  # Questions has not reached the line yet
-    ) == [0, 1, 2, 3]
+@pytest.mark.parametrize("width", [320, 700])
+def test_no_two_dots_stand_in_one_place_and_all_stand_in_the_chart(width):
+    places = _node(f"console.log(JSON.stringify(s.stacked(s.ranked(99).kept, {width}, 240, Math.max(5.4, Math.min({width} / 58, 13)))))")
+    spots = [(round(p["x"], 3), round(p["y"], 3)) for p in places["places"].values()]
+    assert len(spots) == 212 == len(set(spots))
+    assert all(0 < x < width and 40 < y < 240 for x, y in spots)
+    assert len(places["ticks"]) >= 4 and all(re.fullmatch(r"\d+K", tick["text"]) for tick in places["ticks"])
 
 
-def test_the_rail_follows_the_page_with_one_scroll_handler_and_marks_a_clicked_item_at_once():
-    nav = re.search(r'<nav aria-label="Sections">(.*?)</nav>', HTML, flags=re.S).group(1)
-    assert re.findall(r'href="#([\w-]+)"', nav) == ["top", "pages", "reads", "get", "faq"]
-    ids = [attrs.get("id") for _, attrs in _page().tags]
-    assert all(ids.count(section) == 1 for section in ("top", "pages", "reads", "get", "faq"))
-    assert '<a href="#top" aria-current="true">Board</a>' in nav, "marked before the script runs"
-    assert "IntersectionObserver" not in JS
-    assert "requestAnimationFrame(look)" in JS and "addEventListener('scroll'" in JS and "aria-current" in JS
-    # The window's height as it is now: where a phone's toolbar folds away while the page scrolls, the bottom is still found.
-    assert "window.innerHeight" in JS and "clientHeight" not in JS
+def test_the_page_names_the_map_where_a_team_is_tested():
+    words = _words(HTML)
+    assert "Perygeum DPS Lab" in words and "Miliastra Wonderland" in words and "Europe server" in words
+    assert re.search(r'Stage GUID <b id="guid">29093341033</b>', HTML)
 
 
 def test_the_assembled_site_holds_the_page_and_the_fonts_and_refuses_a_folder_that_holds_files(tmp_path):
-    spec = importlib.util.spec_from_file_location("assemble_site", ROOT / "tools" / "assemble-site.py")
-    tool = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(tool)
+    tool = _tool("assemble-site")
     if not tool.FONT_PACKAGE.is_dir():
         pytest.skip("the fonts are not installed (npm ci in web/)")
     out = tmp_path / "site"
@@ -412,26 +387,28 @@ def test_the_assembled_site_holds_the_page_and_the_fonts_and_refuses_a_folder_th
     assert sorted(path.name for path in out.iterdir()) == [".nojekyll", "fonts", "index.html", "site.css", "site.js"]
     assert {path.name for path in (out / "fonts").glob("*.woff2")} == set(tool.font_files())
     assert (out / "fonts" / "LICENSE.txt").is_file()
-    assert "demo/" in missing and "shots/board.png" in missing
+    assert "demo/" in missing and "shots/board-slate.webp" in missing
     shots = tmp_path / "shots"
     shots.mkdir()
-    (shots / "board.png").write_bytes(b"x")
+    (shots / "board-slate.webp").write_bytes(b"x")
     again = tool.assemble(tmp_path / "second", None, shots)
-    assert "shots/board.png" not in again and "shots/pulls.png" in again
+    assert "shots/board-slate.webp" not in again and "shots/pulls-slate.webp" in again
 
 
-# ---------------------------------------------------------------------------------------- the screenshots the tabs read
+# ---------------------------------------------------------------------------------------- the screenshots
 SPEC = ROOT / "web" / "screens" / "site.spec.ts"
 
 
 def test_the_screenshots_are_taken_from_the_real_interface_at_one_size_and_kept_out_of_the_repository():
     spec = SPEC.read_text(encoding="utf-8")
     package = json.loads((ROOT / "web" / "package.json").read_text(encoding="utf-8"))["scripts"]
-    assert package["screens:site"].endswith("--grep @site") and "@site" in package["screens"].split("--grep-invert")[1]
-    assert "{ width: 1640, height: 1000 }" in spec and spec.count("setViewportSize") == 2
-    assert "{ width: 1640, height: 680 }" in spec  # the overlay's own: the frame it keeps its widgets in
-    assert re.findall(r"take\(page, '(\w+)'\)", spec) == ["board", "achievements", "pulls", "stats", "year", "overlay"]
-    assert "from './out.ts'" in spec and "path.join(SCREENS_OUT, 'site')" in spec
+    # The picture of a link is made after the Board's, which it holds.
+    assert re.search(r'--grep "@site\( \|\$\)" && .*--grep @site-card$', package["screens:site"]) and "@site" in package["screens"].split("--grep-invert")[1]
+    assert "width: 1640, height: 1000" in spec
+    assert "{ width: 2360, height: 1440 }" in spec  # the overlay's own: a player's display
+    taken = re.findall(r"take\(page, [`']([\w-]+?)(?:-\$\{theme\})?[`']\)", spec)
+    assert taken == ["board", "board-empty", "results", "simulator", "pulls", "ledger", "achievements", "year", "overlay"]
+    assert "from './out.ts'" in spec and "path.join(SCREENS_OUT, 'site', 'raw')" in spec
     # The pictures of the demo's lists (the art cache's, and the icon cache's by the recording's icons.json) are read from the official
     # addresses by the test alone.
     assert "page.route('**/api/art/**'" in spec and "pictures.json" in spec and "route.fetch({ url })" in spec
@@ -445,12 +422,12 @@ def test_the_screenshots_are_taken_from_the_real_interface_at_one_size_and_kept_
     assert not re.search(r"\.(png|jpe?g|webp|gif|avif)$", tracked, flags=re.MULTILINE)
 
 
-def test_the_overlay_tab_reads_a_picture_made_over_the_maintainers_photograph():
-    page = _page()
-    sources = [attrs["data-src"] for tag, attrs in page.tags if tag == "button" and "data-src" in attrs]
-    assert sources[-1] == "shots/overlay.png"
-    # The photograph from the game is the maintainer's: it is named by an environment variable, never kept in the repository, and
-    # the test is passed over without it.
+def test_the_overlays_picture_is_made_over_an_official_view_of_the_game():
+    # HoYoverse's own picture, read from its own host as the test runs and never kept in the repository.
     spec = SPEC.read_text(encoding="utf-8")
-    assert "process.env.GB_OVERLAY_BACKGROUND" in spec and "test.skip(photograph === undefined" in spec
-    assert not re.search(r"['\"][^'\"]*\.(png|jpe?g)['\"]", spec.replace("`${name}.png`", ""))
+    view = re.search(r"const SNEZHNAYA = '(https://[^']+)'", spec).group(1)
+    assert view.startswith("https://fastcdn.hoyoverse.com/") and "route.fetch({ url: SNEZHNAYA })" in spec
+    assert "pinned: true" in spec and "test.skip(" not in spec
+    assert set(re.findall(r"['\"]([^'\"]*\.(?:png|jpe?g))['\"]", spec)) == {
+        view, "**/snezhnaya.png", "/snezhnaya.png", "board-slate.png", "card.png",
+    }, "the view by its address, and the test's own pictures"

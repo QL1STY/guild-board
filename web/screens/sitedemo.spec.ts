@@ -27,6 +27,7 @@ test.use({ viewport: { width: 2560, height: 1400 } }) // the screen is as wide: 
 
 /** Answers the page's requests from the build, at the site's address; any other host is refused. */
 async function serveBuild(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('guildboard-tour-seen', '1')) // the first tour lies over a visitor's first Board
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     if (url.origin !== ORIGIN) return route.abort()
@@ -35,7 +36,12 @@ async function serveBuild(page: Page): Promise<void> {
     if (file === null || !file.startsWith(DIST + path.sep) || !existsSync(file) || !statSync(file).isFile()) {
       return route.fulfill({ status: 404 })
     }
-    return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] ?? 'application/octet-stream', body: readFileSync(file) })
+    let body = readFileSync(file)
+    if (path.basename(file).startsWith('layouts-board-')) { // the recorded Board has no gap: without Expeditions there is one beside Resin
+      const layout = JSON.parse(body.toString('utf-8')) as { widgets: { id: string }[] }
+      body = Buffer.from(JSON.stringify({ ...layout, widgets: layout.widgets.filter((one) => one.id !== 's-expeditions') }))
+    }
+    return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] ?? 'application/octet-stream', body })
   })
 }
 
@@ -107,19 +113,19 @@ test(
     await click(page, rail('board'))
     await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/board')
 
-    // In Edit, the Clock dragged by its heading to the cells after the Notes lands there. Nothing is saved: Cancel ends Edit.
-    const clock = frame.locator('[data-widget="start-clock"]')
-    await expect(clock.locator('.w-head')).toBeVisible()
+    // In Edit, Resin dragged by its heading to the free cells after it lands there. Nothing is saved: Cancel ends Edit.
+    const resin = frame.locator('[data-widget="s-resin"]')
+    await expect(resin.locator('.w-head')).toBeVisible()
     await click(page, frame.getByRole('button', { name: 'Edit', exact: true }))
     await expect(frame.getByRole('button', { name: 'Cancel' })).toBeVisible()
-    await clock.evaluate((one) => Promise.allSettled(one.getAnimations().map((animation) => animation.finished)))
-    const notes = await cellOf(frame, 'start-notes')
-    const cell = { x: notes.x + notes.w, y: notes.y }
+    await resin.evaluate((one) => Promise.allSettled(one.getAnimations().map((animation) => animation.finished)))
+    const was = await cellOf(frame, 's-resin')
+    const cell = { x: was.x + was.w, y: was.y }
     const way = await frame.evaluate((cell) => {
       const board = document.querySelector('[data-testid="board"]')!
       const pitch = { x: parseFloat(getComputedStyle(board).gridTemplateColumns) + 12, y: 108 }
       const grid = board.getBoundingClientRect()
-      const widget = document.querySelector('[data-widget="start-clock"]')!
+      const widget = document.querySelector('[data-widget="s-resin"]')!
       const box = widget.getBoundingClientRect()
       const head = widget.querySelector('.w-head')!.getBoundingClientRect()
       // A point of the heading left of its buttons, which keeps its place on the widget as the widget follows the pointer.
@@ -132,8 +138,8 @@ test(
     await page.mouse.down()
     await page.mouse.move(to.x, to.y, { steps: 8 })
     await page.mouse.up()
-    await expect.poll(() => cellOf(frame, 'start-clock')).toMatchObject(cell)
-    await expect(clock).toHaveAccessibleName(`Clock, 2 by 1, column ${cell.x + 1}, row ${cell.y + 1}`)
+    await expect.poll(() => cellOf(frame, 's-resin')).toMatchObject(cell)
+    await expect(resin).toHaveAccessibleName(`Resin, 2 by 2, column ${cell.x + 1}, row ${cell.y + 1}`)
     await click(page, frame.getByRole('button', { name: 'Cancel' }))
     await expect(frame.getByRole('button', { name: 'Edit', exact: true })).toBeVisible()
   },
@@ -158,7 +164,7 @@ test.describe('site demo: the theme', () => {
       await page.goto(`${ORIGIN}${BASE}#/settings`)
       const picker = page.getByRole('radiogroup', { name: 'Theme' })
       await expect(picker).toBeVisible()
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'parchment')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'slate')
       await picker.getByRole('radio', { name: /^Midnight, / }).click()
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'midnight')
       await expect(picker.getByRole('radio', { name: /^Midnight, / })).toHaveAttribute('aria-checked', 'true')

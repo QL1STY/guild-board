@@ -269,3 +269,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* The Phone group (the phone app's design, section 6): the code that connects a phone, and the button that makes one. */
+.set-code { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.set-qr { width: 232px; height: 232px; margin-bottom: 10px; border-radius: 8px; }
+.set-connect { margin: 0 0 10px; }
+.set-last { margin-bottom: 10px; }

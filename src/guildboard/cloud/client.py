@@ -157,6 +157,11 @@ class CloudClient:
         ahead = self._ahead
         return ahead if ahead is not None and abs(ahead) >= CLOCK_PRECISION else 0.0
 
+    def user_id(self) -> str | None:
+        """Whose session this is; None signed out. Nothing is asked."""
+        session = self._store.load()
+        return session.user_id if session is not None else None
+
     # ------------------------------------------------------------------ the session's requests
     async def rpc(self, name: str, args: Mapping[str, Any] | None = None) -> Any:
         return _parsed(await self._send(f"/rest/v1/rpc/{name}", "POST", _encoded(dict(args or {}))))

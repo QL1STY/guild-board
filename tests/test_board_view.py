@@ -91,6 +91,14 @@ def test_the_board_model_keeps_the_notes_and_when_they_were_read(core, clock):
     assert notes["transformer"]["ready_at"] > notes["read_at"] and notes["realm_currency_full_at"] > notes["read_at"]
     assert (notes["commissions_max"], notes["boss_discounts_left"], notes["boss_discounts_max"]) == (4, 1, 3)
     assert (notes["realm_currency"], notes["realm_currency_max"]) == (1800, 2400)
+    assert (notes["resin"], notes["resin_max"]) == (core.store.latest_doc("notes")[1]["resin"], 200)  # as read
+
+
+def test_resin_above_the_maximum_is_kept_as_it_was_read(core, clock):
+    _, doc = core.store.latest_doc("notes")
+    core.store.set_latest_doc("notes", clock.now(), {**doc, "resin": 230, "resin_full_at": None})
+    notes = core.board_model()["notes"]
+    assert (notes["resin"], notes["resin_max"], notes["resin_full_at"]) == (230, 200, None)
 
 
 def test_an_expeditions_picture_is_served_by_the_icon_cache(core):

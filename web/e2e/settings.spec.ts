@@ -41,11 +41,11 @@ async function openSyncLog(page: Page) {
 
 test('the groups come in one column, in the order of the design', async ({ page }) => {
   // The groups are drawn once the page's answers are in; reading them sooner finds none, or some, under load.
-  await expect(page.locator('main .set > section')).toHaveCount(8)
+  await expect(page.locator('main .set > section')).toHaveCount(10)
   const names = await page.locator('main .set > section').evaluateAll((sections) =>
     sections.map((section) => section.getAttribute('aria-label') ?? section.querySelector('h2')?.textContent),
   )
-  expect(names).toEqual(['Account', 'Online', 'Sync', 'Guild Board', 'Extras', 'Achievements and commissions', 'Your data', 'About'])
+  expect(names).toEqual(['Account', 'Online', 'Sync', 'Guild Board', 'Map results', 'Extras', 'Achievements and commissions', 'Your data', 'Help', 'About'])
   const lefts = await page.locator('main .set > section').evaluateAll((sections) =>
     sections.map((section) => Math.round(section.getBoundingClientRect().left)),
   )

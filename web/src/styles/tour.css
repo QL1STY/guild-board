@@ -1,0 +1,60 @@
+/*
+ * The first tour (the first tour design, option A): the window dims, the step's control
+ * shows through a hole with a gold edge, and a card beside it says what it is for. It lies over everything, the snow included.
+ */
+.tour { position: fixed; inset: 0; z-index: 9100; pointer-events: none; }
+.tour > i { position: absolute; pointer-events: auto; }
+
+/* The dimming is the hole's own shadow, so that its corners are round: a dark blue on every theme, as the game's own guides have. */
+.tour-hole {
+  position: absolute;
+  border-radius: 14px;
+  outline: 3px solid var(--gold);
+  box-shadow: 0 0 0 9px color-mix(in srgb, var(--gold) 26%, transparent), 0 0 0 200vmax rgb(0 0 0 / .6);
+  animation: fade-in var(--t-open) var(--ease-out);
+}
+.tour-hole.pill { border-radius: 999px; }
+.tour-hole.none { outline-color: transparent; box-shadow: 0 0 0 0 transparent, 0 0 0 200vmax rgb(0 0 0 / .6); }
+
+.tour-card {
+  position: absolute;
+  width: min(380px, calc(100vw - 32px));
+  padding: 18px 20px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 18px 44px rgb(0 0 0 / .42);
+  pointer-events: auto;
+  transition: opacity var(--t-hover);
+  animation: fade-in var(--t-open) var(--ease-out);
+}
+.tour-card:focus { outline: none; }
+.tour-card.waiting { opacity: 0; }
+.tour.gliding .tour-hole { transition: left var(--t-move) var(--ease-move), top var(--t-move) var(--ease-move), width var(--t-move) var(--ease-move), height var(--t-move) var(--ease-move), outline-color var(--t-move); }
+.tour.gliding .tour-card { transition: left var(--t-move) var(--ease-move), top var(--t-move) var(--ease-move), opacity var(--t-hover); }
+
+.tour-card h2 { margin: 0 0 6px; font-size: 21px; font-weight: 800; line-height: 1.2; }
+.tour-card p { margin: 0; color: var(--ink2); font-size: 16px; line-height: 1.45; text-wrap: pretty; }
+.tour-card .tour-keys { display: flex; gap: 8px; margin-top: 12px; }
+.tour-keys kbd {
+  min-width: 40px;
+  padding: 5px 12px 7px;
+  border: 1px solid var(--border);
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  background: var(--tint);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+.tour-card .tour-said:not(:empty) { margin-top: 12px; padding: 8px 12px; border-radius: 8px; background: var(--tint); color: var(--ink); }
+
+.tour-foot { display: flex; align-items: center; gap: 6px; margin-top: 16px; }
+.tour-dots { display: flex; gap: 5px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--track); transition: background var(--t-state); }
+.tour-dots i.on { background: var(--fill); }
+.tour-plain { padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink2); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.tour-plain:hover { color: var(--ink); text-decoration: underline; }
+.tour-foot .gb-btn { margin-left: 4px; }

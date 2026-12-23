@@ -1,0 +1,11 @@
+[
+  {"id": "s-resin", "type": "resin", "w": 2, "h": 2, "x": 0, "y": 0, "settings": {}},
+  {"id": "s-expeditions", "type": "expeditions", "w": 3, "h": 2, "x": 2, "y": 0, "settings": {}},
+  {"id": "s-streak", "type": "streak", "w": 3, "h": 2, "x": 5, "y": 0, "settings": {}},
+  {"id": "s-calendar", "type": "calendar", "w": 6, "h": 4, "x": 0, "y": 2, "settings": {}},
+  {"id": "s-next", "type": "next-up", "w": 2, "h": 4, "x": 6, "y": 2, "settings": {}},
+  {"id": "s-pity", "type": "pity", "w": 2, "h": 2, "x": 0, "y": 6, "settings": {}},
+  {"id": "s-savings", "type": "savings", "w": 2, "h": 2, "x": 2, "y": 6, "settings": {}},
+  {"id": "s-endgame", "type": "endgame-resets", "w": 2, "h": 2, "x": 4, "y": 6, "settings": {}},
+  {"id": "s-friends", "type": "friends-online", "w": 2, "h": 2, "x": 6, "y": 6, "settings": {}}
+]

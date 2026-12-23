@@ -49,6 +49,10 @@ test.afterEach(async () => {
 
 /** The first Guild Board: Playwright adds its debugging switches, which only a demo allows. */
 async function launch(env?: Record<string, string>): Promise<ElectronApplication> {
+  // The interface's first tour lies over a new player's window; it has browser tests of its own (web/e2e/tour.spec.ts).
+  const settings = join(folder, 'settings.json')
+  const kept = existsSync(settings) ? (JSON.parse(readFileSync(settings, 'utf8')) as Record<string, unknown>) : {}
+  writeFileSync(settings, JSON.stringify({ ...kept, tour_seen: true }))
   app = await electron.launch({ args: [SHELL, '--demo', '--acknowledged', '--data-dir', folder], ...(env ? { env } : {}) })
   appProcess = app.process()
   return app
@@ -118,7 +122,9 @@ test('Ctrl and -, Ctrl and 0, and Ctrl and the mouse wheel size the page, a maxi
   const first = await launch()
   const window = await first.firstWindow()
   await expect(window.locator('.gb-rail')).toBeVisible({ timeout: 60_000 })
-  // The first run's window is maximized: the steps are the maximized size's, and the core is told.
+  // The first run's window has the usual size, or is maximized on a display too narrow for it. Maximized, the steps are the maximized
+  // size's, and the core is told.
+  await first.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].maximize())
   await expect.poll(() => maximizedOf(first)).toBe(true)
   await expect.poll(() => window.evaluate(async () => (await (await fetch('/api/status')).json()).window_maximized)).toBe(true)
   const full = await zoomOf(first)

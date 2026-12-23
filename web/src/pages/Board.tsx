@@ -20,15 +20,15 @@ export function Board({ live }: { live: Live }) {
   const { layout, current, widgets, columns, used, draft, startEdit, done, stopEdit, saving } = arrangement
   const controls =
     draft === null ? (
-      <button type="button" className="gb-btn quiet" aria-disabled={current === null} onClick={startEdit}>
+      <button type="button" className="gb-btn quiet" data-tour="board-edit" aria-disabled={current === null} onClick={startEdit}>
         Edit
       </button>
     ) : (
-      <div className="board-edit">
+      <div className="board-edit" data-tour="board-edit">
         <button type="button" className="gb-btn quiet" {...arrangement.addToggle}>
           Add a widget
         </button>
-        <button type="button" className="gb-btn" aria-disabled={saving} onClick={() => void done()}>
+        <button type="button" className="gb-btn" data-tour-done="board-edit" aria-disabled={saving} onClick={() => void done()}>
           Done
         </button>
         <button type="button" className="gb-btn quiet" onClick={stopEdit}>
@@ -38,7 +38,7 @@ export function Board({ live }: { live: Live }) {
     )
   return (
     <Frame page="board" live={live} wide controls={controls}>
-      <div ref={area} className="board">
+      <div ref={area} className="board" data-tour={draft === null ? 'board' : 'board board-edit'}>
         {draft !== null && (
           <p id={arrangement.helpId} className="gb-note board-help">
             {HELP}

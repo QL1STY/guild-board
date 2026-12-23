@@ -55,8 +55,9 @@ CSC_MARKER = "FEEDBACK-CSC-0123456789-ZYXWVUTS"  # a made-up key of the Feedback
 # The addresses a Feedback link's key may reach: the four history logs, and the account it belongs to.
 LEDGER_ADDRESSES = ("GetPrimogemLog", "GetCrystalLog", "GetResinLog", "GetArtifactLog", "GetUserInfo")
 
-# H2 and H3: Guild Board never opens a handle to the game, reads or writes its memory, injects into it, hooks it,
-# sends it input or captures its screen, and no code path may locate the game's window. These functions (Windows',
+# H2 and H3: Guild Board never opens a handle to the game, reads or writes its memory, injects into it, hooks it or
+# sends it input, and no code path may locate the game's window. The core never takes a picture of the screen either: the
+# one place that may is the shell's capture.ts, when the player asks (SHELL_CAPTURE_FILE below). These functions (Windows',
 # and Qt's and Pillow's for the screen) do one of those to another program, so none is named anywhere in
 # src/guildboard, comments included.
 FORBIDDEN_NAMES = (
@@ -947,7 +948,7 @@ def test_nothing_fetched_goes_up(tmp_path, clock):
     from guildboard.cloud.sync import KINDS
 
     assert not {kind.table for kind in KINDS} & set(FETCHED)
-    assert len(KINDS) == 18
+    assert len(KINDS) == 19  # 18 and the map's results, which the player makes by reading them
 
     fetched = "FETCHED-MARKER-9f3a1c0b"
     paths = AppPaths(tmp_path / "data")
@@ -2192,9 +2193,13 @@ SHELL_CHANNELS = {"gb-dialog:submit", "gb-dialog:cancel"}  # the names of the di
 SHELL_PARTITION_NAMES = {"LOGIN_PARTITION", "VERIFY_PARTITION", "options.partition", "Partition"}
 
 # The shell's own bans, as patterns: whitespace around a colon does not hide one, and a key may be quoted.
+# The one file that may take a picture of the screen, and the one name in it that does (the player's choice, 2026-12-22):
+# test_only_one_file_takes_a_picture_of_the_screen_and_only_when_asked pins what it does with it.
+SHELL_CAPTURE_FILE = "capture.ts"
+SHELL_SCREEN_PATTERN = r"desktopCapturer"
 # What touches the screen, the input or another process.
 SHELL_CAPTURE_PATTERNS = (
-    r"desktopCapturer",  # a capture of the screen, the game's with it
+    SHELL_SCREEN_PATTERN,  # a picture of the screen, the game's with it
     r"setDisplayMediaRequestHandler",  # another way to the screen
     r"forward\s*:\s*true",  # setIgnoreMouseEvents' `forward` installs a global mouse hook that sees the game's input
     r"sendInputEvent",
@@ -2429,14 +2434,52 @@ def test_the_comment_stripper_keeps_strings_and_drops_comments():
     assert "it's" not in _strip_comments("// it's here\nx = 1")  # an apostrophe in a comment starts no string
 
 
+# What would keep a picture, send it on, or take one without being asked: none of it stands in the file that takes it.
+SHELL_PICTURE_BANS = (
+    r"\bfs\b", r"writeFile", r"createWriteStream", r"toPNG", r"toJPEG", r"toDataURL", r"clipboard", r"console\s*\.", r"\blog\w*\s*\(",
+    r"\bsend\w*\s*\(", r"postMessage", r"\bemit\s*\(", r"setInterval", r"setTimeout", r"setImmediate", r"\.on\w*\s*\(", r"globalShortcut",
+    r"""["'`]window["'`]""", r"fetchWindowIcons", r"\bnew\s+\w*Window\b",
+)
+
+
+def test_only_one_file_takes_a_picture_of_the_screen_and_only_when_asked():
+    # The player's rule of 2026-12-22: one picture of one display for one press, asked for as a screen and never as a window,
+    # given back in memory and neither kept, logged nor sent by the file that takes it.
+    files = dict(_shell_files())
+    code = _strip_comments(files[SHELL_CAPTURE_FILE])
+    assert len(re.findall(r"\bdesktopCapturer\s*\.\s*\w+\s*\(", code)) == 1 == len(re.findall(r"desktopCapturer\.getSources\(", code))
+    assert re.findall(r"types\s*:\s*(\[[^\]]*\])", code) == ["['screen']"]
+    for ban in SHELL_PICTURE_BANS:
+        assert not re.search(ban, code), f"{ban} appears in shell/src/{SHELL_CAPTURE_FILE}"
+    assert re.findall(r"\bfrom\s+'([^']+)'", code) == ["electron", "./displays.js"]
+    assert re.findall(r"\bexport\s+(?:async\s+)?(?:function|const|class)\s+(\w+)", code) == ["takePicture"]
+    # Whoever asks for the picture is the main process, for a press of the key or of the overlay's button (result.ts).
+    askers = {name for name, text in files.items() if name != SHELL_CAPTURE_FILE and "takePicture" in _strip_comments(text)}
+    assert askers <= {"result.ts"}, askers
+    # A press comes from two places alone: the key, and the open overlay's address, which one button's click sets.
+    presses = {name: found for name, text in files.items() if (found := len(re.findall(r"\.press\b", _strip_comments(text))))}
+    assert presses == {"result.ts": 1, "main.ts": 1}, presses
+    assert not re.search(r"setInterval", _strip_comments(files["result.ts"] + files["overlay.ts"]))
+    assert re.findall(r"(\w+)\s*:\s*\(\)\s*=>\s*resultKey\?\.press\(\)", _strip_comments(files["main.ts"])) == ["readResult"]
+    assert _strip_comments(files["overlay.ts"]).count("readResult?.()") == 1
+    pages = {path.name: path.read_text(encoding="utf-8") for path in (REPOSITORY / "web" / "src").rglob("*.ts*") if ".test." not in path.name}
+    assert [name for name, text in pages.items() if "overlay/read" in text] == ["Overlay.tsx"]
+    assert len(re.findall(r"\bREAD\b", pages["Overlay.tsx"])) == 2 and "onClick={() => (window.location.hash = READ)}" in pages["Overlay.tsx"]
+    for sample in ("img.toPNG()", "fs.writeFileSync(p, b)", "types: ['screen', 'window']", "setInterval(take, 1000)", "contents.send('x', p)", "console.log(p)"):
+        assert any(re.search(ban, sample) for ban in SHELL_PICTURE_BANS), sample
+
+
 def test_the_shell_uses_no_input_hook_or_capture_api():
     # H2 and H3 hold for the shell as for the core: no file under shell/src names a function of FORBIDDEN_NAMES, and none
-    # names a way to capture the screen, send input or install the mouse hook that the game's input would pass through.
+    # names a way to capture the screen (but for the one file above), send input or install the mouse hook that the game's
+    # input would pass through.
     files = _shell_files()
     for name, text in files:
         for forbidden in FORBIDDEN_NAMES:
             assert forbidden not in text, f"{forbidden} appears in shell/src/{name}"
         for pattern in SHELL_CAPTURE_PATTERNS:
+            if (name, pattern) == (SHELL_CAPTURE_FILE, SHELL_SCREEN_PATTERN):
+                continue
             assert not re.search(pattern, text), f"{pattern} appears in shell/src/{name}"
         if name.endswith((".ts", ".js")):  # the code of the TypeScript and of the pages' scripts, not their comments or HTML
             for pattern in SHELL_CODE_PATTERNS:
@@ -2833,3 +2876,187 @@ def _route_text(text: str, name: str) -> str:
     match = re.search(rf"^    async def {name}\(.*?(?=^    @app\.|\Z)", text, re.S | re.M)
     assert match, name
     return match.group(0)
+
+
+# ---------------------------------------------------------------- the phone's copy (the phone app's design, sections 5 and 9)
+PHONE_SESSION = ("PHONE-ACCESS-MARKER-0123456789", "PHONE-REFRESH-MARKER-0123456789")  # made up
+PHONE_FUNCTIONS = re.compile(r"""["']phone_(on|begin|overview|forget|off|push|claim|manifest|parts|leave)["']""")
+
+
+def test_the_phones_functions_are_asked_only_by_the_phone_service():
+    asked = {name for name, text in _sources() if PHONE_FUNCTIONS.search(text)}
+    assert asked == {"phone/service.py"}
+
+
+def _phone_cloud() -> FakeCloud:
+    phone = {"id": "22222222-2222-4222-8222-222222222222", "name": "Pixel 8", "since": "s", "last_seen": "l"}
+    answers = {
+        "phone_on": answer(200, {"ok": True}), "phone_push": answer(200, {"bytes": 1}),
+        "phone_begin": answer(200, {"until": "2026-10-13T08:10:00+00:00"}),
+        "phone_overview": answer(200, {
+            "copy": "mine", "number": 0, "sent_at": None, "bytes": 0, "waiting": False, "phones": [phone],
+        }),
+    }
+    return FakeCloud({("POST", f"/rest/v1/rpc/{name}"): value for name, value in answers.items()})
+
+
+def _phone_core(paths, clock, cloud) -> Core:
+    CloudStore(paths.cloud_path).save(
+        CloudSession(*PHONE_SESSION, clock.now().timestamp() + 10**7, "made-up-user", "Nova", "5120")
+    )
+    return Core(paths, demo=False, clock=clock, source=AccountSource(), sleep=FakeSleep(clock),
+                process_lister=lambda: set(), cloud_fetch=cloud, open_browser=lambda address: None)
+
+
+def test_no_secret_and_no_path_is_in_the_phones_copy_and_the_server_gets_ciphertext_alone(tmp_path, clock):
+    from guildboard.phone import crypt
+
+    paths = AppPaths(tmp_path / "PATH-MARKER-FOLDER" / "data")
+    paths.ensure()
+    logging_setup.forget_secrets()
+    setup_logging(paths.logs_dir)
+    cloud, answers, codes = _phone_cloud(), [], []
+    try:
+        TokenStore(paths.token_path).save(
+            StoredToken({**LOGIN_COOKIES, "ltoken_v2": MARKER, "csc": CSC_MARKER}, 700000001, "os_euro", "Traveler")
+        )
+        settings = Settings(risk_acknowledged=True, gallery_enabled=True,
+                            gallery_folder=str(tmp_path / "PATH-MARKER-SHOTS"), gallery_folders=[str(tmp_path / "PATH-MARKER-CLIPS")])
+        save_settings(paths.settings_path, settings)
+        core = _phone_core(paths, clock, cloud)
+        # The keys HoYoverse gives the login live in the importer's memory alone.
+        minted = types.SimpleNamespace(key=MINTED_WISH_KEY)
+        core.wish_import._kept = core.wish_import._kept_ledger = types.SimpleNamespace(
+            link=minted, minted=True, until=clock.now().replace(year=2030), uid=700000001, region="os_euro", last_at=None,
+        )
+        with TestClient(create_app(core, PORT), base_url=BASE) as client:
+            client.get("/launch", params={"k": core.launch_secret}, follow_redirects=False)
+            assert client.post("/api/phone/on", json={"take": False}).status_code == 200
+            client.portal.call(core.phone.push_now)
+            codes.append(client.post("/api/phone/connect").json()["code"])
+            for url in ("/api/phone", "/api/phone/status", "/api/status", "/api/online", "/api/settings", "/api/board"):
+                response = client.get(url)
+                assert response.status_code == 200
+                answers.append(response.text)
+            client.portal.call(core.phone.close)
+            core.wish_import._kept = core.wish_import._kept_ledger = None  # stand-ins: nothing to let go at the close
+        keep = core.phone._keep.load()
+        core.store.close()
+    finally:
+        shutdown_logging()
+        logging_setup.forget_secrets()
+    pushes = [body for _, path, _, body in cloud.requests if path.endswith("/phone_push")]
+    assert pushes
+    markers = (MARKER, CSC_MARKER, MINTED_WISH_KEY, *PHONE_SESSION, "PATH-MARKER", keep.key.hex())
+    for body in pushes:
+        sent = json.loads(body)
+        assert "/api/" not in body.decode() and "Traveler" not in body.decode()  # no route and no name in the clear
+        opened = [crypt.unpack(crypt.unseal(
+            keep.key, f"manifest:{sent['p_number']}", base64.b64decode(sent["p_manifest"])))]
+        opened += [crypt.unpack(crypt.unseal(keep.key, row["name"], base64.b64decode(row["body"]))) for row in sent["p_rows"]]
+        assert len(opened) > 8
+        text = json.dumps(opened)
+        for marker in markers:
+            assert marker not in text, marker
+    # K and the one-time code reach the window in one answer, and no log.
+    raw = base64.urlsafe_b64decode(codes[0].removeprefix("GB1:P:") + "==")
+    secrets_of_it = (codes[0].removeprefix("GB1:P:"), raw[:32].hex(), raw[32:].hex())
+    log_text = (paths.logs_dir / "guildboard.log").read_text(encoding="utf-8")
+    for secret in secrets_of_it:
+        assert secret not in log_text
+        assert all(secret not in text for text in answers)
+
+
+def test_nothing_is_asked_of_the_server_for_the_phone_while_it_is_off(tmp_path, clock):
+    paths = AppPaths(tmp_path / "data")
+    paths.ensure()
+    cloud = _phone_cloud()
+    core = _phone_core(paths, clock, cloud)
+    with TestClient(create_app(core, PORT), base_url=BASE) as client:
+        client.get("/launch", params={"k": core.launch_secret}, follow_redirects=False)
+        for url in ("/api/phone", "/api/phone/status", "/api/board", "/api/status"):
+            assert client.get(url).status_code == 200
+        core.bus.publish("timers_changed")
+        for _ in range(3):
+            clock.advance(seconds=600)
+            client.portal.call(core.phone.tick)
+    core.store.close()
+    assert cloud.requests == [] and not paths.phone_path.exists()
+
+
+# ---------------------------------------------------------------- the online rankings (the plan of the Results page, part 2)
+
+# Q1's fields: all of a result that may go to the server. A field more is a change of the rules (CLAUDE.md), not of this list.
+RESULT_FIELDS_UP = {
+    "id", "team", "day", "minute", "check", "mode", "window", "targets", "whole", "seconds10", "damage", "dps", "characters",
+}
+CHARACTER_FIELDS_UP = {
+    "id", "damage", "biggest_hit", "crits", "hits", "crit_rate10", "crit_dmg10", "atk", "max_hp", "recharge10", "build",
+}
+BUILD_FIELDS_UP = {"constellation", "level", "rarity", "matched", "weapon", "sets"}
+
+
+def test_a_shared_result_takes_q1s_fields_and_no_more_to_the_server(tmp_path, clock):
+    # A live core with a login stored, both switches on, and a build in the store that holds more than R2's: the login, the
+    # UID and whatever else was there stay here. With the switches off, nothing of a result goes at all.
+    from guildboard.characters.demo import demo_builds
+
+    paths = AppPaths(tmp_path / "data")
+    paths.ensure()
+    TokenStore(paths.token_path).save(
+        StoredToken({**LOGIN_COOKIES, "ltoken_v2": MARKER, "csc": CSC_MARKER}, 700000001, "os_euro", "Traveler")
+    )
+    cloud = FakeCloud({
+        ("GET", "/rest/v1/profiles"): answer(200, [{"name": "Nova", "discriminator": "5120", "uid": None, "sharing": []}]),
+        ("POST", "/rest/v1/rpc/results_sharing"): answer(204),
+        ("POST", "/rest/v1/rpc/results_put"): answer(200, "kept"),
+    })
+    CloudStore(paths.cloud_path).save(CloudSession(*PHONE_SESSION, clock.now().timestamp() + 10**7, "made-up-user", "Nova", "5120"))
+    core = Core(paths, demo=False, clock=clock, source=AccountSource(), sleep=FakeSleep(clock), process_lister=lambda: set(),
+                cloud_fetch=cloud, open_browser=lambda address: None)
+    held = dataclasses.asdict(demo_builds())["builds"]
+    for record in held:
+        record.update(owner_uid=700000001, extra=MARKER)
+        record["weapon"]["extra"] = MARKER
+    core.store.set_latest_doc("characters", clock.now(), {"builds": {"builds": held}})
+    card = {
+        "name": "Sandrone", "damage": 600000, "dps": 10000, "biggest_hit": 5000, "crits": 10, "hits": 20, "crit_rate": 79.4,
+        "crit_dmg": 176.5, "atk": 2000, "max_hp": 20000, "energy_recharge": 122.7,
+    }
+    core.keep_result({
+        "day": "2026-12-19", "window": 60, "targets": 1, "whole": True, "own": True, "seconds": 60.0, "damage": 600000,
+        "dps": 10000, "crits": 10, "hits": 20, "characters": [{"id": 10000133, **card}], "uid": 700000001, "picture": MARKER,
+    })
+
+    async def shared() -> None:
+        await core.online.results_turn()
+        assert cloud.requests == []  # both switches are off
+        await core.change_settings({"results_share_friends": True, "results_share_everyone": True})
+        await core.online.results_turn()
+
+    asyncio.run(shared())
+    core.store.close()
+    (sent,) = [json.loads(body) for _, path, _, body in cloud.requests if path.endswith("/results_put")]
+    result = sent["p_result"]
+    assert set(sent) == {"p_result"} and set(result) == RESULT_FIELDS_UP
+    (character,) = result["characters"]
+    assert set(character) == CHARACTER_FIELDS_UP and set(character["build"]) == BUILD_FIELDS_UP
+    assert set(character["build"]["weapon"]) == {"name", "rarity", "refinement"}
+    assert all(set(item) == {"name", "pieces"} for item in character["build"]["sets"])
+    everything = b"".join(body or b"" for _, _, _, body in cloud.requests).decode()
+    for secret in (MARKER, CSC_MARKER, "700000001", *LOGIN_COOKIES.values(), "\\\\", "/api/"):
+        assert str(secret) not in everything, secret
+
+
+def test_only_the_rankings_module_sends_a_result():
+    # The server's functions that take a result are named by cloud/results.py, which sends, and by the demo's stand-in,
+    # which has no client. Nothing else makes what goes up.
+    for pattern, used_in in {
+        r"\bresults_(?:put|sharing|drop)\b": {"cloud/results.py", "cloud/demo_results.py"},
+        r"(?<![\w.])payload\(|\bresults\.payload\b": {"cloud/results.py"},
+    }.items():
+        named = {name for name, text in _sources() if re.search(pattern, text)}
+        assert named <= used_in and "cloud/results.py" in named, (pattern, named - used_in)
+    for name, text in _sources():
+        if name == "cloud/demo_results.py":
+            assert not re.search(r"\b(?:netpolicy|CloudClient|urllib|fetch_cloud)\b", text), name

@@ -41,7 +41,7 @@ DB_NAME, SETTINGS_NAME, MANIFEST_NAME = "guildboard.db", "settings.json", "manif
 # What belongs to this PC rather than to the account: a restore keeps the current values of these.
 PC_SETTINGS = (
     "start_with_windows", "overlay_display", "overlay_hotkey", "risk_acknowledged", "tray_hint_shown",
-    "last_seen_version", "codes_login_done",
+    "last_seen_version", "codes_login_done", "results_enabled", "results_hotkey", "tour_seen",
 )
 BACKUP_KIND = "live"  # the kind of folder (Store.claim) a backup's database belongs to: the real account's, never the demo's
 NOT_A_BACKUP = "This file is not a Guild Board backup."

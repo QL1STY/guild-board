@@ -9,6 +9,9 @@ export interface Settings {
   overlay_size: number
   overlay_full_screen: boolean
   overlay_pinned: boolean
+  /** Reading a result from the map's Report page, off until the player turns it on, and its key. */
+  results_enabled?: boolean
+  results_hotkey?: string
   page_size: number
   page_size_maximized: number
   start_with_windows: boolean
@@ -63,6 +66,7 @@ export type CallName =
   | 'game_running'
   | 'overlay_shell'
   | 'window_state'
+  | 'map_result'
   | 'offer_invite'
   | 'log'
   | 'shutdown'

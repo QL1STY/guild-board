@@ -53,5 +53,6 @@ rollback;
 
 - `send_friend_request`'s `no_such_tag` and `no_such_uid` are its answer and not errors, so that a lookup that found nobody keeps its line in `lookup_log`: `0002_friends.sql` says why. A caught error undoes only its own block here, where a real call loses everything it did, so a test of that line has to take the answer with no block around it and then look at the row.
 - `update` with a `where` reads rows, so the select policy filters it too. To prove an update policy, also update with no `where`.
+- A phone asks as `anon`: `set local role anon`, with `{"role":"anon"}` as its claims (`phone.sql`).
 - The project holds real players. As `postgres` a file sees their rows too, so it counts only the rows of its own made-up players. A later migration can change what a file proves, and every file runs again after each migration.
 - Made-up addresses end in `@example.invalid`, and nothing real goes in a test.

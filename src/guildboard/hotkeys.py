@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 DEFAULT = "Ctrl+Alt+G"
+RESULTS_DEFAULT = "Ctrl+Alt+R"  # reads a result of the map from the screen (the plan of the Results page, R4)
 
 # The modifiers in the order the text names them, each with its RegisterHotKey flag.
 MODIFIERS = {"Ctrl": 0x0002, "Alt": 0x0001, "Shift": 0x0004, "Win": 0x0008}

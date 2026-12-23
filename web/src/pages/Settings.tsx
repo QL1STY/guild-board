@@ -17,10 +17,13 @@ import { Bar } from '../ui/marks.tsx'
 import { Picture } from '../ui/Picture.tsx'
 import type { PictureQuality } from '../ui/pictureQuality.ts'
 import { Segmented } from '../ui/Segmented.tsx'
-import { Sign, type SignName } from '../ui/Sign.tsx'
 import { Switch } from '../ui/Switch.tsx'
 import { ImportPanel } from './ImportPanel.tsx'
+import { PhoneGroup } from './PhoneGroup.tsx'
+import type { Results } from '../resultstypes.ts'
+import { SHARE_WORDS } from './results/rankview.ts'
 import { ListPanel, useListUpdates } from './ListPanel.tsx'
+import { Group, Notice, Row } from './SettingsParts.tsx'
 import { ThemePicker } from './ThemePicker.tsx'
 import { choiceGoesTo, shownTheme } from './themepickerview.ts'
 import { hashOf } from '../route.ts'
@@ -29,6 +32,7 @@ import {
   accountLine, backupLine, BOTH_HOLD_DATA, cloudSpace, galleryFolderMissing, KEEP_REPLACES, KEEP_THIS_PC, onlineLine, opensSyncLog, overlayLine, syncDataLine, USE_REPLACES, USE_THE_ACCOUNT,
 } from './settingsview.ts'
 import { REGION_NAMES } from './timersview.ts'
+import { startTour } from '../tour/store.ts'
 
 const TRIGGERS = new Map([
   ['startup', 'Start-up'],
@@ -124,44 +128,6 @@ function useSetting<S extends SettingsModel, K extends keyof S>(
       })
   }
   return [wanted ?? settings[name], choose]
-}
-
-/** One group of settings: a panel that opens with a small round sign and the group's name. */
-function Group({ name, sign, children }: { name: string; sign: SignName; children: ReactNode }) {
-  const id = useId()
-  return (
-    <section className="gb-panel set-group" aria-labelledby={id}>
-      <h2 className="set-head" id={id}>
-        <span className="set-icon">
-          <Sign name={sign} />
-        </span>
-        {name}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
-/** One option: its name in bold, one plain sentence under it, and the control on the right. */
-function Row({ name, sentence, className, children }: { name: string; sentence?: ReactNode; className?: string; children?: ReactNode }) {
-  return (
-    <div className={className === undefined ? 'set-row' : `set-row ${className}`}>
-      <div className="set-tx">
-        <b>{name}</b>
-        {sentence !== undefined && <span>{sentence}</span>}
-      </div>
-      {children !== undefined && <div className="set-ctl">{children}</div>}
-    </div>
-  )
-}
-
-function Notice({ text }: { text: string | null }) {
-  if (text === null) return null
-  return (
-    <p className="set-notice" role="status">
-      {text}
-    </p>
-  )
 }
 
 function Account({ live, status }: { live: Live; status: Status }) {
@@ -286,7 +252,7 @@ function Online({ live, status, settings }: { live: Live; status: Status; settin
   }
   const signIn = () => send('/api/online/sign-in')
   return (
-    <Group name="Online" sign="person">
+    <Group name="Online" sign="person" tour="settings-online">
       <Row name="Your online account" sentence={onlineLine(view)}>
         {view.state === 'signed_out' && (
           <button type="button" className="gb-btn" aria-disabled={waiting} onClick={signIn}>
@@ -531,25 +497,36 @@ function hotkeyOf(press: Pick<KeyboardEvent, 'code' | 'ctrlKey' | 'altKey' | 'sh
 }
 
 /**
- * The overlay's hotkey. The field records the keys pressed in it, and Save hotkey saves them; the core refuses a hotkey
- * with a problem, and why shows under the field. Under that, whether Guild Board's window holds the hotkey.
+ * A hotkey's field: it records the keys pressed in it, and Save hotkey saves them; the core refuses a hotkey with a
+ * problem, and why shows under the field. Under that, whether Guild Board's window holds the hotkey.
  */
-function OverlayHotkey({
+function HotkeyField({
   live,
-  settings,
-  overlay,
+  label,
+  value,
+  save: keep,
+  held,
+  state,
+  holds,
 }: {
   live: Live
-  settings: SettingsModel
-  overlay: OverlayStatus | null
+  label: string
+  /** The hotkey as the settings have it. */
+  value: string
+  save: (chosen: string) => Promise<void>
+  /** The hotkey the window speaks of, and whether it holds it. */
+  held?: string
+  state?: OverlayStatus['hotkey_state']
+  /** What the held hotkey does: "opens and closes the overlay". */
+  holds: string
 }) {
   const { notice, run, clear } = useAction(live)
   const [keys, setKeys] = useState<string | null>(null) // recorded, and not saved yet
   const id = useId()
   const save = () => {
-    const chosen = keys ?? settings.overlay_hotkey
+    const chosen = keys ?? value
     return run(async () => {
-      await live.saveSettings({ overlay_hotkey: chosen })
+      await keep(chosen)
       setKeys((current) => (current === chosen ? null : current)) // unless other keys were pressed meanwhile
       return null
     })
@@ -557,14 +534,14 @@ function OverlayHotkey({
   return (
     <div className="set-part">
       <div className="set-line">
-        <label htmlFor={id}>Hotkey</label>
+        <label htmlFor={id}>{label}</label>
         <span className="set-field">
           <input
             id={id}
             type="text"
             className="set-keys"
             readOnly
-            value={keys ?? settings.overlay_hotkey}
+            value={keys ?? value}
             onKeyDown={(event) => {
               const pressed = hotkeyOf(event)
               if (pressed === null) return // Tab still moves the focus
@@ -579,11 +556,70 @@ function OverlayHotkey({
         </span>
       </div>
       <Notice text={notice} />
-      {overlay?.hotkey_state === 'held' && <p className="set-aside">{overlay.hotkey} opens and closes the overlay.</p>}
-      {overlay?.hotkey_state === 'taken' && (
-        <p className="set-aside">Another program uses {overlay.hotkey}. Choose another.</p>
-      )}
+      {state === 'held' && <p className="set-aside">{held} {holds}.</p>}
+      {state === 'taken' && <p className="set-aside">Another program uses {held}. Choose another.</p>}
     </div>
+  )
+}
+
+/**
+ * The group Map results (the plan of the Results page, part 1): reading a result from the screen, off until the player
+ * turns it on, and its key. The note says what is looked at. Under them the two switches of the rankings, off until the
+ * player turns them on, each with what others see of a shared result.
+ */
+function MapResults({ live, settings }: { live: Live; settings: SettingsModel }) {
+  const { notice, run } = useAction(live)
+  // A core or a recording from before map results has neither setting: off, on the usual key.
+  const [on, choose] = useSetting(live, settings, 'results_enabled', run)
+  const hotkey = settings.results_hotkey ?? 'Ctrl+Alt+R'
+  const { data } = useModel<Results>('/api/results', live.version + live.onlineVersion)
+  // A notice of its own: a switch that could not be turned off has not taken the results down, and says so where it is.
+  const sharing = useAction(live)
+  const [friends, chooseFriends] = useSetting(live, settings, 'results_share_friends', sharing.run)
+  const [everyone, chooseEveryone] = useSetting(live, settings, 'results_share_everyone', sharing.run)
+  const signedOut = data?.sharing?.state === 'signed_out'
+  const share = (name: string, sentence: string, on: boolean, choose: (value: boolean) => void) => (
+    <Row name={name} sentence={sentence}>
+      <Switch
+        on={on}
+        label={name}
+        className="set-switch"
+        // Signed out, one that is on can still be turned off; one that is off has nobody to share as.
+        locked={signedOut && !on}
+        title={signedOut && !on ? 'Sign in first, under Online on this page.' : undefined}
+        onPress={() => (signedOut && !on ? undefined : choose(!on))}
+      />
+    </Row>
+  )
+  return (
+    <Group name="Map results" sign="target">
+      <Row
+        name="Read results from the screen"
+        tour="settings-results"
+        sentence="When you press the key, or Read result on the open overlay, Guild Board takes one picture of the overlay’s display and reads the Report page of the map in it. The picture is held in memory until it is read. It is never saved and never sent. Off until you turn it on."
+      >
+        <Switch on={on === true} label="Read results from the screen" className="set-switch" onPress={() => choose(on !== true)} />
+      </Row>
+      <Notice text={notice} />
+      <HotkeyField
+        live={live}
+        label="Key"
+        value={hotkey}
+        save={(chosen) => live.saveSettings({ results_hotkey: chosen })}
+        held={data?.hotkey}
+        state={data?.hotkey_state}
+        holds="reads the result on the screen"
+      />
+      <p className="set-aside">Press it with Report open in the map. A screenshot can also be added on the Results page.</p>
+      {share('Share with friends', SHARE_WORDS.friends, friends === true, chooseFriends)}
+      {share('Share with everyone', SHARE_WORDS.everyone, everyone === true, chooseEveryone)}
+      <Notice text={sharing.notice} />
+      <p className="set-aside">
+        {signedOut
+          ? 'Sharing needs a sign-in, under Online on this page.'
+          : 'Your Guild Board name and tag stand beside a shared result, never your UID. Turning a switch off takes your results out of that ranking. A single result can be kept to yourself on My tests.'}
+      </p>
+    </Group>
   )
 }
 
@@ -663,7 +699,15 @@ function OverlaySettings({ live, settings, id }: { live: Live; settings: Setting
       {overlay?.available === false && (
         <p className="set-aside set-part">The overlay shows over the game when Guild Board runs with its window.</p>
       )}
-      <OverlayHotkey live={live} settings={settings} overlay={overlay} />
+      <HotkeyField
+        live={live}
+        label="Hotkey"
+        value={settings.overlay_hotkey}
+        save={(chosen) => live.saveSettings({ overlay_hotkey: chosen })}
+        held={overlay?.hotkey}
+        state={overlay?.hotkey_state}
+        holds="opens and closes the overlay"
+      />
       {/* Once the shell's list is read, so that the main display does not show alone before it. */}
       {overlay !== null && (
         <fieldset className="set-part set-choices">
@@ -739,6 +783,7 @@ function ThemeRow({ live, settings }: { live: Live; settings: SettingsModel }) {
         name="Theme"
         sentence="How the window looks. Match Windows follows Windows' light or dark mode."
         className="tp-row"
+        tour="settings-theme"
       >
         <ThemePicker value={shownTheme(siteDemo, kept, visitor)} choose={choose} />
       </Row>
@@ -1454,6 +1499,19 @@ function NoticesDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
+/** The first tour again, from its first step. */
+function Help() {
+  return (
+    <Group name="Help" sign="compass">
+      <Row name="Tour" sentence="Shows where things are, in about a minute.">
+        <button type="button" className="gb-btn quiet" onClick={startTour}>
+          Show the tour
+        </button>
+      </Row>
+    </Group>
+  )
+}
+
 /** The version, what Guild Board is not, and where its licence, source and privacy notice are. */
 function About({ status }: { status: Status }) {
   const [open, setOpen] = useState(false)
@@ -1518,6 +1576,7 @@ export function Settings({ live }: { live: Live }) {
         <div className="set">
           <Account live={live} status={status} />
           <Online live={live} status={status} settings={settings} />
+          <PhoneGroup live={live} />
           <Sync live={live} settings={settings} />
           <Group name="Guild Board" sign="star">
             <ThemeRow live={live} settings={settings} />
@@ -1528,12 +1587,14 @@ export function Settings({ live }: { live: Live }) {
             <PictureQualityRow live={live} settings={settings} />
             <Overlay live={live} settings={settings} />
           </Group>
+          <MapResults live={live} settings={settings} />
           <Group name="Extras" sign="cells">
             <Gallery live={live} settings={settings} />
             <Spending live={live} settings={settings} />
           </Group>
           <Achievements live={live} settings={settings} />
           <YourData live={live} status={status} />
+          <Help />
           <About status={status} />
           <Footer live={live} status={status} />
         </div>

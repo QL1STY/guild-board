@@ -64,30 +64,46 @@ test('a placement with no maximized flag is read as not maximized', () => {
   expect(readPlacement(file)).toEqual({ x: 5, y: 6, width: 700, height: 800, maximized: false })
 })
 
-test('no placement opens maximized on the second display', () => {
-  expect(restoredBounds(null, WORK, 0)).toEqual({ bounds: WORK[1], maximized: true })
+// The first-run window: 1656 by 1224 with its frame, in the middle of its display.
+const ON_MAIN = { bounds: { x: 892, y: 88, width: 1656, height: 1224 }, maximized: false }
+const ON_SECOND = { bounds: { x: 3892, y: 88, width: 1656, height: 1224 }, maximized: false }
+
+test('no placement opens in the usual size, in the middle of the second display', () => {
+  expect(restoredBounds(null, WORK, 0)).toEqual(ON_SECOND)
 })
 
 test('a single display is the first-run place too', () => {
-  expect(restoredBounds(null, [WORK[0]], 0)).toEqual({ bounds: WORK[0], maximized: true })
+  expect(restoredBounds(null, [WORK[0]], 0)).toEqual(ON_MAIN)
 })
 
 test('when the main display is not the first, the first one that is not main is used', () => {
-  expect(restoredBounds(null, WORK, 1)).toEqual({ bounds: WORK[0], maximized: true })
+  expect(restoredBounds(null, WORK, 1)).toEqual(ON_MAIN)
+})
+
+test('on a display that is not tall enough, the first window is as tall as the display and as wide as usual', () => {
+  const fullHd = { x: 0, y: 0, width: 1920, height: 1032 }
+  expect(restoredBounds(null, [fullHd], 0)).toEqual({ bounds: { x: 132, y: 0, width: 1656, height: 1032 }, maximized: false })
+})
+
+test('on a display that is not wide enough, such as a laptop at 125 %, the first window is maximized', () => {
+  const laptop = { x: 0, y: 0, width: 1536, height: 816 }
+  expect(restoredBounds(null, [laptop], 0)).toEqual({ bounds: laptop, maximized: true })
+  const just = { x: 0, y: 0, width: 1656, height: 1224 }
+  expect(restoredBounds(null, [just], 0)).toEqual({ bounds: just, maximized: false })
 })
 
 test('a place off every display falls back to the first-run place', () => {
   const far = { x: 9000, y: 100, width: 1640, height: 1100, maximized: false }
-  expect(restoredBounds(far, WORK, 0)).toEqual({ bounds: WORK[1], maximized: true })
+  expect(restoredBounds(far, WORK, 0)).toEqual(ON_SECOND)
 })
 
 test('a place with less than 100 by 100 on a display falls back, and exactly 100 by 100 stays', () => {
   const sliver = { x: 3440 - 99, y: 100, width: 1640, height: 1100, maximized: false } // 99 px on the main display
   const edge = { x: 3440 - 100, y: 100, width: 1640, height: 1100, maximized: false } // 100 px
-  expect(restoredBounds(sliver, [WORK[0]], 0)).toEqual({ bounds: WORK[0], maximized: true })
+  expect(restoredBounds(sliver, [WORK[0]], 0)).toEqual(ON_MAIN)
   expect(restoredBounds(edge, [WORK[0]], 0)).toEqual({ bounds: { x: edge.x, y: edge.y, width: 1640, height: 1100 }, maximized: false })
   const short = { x: 100, y: 1400 - 99, width: 1640, height: 1100, maximized: false }
-  expect(restoredBounds(short, [WORK[0]], 0).maximized).toBe(true)
+  expect(restoredBounds(short, [WORK[0]], 0)).toEqual(ON_MAIN)
 })
 
 test('a visible place is kept, with its maximized flag', () => {

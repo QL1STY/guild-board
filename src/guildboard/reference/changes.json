@@ -1,4 +1,26 @@
 {
+  "3.0.0": [
+    {
+      "kind": "new",
+      "title": "Results",
+      "text": "A new page for the results of the DPS test in Perygeum DPS Lab, a map of Miliastra Wonderland (Stage GUID 29093341033, on the Europe server). Ranking puts your teams in order by their best test, My tests shows every test of a team by day and sets any two of them side by side, and Summary sums up a month. A test counts when it is a whole one of 60 seconds on one target."
+    },
+    {
+      "kind": "new",
+      "title": "Read a result from the screen",
+      "text": "Open the Report page after a test and press Ctrl+Alt+R, or Read result on the overlay: Guild Board reads the numbers and keeps them. This is off until you turn on Read results from the screen in Settings, under Map results. One press takes one picture of the screen, which is held in memory until it is read, and is never saved or sent. You can also add a screenshot of the Report page on the Results page."
+    },
+    {
+      "kind": "new",
+      "title": "Rankings with friends and everyone",
+      "text": "Turn on Share with friends or Share with everyone in Settings, under Map results, and the best result of each of your teams joins that ranking. Both are off until you turn them on, and need a sign-in with Discord. Others see your Guild Board name and tag, the numbers of the test, and the characters' constellations, weapons and artifacts, never your UID. A single result can be kept to yourself on My tests. Everyone takes only results whose 16-digit check from the map is right, sent within a day of the test."
+    },
+    {
+      "kind": "new",
+      "title": "A tour of Guild Board",
+      "text": "A new player is shown where things are, in about a minute: the Board, Import, the online sign-in, the themes, the reading of results and the overlay. Each thing it shows can be pressed there and then. To see it, choose Show the tour in Settings, under Help."
+    }
+  ],
   "2.3.0": [
     {
       "kind": "new",

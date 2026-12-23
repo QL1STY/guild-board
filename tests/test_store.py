@@ -984,7 +984,8 @@ def test_a_version_10_database_gains_the_characters_tables_after_a_backup(tmp_pa
     # and the ledger took 8 to 10. Sync is the 12th (the online plan, Task C2), its outbox's numbered lines the 13th, and the
     # database moves on to them. The 14th only deletes rows, the 15th keeps the endgame's cycles (the Stats design, 3.5),
     # the 16th lets the wiki's table hold the Tutorial entries (the Stats design, 3.2), and the 17th lets the focus hold 128.
-    assert len(MIGRATIONS) == 17
+    # The 18th keeps the map's results, and the 19th their minute and check.
+    assert len(MIGRATIONS) == 19
     path = tmp_path / "guildboard.db"
     old = sqlite3.connect(path)
     old.executescript("".join(MIGRATIONS[:10]))

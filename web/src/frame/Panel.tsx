@@ -1,4 +1,5 @@
 import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
+import type { TourTarget } from '../tour/steps.ts'
 
 /*
  * The drop-down of the profile card and of the plate's sync part (top bar and undo design, sections 3 and 4), and of the
@@ -61,6 +62,7 @@ export function Panel({
   scope,
   onClose,
   style,
+  tour,
   children,
 }: {
   /** The dialog's name for a screen reader. */
@@ -70,6 +72,8 @@ export function Panel({
   className: string
   /** Where the box hangs when its place is measured, as the plate's streak panel's is. */
   style?: CSSProperties
+  /** What the first tour lights up it belongs to (tour/steps.ts): the box is lit with it. */
+  tour?: TourTarget
   opener: HTMLElement | null
   scope: RefObject<HTMLDivElement | null>
   onClose(restoreFocus: boolean): void
@@ -108,7 +112,7 @@ export function Panel({
     if (opener !== null && !opener.isConnected) latest.current(true)
   })
   return (
-    <div ref={box} className={`gb-pop ${className}`} style={style} role="dialog" aria-label={label} data-testid={testId}>
+    <div ref={box} className={`gb-pop ${className}`} style={style} role="dialog" aria-label={label} data-testid={testId} data-tour={tour}>
       {children}
     </div>
   )

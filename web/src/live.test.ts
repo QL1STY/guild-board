@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import {
-  askedBy, coalescer, coreClock, EVENTS, EVENTS_TOGETHER_MS, listenTo, liveOrder, newestOnly, oneAtATime, type OverlayLine,
+  askedBy, coalescer, coreClock, EVENTS, EVENTS_TOGETHER_MS, listenTo, liveOrder, mapResults, newestOnly, oneAtATime, type OverlayLine,
   overlayLines, pullsImports, readsAgain,
 } from './live.ts'
 import type { PullsImportEvent } from './types.ts'
@@ -298,4 +298,38 @@ test("the event stream's hello wins over the status of a read asked for before i
   order.hello() // the stream opened again
   expect(later.statusIsNewest()).toBe(false)
   expect(later.isNewest()).toBe(true)
+})
+
+test('a result kept or changed is read again, and a map_result event is the overlay\'s message, read by no page', () => {
+  expect(EVENTS).toContain('results_changed')
+  expect(EVENTS).not.toContain('map_result')
+})
+
+test('the place among everyone is heard with a reading, and nothing where the server gave none', () => {
+  vi.useFakeTimers()
+  const shown: unknown[] = []
+  const results = mapResults((result) => shown.push(result && [result.place, result.players]))
+  results.heard(JSON.stringify({ type: 'map_result', outcome: 'record', place: 32, players: 212 }))
+  results.heard(JSON.stringify({ type: 'map_result', outcome: 'record', place: '32' }))
+  expect(shown).toEqual([[32, 212], [null, null]])
+  results.stop()
+  vi.useRealTimers()
+})
+
+test('each map_result event takes the place of the one before and goes after eight seconds', () => {
+  vi.useFakeTimers()
+  const shown: (string | null)[] = []
+  const results = mapResults((result) => shown.push(result === null ? null : `${result.outcome} ${result.heard}`))
+  results.heard(JSON.stringify({ type: 'map_result', outcome: 'record', dps: 1, characters: [2], by: null, best: 1, at: null }))
+  vi.advanceTimersByTime(5_000)
+  results.heard(JSON.stringify({ type: 'map_result', outcome: 'no_report' }))
+  vi.advanceTimersByTime(7_999)
+  expect(shown).toEqual(['record 1', 'no_report 2'])
+  vi.advanceTimersByTime(1)
+  expect(shown).toEqual(['record 1', 'no_report 2', null])
+  results.heard('nonsense')
+  results.heard(JSON.stringify({ outcome: 'other' }))
+  expect(shown).toHaveLength(3)
+  results.stop()
+  vi.useRealTimers()
 })

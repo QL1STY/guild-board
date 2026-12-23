@@ -58,7 +58,15 @@ _SYNCED_AT_12: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("char_held", ("uid", "material"), ("amount", "set_at")),
     ("char_theater", ("uid", "month"), ("elements", "set_at")),
 )
-_SYNCED_KEYS = {table: key for table, key, _ in _SYNCED_AT_12}
+# The tables sync keeps rows of: those of schema 12, and each one a later schema added with its own triggers.
+_MAP_RESULT_CHANGES_AT_18 = (
+    "uid", "day", "read_at", "window", "targets", "whole", "own", "seconds", "damage", "dps", "crits", "hits", "team",
+    "characters", "hidden",
+)
+# Schema 19 added the minute and the check of a result's page.
+_MAP_RESULT_CHANGES = _MAP_RESULT_CHANGES_AT_18 + ("minute", "check_digits")
+_SYNCED = _SYNCED_AT_12 + (("map_results", ("id",), _MAP_RESULT_CHANGES),)
+_SYNCED_KEYS = {table: key for table, key, _ in _SYNCED}
 _SYNC_NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
 _SYNC_OPEN = "(SELECT applying FROM sync_gate) = 0"  # a row that another PC sent is being kept: no line for it
 _LINE = chr(10)
@@ -406,6 +414,31 @@ MIGRATIONS: tuple[str, ...] = (
     ALTER TABLE char_focus_new RENAME TO char_focus;""",
         *_sync_triggers(*next(row for row in _SYNCED_AT_12 if row[0] == "char_focus")),
     ]),
+    # The results of the DPS tests the player read from their map (the plan of the Results page, R2), with its sync triggers.
+    _LINE.join([
+        """
+    CREATE TABLE map_results (
+        id TEXT PRIMARY KEY, uid INTEGER NOT NULL, day TEXT, read_at TEXT NOT NULL, window INTEGER NOT NULL,
+        targets INTEGER NOT NULL, whole INTEGER NOT NULL, own INTEGER NOT NULL, seconds REAL NOT NULL, damage INTEGER NOT NULL,
+        dps INTEGER NOT NULL, crits INTEGER NOT NULL, hits INTEGER NOT NULL, team TEXT NOT NULL, characters TEXT NOT NULL,
+        hidden INTEGER NOT NULL DEFAULT 0
+    ) WITHOUT ROWID;
+    -- This PC read the account's rows up to its cursor without knowing this kind, and passed over the results another PC had
+    -- sent: they are read once more (`Sync.pull`).
+    INSERT OR REPLACE INTO meta (key, value) SELECT 'sync_passed_over', 'map_results' WHERE EXISTS (SELECT 1 FROM meta WHERE key = 'sync_cursor');""",
+        *_sync_triggers("map_results", ("id",), _MAP_RESULT_CHANGES_AT_18),
+    ]),
+    # What the online ranking's check reads of a result's page: the test's minute and the 16 digits, null for every result
+    # that was there. The sync triggers are made again to watch them.
+    _LINE.join([
+        """
+    ALTER TABLE map_results ADD COLUMN minute INTEGER;
+    ALTER TABLE map_results ADD COLUMN check_digits TEXT;
+    DROP TRIGGER sync_map_results_insert;
+    DROP TRIGGER sync_map_results_update;
+    DROP TRIGGER sync_map_results_delete;""",
+        *_sync_triggers(*_SYNCED[-1]),
+    ]),
 )
 
 POINTS_TRIMMED_AT = 14  # the schema whose upgrade deletes most of `points`: the upgrade to it gives the room back (Store._compact)
@@ -602,6 +635,34 @@ class WishlistRow:
     copies: int
     position: int     # the order of the list
     created_at: datetime
+
+
+@dataclass(frozen=True)
+class MapResultRow:
+    """A kept result of a DPS test in the player's map (the plan of the Results page, R2). `characters` is the report's
+    cards in the page's order, each with its `build`; `team` is their ids in ascending order, joined by "-"."""
+
+    id: str
+    uid: int
+    day: str | None
+    read_at: datetime
+    window: int
+    targets: int
+    whole: bool
+    own: bool
+    seconds: float
+    damage: int
+    dps: int
+    crits: int
+    hits: int
+    team: str
+    characters: list[dict[str, Any]]
+    hidden: bool
+    minute: int | None = None  # the test's time on its page, UTC minutes since 1970
+    check_digits: str | None = None  # the page's check, 16 digits
+
+
+_MAP_RESULT_COLUMNS = ", ".join(("id", *_MAP_RESULT_CHANGES))
 
 
 @dataclass(frozen=True)
@@ -1028,7 +1089,7 @@ class Store:
     def sync_has_data(self) -> bool:
         """Whether this PC holds data of the player's own, which an account that holds some too has to be asked about. The app's
         default pre-set timers, as they were made, are not the player's."""
-        for table, _, _ in _SYNCED_AT_12:
+        for table, _, _ in _SYNCED:
             where = ""
             if table == "timers":
                 where = " WHERE NOT (preset IS NOT NULL AND created_at = updated_at AND bell = 1 AND ready_override IS NULL AND steps IS NULL)"
@@ -1041,7 +1102,7 @@ class Store:
         wins over what the account holds because it is the newest edit. How many rows."""
         total = 0
         with self._commit():
-            for table, key, _ in _SYNCED_AT_12:
+            for table, key, _ in _SYNCED:
                 row = ", ".join(key)
                 cursor = self._conn.execute(
                     "INSERT OR REPLACE INTO sync_outbox (kind, row_key, edited_at, deleted) "
@@ -1054,7 +1115,7 @@ class Store:
         """Every row of the synced tables goes, with the lines for them and the Cleared of the timers, which belong to timers
         that are gone. For use inside applying_sync(), when the account's rows are about to take their place."""
         with self._commit():
-            for table, _, _ in _SYNCED_AT_12:
+            for table, _, _ in _SYNCED:
                 self._conn.execute(f"DELETE FROM {table}")
             self._conn.execute("DELETE FROM timer_events")
             self._conn.execute("DELETE FROM sync_outbox")
@@ -1073,7 +1134,7 @@ class Store:
         return OutboxRow(r[0], r[1], r[2], bool(r[3]), r[4]) if r is not None else None
 
     def _synced(self, table: str, key_columns: Sequence[str] | None = None) -> None:
-        """Sync reaches the tables of schema 12's list and no others, by the key that list names: the names go into the
+        """Sync reaches the tables of `_SYNCED` and no others, by the key that list names: the names go into the
         statements below as they are."""
         key = _SYNCED_KEYS.get(table)
         if key is None or (key_columns is not None and tuple(key_columns) != key):
@@ -2437,3 +2498,75 @@ class Store:
         """Every picture of the cache, the one read longest ago first."""
         rows = self._conn.execute("SELECT key, url, file, bytes, read_at FROM art ORDER BY read_at, key").fetchall()
         return [self._art(row) for row in rows]
+
+    # ------------------------------------------------------------------ the map's results
+    @staticmethod
+    def _map_result(row: Sequence[Any]) -> MapResultRow:
+        return MapResultRow(
+            row[0], row[1], row[2], parse_iso(row[3]), row[4], row[5], bool(row[6]), bool(row[7]), float(row[8]), row[9],
+            row[10], row[11], row[12], row[13], json.loads(row[14]), bool(row[15]), row[16], row[17],
+        )
+
+    def keep_map_result(self, row: MapResultRow) -> bool:
+        """Keep a result under its id; False when it is kept already, which changes nothing."""
+        values = (
+            row.id, row.uid, row.day, iso(row.read_at), row.window, row.targets, int(row.whole), int(row.own), row.seconds,
+            row.damage, row.dps, row.crits, row.hits, row.team, json.dumps(row.characters), int(row.hidden),
+            row.minute, row.check_digits,
+        )
+        with self._commit():
+            cursor = self._conn.execute(
+                f"INSERT INTO map_results ({_MAP_RESULT_COLUMNS}) VALUES ({', '.join('?' for _ in values)}) "
+                "ON CONFLICT(id) DO NOTHING",
+                values,
+            )
+        return cursor.rowcount > 0
+
+    def set_map_result_check(self, ident: str, minute: int | None, check_digits: str) -> None:
+        """The check of a result's page, for one that was kept without it."""
+        with self._commit():
+            self._conn.execute(
+                "UPDATE map_results SET minute = ?, check_digits = ? WHERE id = ? AND check_digits IS NULL", (minute, check_digits, ident)
+            )
+
+    def put_back_builds(self, rows: Iterable[MapResultRow]) -> None:
+        """The characters of these results, with what HoYoLAB had for each, in the results of the same id that are here. For
+        use inside applying_sync(), after the account's rows took the place of this PC's."""
+        with self._commit():
+            self._conn.executemany(
+                "UPDATE map_results SET characters = ? WHERE id = ?", [(json.dumps(row.characters), row.id) for row in rows]
+            )
+
+    def map_result(self, ident: str) -> MapResultRow | None:
+        row = self._conn.execute(f"SELECT {_MAP_RESULT_COLUMNS} FROM map_results WHERE id = ?", (ident,)).fetchone()
+        return None if row is None else self._map_result(row)
+
+    def map_results(self, uids: Sequence[int] | None = None) -> list[MapResultRow]:
+        """The results of these accounts, or of every one, the newest test first: by the day on its page (the day it was
+        read where the page gave none), then by when it was read."""
+        where = "" if uids is None else f" WHERE uid IN ({', '.join('?' for _ in uids)})"
+        rows = self._conn.execute(
+            f"SELECT {_MAP_RESULT_COLUMNS} FROM map_results{where} "
+            "ORDER BY COALESCE(day, substr(read_at, 1, 10)) DESC, read_at DESC, id",
+            tuple(uids or ()),
+        ).fetchall()
+        return [self._map_result(row) for row in rows]
+
+    def map_team_best(self, team: str, uids: Sequence[int] | None = None) -> int | None:
+        """The highest DPS of a team's results that count: 60 s on one target, whole and the player's own."""
+        where = "" if uids is None else f" AND uid IN ({', '.join('?' for _ in uids)})"
+        row = self._conn.execute(
+            "SELECT MAX(dps) FROM map_results WHERE team = ? AND window = 60 AND targets = 1 AND whole = 1 AND own = 1" + where,
+            (team, *(uids or ())),
+        ).fetchone()
+        return None if row is None or row[0] is None else int(row[0])
+
+    def set_map_result_hidden(self, ident: str, hidden: bool) -> bool:
+        with self._commit():
+            cursor = self._conn.execute("UPDATE map_results SET hidden = ? WHERE id = ?", (int(hidden), ident))
+        return cursor.rowcount > 0
+
+    def remove_map_result(self, ident: str) -> bool:
+        with self._commit():
+            cursor = self._conn.execute("DELETE FROM map_results WHERE id = ?", (ident,))
+        return cursor.rowcount > 0

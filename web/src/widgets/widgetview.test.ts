@@ -276,7 +276,7 @@ describe("the widgets of HoYoLAB's notes", () => {
   const now = new Date(2026, 9, 13, 10, 0) // Tuesday, in this PC's time
   const at = (date: number, hours: number, minutes = 0) => new Date(2026, 9, date, hours, minutes).toISOString()
   const notes: NonNullable<BoardModel['notes']> = {
-    read_at: at(13, 9, 30), read_today: true, read_this_week: true, resin_full_at: null, expeditions: [],
+    read_at: at(13, 9, 30), read_today: true, read_this_week: true, resin: 100, resin_max: 200, resin_full_at: null, expeditions: [],
     expeditions_max: 5, transformer: { ready_at: at(16, 14) }, realm_currency: 1800, realm_currency_max: 2400,
     realm_currency_full_at: at(13, 18), commissions_done: 3, commissions_max: 4, boss_discounts_left: 1,
     boss_discounts_max: 3,

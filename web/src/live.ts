@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, callsAreAnswered, messageOf } from './api.ts'
 import { setPictureQuality } from './ui/pictureQuality.ts'
+import type { MapResultMessage } from './resultstypes.ts'
 import type { PullsImportEvent, Settings, Status } from './types.ts'
 
 /**
@@ -14,7 +15,7 @@ import type { PullsImportEvent, Settings, Status } from './types.ts'
 export const EVENTS = [
   'sync_started', 'sync_finished', 'state_changed', 'game_started', 'game_stopped', 'achievements_changed',
   'timers_changed', 'layout_changed', 'settings_changed', 'overlay_changed', 'pulls_changed', 'update_changed', 'map_changed', 'codes_changed',
-  'characters_changed', 'online_changed', 'checkin_changed', 'stats_changed', 'window_changed',
+  'characters_changed', 'results_changed', 'online_changed', 'phone_changed', 'checkin_changed', 'stats_changed', 'window_changed',
 ]
 const REFRESH_EVERY_MS = 30_000
 
@@ -182,6 +183,55 @@ export function overlayLines(show: (lines: readonly OverlayLine[]) => void): {
   }
 }
 
+/** How long what was read stays over the game (contract R6). */
+export const RESULT_MS = 8_000
+
+const OUTCOMES: readonly string[] = ['record', 'kept', 'not_ranked', 'known', 'no_report', 'unreadable', 'no_picture']
+
+/** What was read, with a number of its own, so that the same words twice are heard twice. */
+export type HeardResult = MapResultMessage & { heard: number }
+
+/**
+ * What the last reading gave (contract R3): each map_result event replaces the one before, and goes eight seconds after
+ * it came. `heard` takes the event's data and leaves out what names no outcome.
+ */
+export function mapResults(show: (result: HeardResult | null) => void): { heard(data: string): void; stop(): void } {
+  let count = 0
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const stop = () => {
+    if (timer !== null) clearTimeout(timer)
+    timer = null
+  }
+  return {
+    heard(data) {
+      let event: unknown
+      try {
+        event = JSON.parse(data)
+      } catch {
+        return
+      }
+      if (typeof event !== 'object' || event === null) return
+      const { outcome, dps, characters, by, best, at, place, players } = event as Record<string, unknown>
+      if (typeof outcome !== 'string' || !OUTCOMES.includes(outcome)) return
+      const number = (value: unknown) => (typeof value === 'number' ? value : null)
+      stop()
+      show({
+        outcome: outcome as MapResultMessage['outcome'],
+        dps: number(dps),
+        characters: Array.isArray(characters) ? characters.filter((id) => typeof id === 'number') : [],
+        by: number(by),
+        best: number(best),
+        at: typeof at === 'string' ? at : null,
+        place: number(place),
+        players: number(players),
+        heard: (count += 1),
+      })
+      timer = setTimeout(() => show(null), RESULT_MS)
+    },
+    stop,
+  }
+}
+
 function isImportState(value: unknown): value is PullsImportEvent['state'] {
   return value === 'running' || value === 'done' || value === 'failed'
 }
@@ -239,6 +289,8 @@ export type StreamHandlers = {
   line(data: string): void
   /** A pulls_import event, as JSON. No page reads again for it. */
   importing(data: string): void
+  /** A map_result event, as JSON: what became of a reading. No page reads again for it (results_changed does that). */
+  result?(data: string): void
 }
 
 /** Gives each event of the stream to what hears it. */
@@ -250,6 +302,7 @@ export function listenTo(stream: StreamLike, on: StreamHandlers): void {
   // A line over the game and the progress of an import change no data: no page reads again for them.
   stream.addEventListener('overlay_line', (event) => on.line(event.data))
   stream.addEventListener('pulls_import', (event) => on.importing(event.data))
+  stream.addEventListener('map_result', (event) => on.result?.(event.data))
 }
 
 export type Live = {
@@ -265,6 +318,8 @@ export type Live = {
   lines: readonly OverlayLine[]
   /** The newest progress of an import, as the stream gave it; null before the first (pullsImports). */
   pullsImport: PullsImportEvent | null
+  /** What the last reading of a result gave, for eight seconds (mapResults); absent or null otherwise. */
+  mapResult?: HeardResult | null
   /** The core's time. */
   now(): Date
   refresh(): Promise<void>
@@ -279,6 +334,7 @@ export function useLive(): Live {
   const [onlineVersion, setOnlineVersion] = useState(0)
   const [lines, setLines] = useState<readonly OverlayLine[]>([])
   const [pullsImport, setPullsImport] = useState<PullsImportEvent | null>(null)
+  const [mapResult, setMapResult] = useState<HeardResult | null>(null)
   const [order] = useState(liveOrder)
   const clock = useRef<() => Date>(() => new Date())
 
@@ -331,6 +387,7 @@ export function useLive(): Live {
     // A line over the game changes no data: the overlay shows it, and no page reads again. Nor does an import's progress.
     const keeper = overlayLines(setLines)
     const progress = pullsImports(setPullsImport)
+    const results = mapResults(setMapResult)
     listenTo(stream, {
       // The hello comes once each time the stream opens and carries the status itself: the pages read again at once, as
       // what came while the stream was closed reached no page, the online pages too.
@@ -344,6 +401,7 @@ export function useLive(): Live {
       changed: (name) => events.add(name),
       line: (data) => keeper.heard(data),
       importing: (data) => progress.heard(data),
+      result: (data) => results.heard(data),
     })
     // The stream reconnects by itself. Asking once here finds out at once whether the core is gone.
     stream.onerror = () => void refresh()
@@ -351,6 +409,7 @@ export function useLive(): Live {
     return () => {
       stream.close()
       keeper.stop()
+      results.stop()
       events.stop()
       window.clearInterval(timer)
     }
@@ -365,7 +424,7 @@ export function useLive(): Live {
   )
 
   return {
-    status, settings, problem, version, onlineVersion, lines, pullsImport, now: () => clock.current(), refresh, saveSettings,
+    status, settings, problem, version, onlineVersion, lines, pullsImport, mapResult, now: () => clock.current(), refresh, saveSettings,
   }
 }
 

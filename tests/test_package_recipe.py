@@ -38,7 +38,9 @@ def test_the_shell_is_packed_with_the_six_fuses_and_only_what_it_runs():
 
 def test_the_shell_build_empties_dist_first_so_a_removed_page_is_not_packed():
     build = json.loads(_text("shell", "package.json"))["scripts"]["build"]
-    assert build.startswith("node scripts/clean-dist.mjs && tsc -p .")
+    steps = build.split(" && ")
+    assert steps[0] == "node scripts/clean-dist.mjs"
+    assert steps.index("node scripts/copy-reader.mjs") < steps.index("tsc -p .")  # the reader's files are compiled with the shell's
     assert "rmSync" in _text("shell", "scripts", "clean-dist.mjs")
 
 

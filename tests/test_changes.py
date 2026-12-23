@@ -42,9 +42,23 @@ def test_every_shipped_item_is_valid():
     assert ChangeItem  # the type is public
 
 
+def test_3_0_0_tells_of_the_results_the_reading_the_rankings_and_the_tour():
+    notes = load_changes()
+    assert next(iter(notes)) == "3.0.0"
+    assert [(item["kind"], item["title"]) for item in notes["3.0.0"]] == [
+        ("new", "Results"), ("new", "Read a result from the screen"), ("new", "Rankings with friends and everyone"),
+        ("new", "A tour of Guild Board"),
+    ]
+    results, reading, rankings, tour = (item["text"] for item in notes["3.0.0"])
+    assert "Show the tour in Settings, under Help" in tour
+    assert "29093341033" in results and "Europe" in results and "60 seconds on one target" in results
+    assert "off until you turn on" in reading and "never saved or sent" in reading and "Ctrl+Alt+R" in reading
+    assert "Both are off until you turn them on" in rankings and "never your UID" in rankings and "within a day" in rankings
+
+
 def test_2_3_0_tells_of_the_streak_the_themes_the_winter_the_version_filter_and_7_3():
     notes = load_changes()
-    assert next(iter(notes)) == "2.3.0"
+    assert "2.3.0" in notes
     assert [(item["kind"], item["title"]) for item in notes["2.3.0"]] == [
         ("new", "Commission streak"), ("new", "Anastasya and Snezhnaya night themes"), ("new", "Winter decorations"),
         ("new", "Achievements by version"), ("better", "Version 7.3"),

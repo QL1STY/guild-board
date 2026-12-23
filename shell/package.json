@@ -1,11 +1,11 @@
 {
   "name": "guild-board-shell",
-  "version": "2.3.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Guild Board's Electron shell",
   "main": "dist/main.js",
   "scripts": {
-    "build": "node scripts/clean-dist.mjs && tsc -p . && node scripts/copy-pages.mjs",
+    "build": "node scripts/clean-dist.mjs && node scripts/copy-reader.mjs && tsc -p . && node scripts/copy-pages.mjs",
     "test": "vitest run",
     "start": "npm run build && electron .",
     "e2e": "npm run build && playwright test"

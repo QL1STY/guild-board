@@ -4,7 +4,7 @@
  * keeps both; open, on the hotkey, it takes them. For a game in full screen, which minimizes whenever it loses the focus,
  * the player turns on a setting, and the open window then takes the clicks but never the focus: the game stays in front,
  * and its own Alt shows the pointer. The window and the page say open or closed to each other through the page's address
- * alone: #/overlay or #/overlay/open.
+ * alone: #/overlay or #/overlay/open, and #/overlay/read when the player presses Read result.
  *
  * It never looks for the game's window, never activates it and never sends it input. Closing only makes this window
  * click-through again, or hides it, and Windows hands the focus back. Whether the game runs arrives through
@@ -19,8 +19,12 @@ import type { Bounds } from './placement.js'
 
 export const CLOSED = '#/overlay' // the page's address fragment while the overlay is closed: pinned widgets and lines
 export const OPEN = '#/overlay/open' // and while it is open: every widget, with Edit
+export const READ = '#/overlay/read' // the page says so once, when the player presses Read result on the open overlay
 
 const ABORTED = -3 // Chromium's ERR_ABORTED: a load that another load replaced
+
+/** How long a hidden window is given to be off the screen, a few of its frames, before a picture is taken. */
+export const HIDE_MS = 150
 
 /** The settings the overlay reads: `Settings` of the channel has all of them. */
 export interface OverlaySettings {
@@ -116,6 +120,8 @@ export interface OverlayDeps {
   anyWindowFocused(): boolean
   /** Opens an address in the player's own browser. */
   openExternal(url: string): void
+  /** The player pressed Read result on the open overlay, which has closed by now. */
+  readResult?(): void
   /** A line for the log. */
   warn?(text: string): void
   /** Runs `cb` once what is pending has been handled; `setTimeout(cb, 0)` unless a test says otherwise. */
@@ -151,6 +157,7 @@ export class Overlay {
   private ending = false
   private displaysPending = false
   private hotkeyRefused: string | null = null
+  private picturing = false // a picture of the screen is being taken: the window is not to be seen until it has been
   private readonly displayEvents = ['display-added', 'display-removed', 'display-metrics-changed'] as const
   private readonly followListener = (): void => this.displaysChanged()
 
@@ -237,7 +244,7 @@ export class Overlay {
     this.showing = true
     if (this.loaded) {
       this.clickThrough()
-      this.window!.showInactive()
+      this.reveal()
     }
   }
 
@@ -274,16 +281,53 @@ export class Overlay {
     else if (this.settings.risk_acknowledged === true) this.open()
   }
 
+  /** The display the overlay covers, as the settings name it, or undefined while Windows names none. */
+  display(): DisplayInfo | undefined {
+    const displays = this.displays()
+    return displays.length === 0 ? undefined : displayFor(displays, this.settings.overlay_display)
+  }
+
+  /**
+   * Takes the window off the screen, so that a picture of the display has neither the open overlay nor its pinned widgets
+   * in it, and waits until Windows has drawn without it. Gives back what puts it there again, as it is to be by then: open,
+   * closed or hidden. Until that is called nothing shows the window, and the focus it loses closes nothing.
+   */
+  async hideForPicture(): Promise<() => void> {
+    this.picturing = true
+    const restore = (): void => {
+      if (!this.picturing) return
+      this.picturing = false
+      if (this.ending || !this.showing || !this.loaded || !this.live()) return
+      if (this.opened) this.showOpen()
+      else this.window!.showInactive()
+    }
+    if (this.showing && this.loaded && this.live()) {
+      this.window!.hide()
+      await new Promise((resolve) => setTimeout(resolve, HIDE_MS))
+    }
+    return restore
+  }
+
+  /** Tells the core again of the displays and the keys, when something of them changed outside the overlay. */
+  tellCore(): void {
+    if (this.started && !this.ending) this.report()
+  }
+
   /**
    * The focus left a window of Guild Board's. When it left all of them (alt-tab, or a click on the taskbar) the overlay
    * closes, so the game is never left behind a layer that takes its clicks. On its way between two of Guild Board's
    * windows the focus may pass through none at all, so this looks again once what is pending has been handled.
    */
   windowBlurred(): void {
-    if (!this.opened) return
+    if (!this.opened || this.picturing) return
     this.defer(() => {
-      if (this.opened && !this.deps.anyWindowFocused()) this.closeOverlay(true)
+      if (this.opened && !this.picturing && !this.deps.anyWindowFocused()) this.closeOverlay(true)
     })
+  }
+
+  /** Shows the window without the focus, unless a picture of the screen is being taken. */
+  private reveal(): void {
+    if (!this.picturing) this.window!.showInactive()
   }
 
   private live(): boolean {
@@ -364,7 +408,7 @@ export class Overlay {
       // focusable: that would otherwise be done to a visible, active window, and Windows may pick the next one itself.
       win.hide()
       this.makeFocusable(false)
-      win.showInactive()
+      this.reveal()
     } else {
       this.makeFocusable(false)
     }
@@ -374,6 +418,7 @@ export class Overlay {
   }
 
   private showOpen(): void {
+    if (this.picturing) return // shown, and the page told, once the picture has been taken
     const win = this.window!
     if (this.fullScreenGame) {
       // The game keeps the focus and the keyboard: the hotkey or Close closes the overlay.
@@ -443,8 +488,13 @@ export class Overlay {
       if (isMainFrame !== false && code !== ABORTED) this.onLoadFailed()
     })
     contents.on('did-navigate-in-page', (_event: unknown, url: string) => {
-      // The page asked: Esc, or Close.
-      if (this.loaded && this.opened && hashOf(url) === CLOSED) this.closeOverlay(true)
+      if (!this.loaded || !this.opened) return
+      const asked = hashOf(url)
+      if (asked === CLOSED) this.closeOverlay(true) // Esc, or Close
+      else if (asked === READ) {
+        this.closeOverlay(true)
+        this.deps.readResult?.()
+      }
     })
     const kept = (event: NavigationEvent, url?: string): void => {
       if (!sameOrigin(url ?? event.url ?? '', origin)) event.preventDefault()
@@ -492,7 +542,7 @@ export class Overlay {
       return
     }
     this.address(CLOSED)
-    if (this.showing) this.window!.showInactive()
+    if (this.showing) this.reveal()
   }
 
   private onLoadFailed(): void {

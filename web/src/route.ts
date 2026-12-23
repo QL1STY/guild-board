@@ -1,13 +1,13 @@
 export type Page =
   | 'board' | 'achievements' | 'backlog' | 'map' | 'stats' | 'pulls'
-  | 'ledger' | 'friends'
+  | 'ledger' | 'results' | 'friends'
   | 'characters' | 'plan'
   | 'codes' | 'gallery' | 'settings'
 
 /** Every page of the window, by its address (the themes' light-patch sweep takes its list from here, so that a new page cannot escape it). */
 export const PAGES: readonly string[] = [
   'board', 'achievements', 'backlog', 'map', 'stats', 'pulls',
-  'ledger', 'friends',
+  'ledger', 'results', 'friends',
   'characters', 'plan',
   'codes', 'gallery', 'settings',
 ]
@@ -20,6 +20,7 @@ export const PAGE_TITLES: Record<Page, string> = {
   stats: 'Stats',
   pulls: 'Pulls',
   ledger: 'Ledger',
+  results: 'Results',
   friends: 'Friends',
   characters: 'Characters',
   plan: 'Plan',

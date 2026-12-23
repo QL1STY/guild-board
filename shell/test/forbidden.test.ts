@@ -24,7 +24,7 @@ function forbiddenNames(): string[] {
 
 // The shell's own bans, as patterns: whitespace around a colon does not hide one.
 const SHELL_ONLY: RegExp[] = [
-  /desktopCapturer/, /forward\s*:\s*true/, /sendInputEvent/, /persist:/, /nodeIntegration\s*:\s*true/,
+  /forward\s*:\s*true/, /sendInputEvent/, /persist:/, /nodeIntegration\s*:\s*true/,
   /nodeIntegrationInSubFrames\s*:\s*true/, /nodeIntegrationInWorker\s*:\s*true/, /contextIsolation\s*:\s*false/,
   /sandbox\s*:\s*false/, /webSecurity\s*:\s*false/, /allowRunningInsecureContent/, /enableBlinkFeatures/,
   /experimentalFeatures/, /<webview/,
@@ -83,6 +83,10 @@ const NETWORK: RegExp[] = [
   /\bimport\s*(type\s*)?\{[^{}]*\bnet\b[^{}]*\}\s*from\s*["']electron["']/,
   /\{[^{}]*\bnet\b[^{}]*\}\s*=\s*require\(\s*["']electron["']/, /require\(\s*["']electron["']\s*\)\s*\.\s*net\b/,
 ]
+
+// A picture of the screen is taken in capture.ts alone, when the player asks (tests/test_handsoff.py pins what that file does).
+const SCREEN = /desktopCapturer/
+const CAPTURE = join(SRC, 'capture.ts')
 
 // Electron keeps only the last listener or handler of a session, so these are set in guard.ts alone.
 const ONE_PLACE: RegExp[] = [/onBeforeRequest\s*\(/, /setPermissionRequestHandler\s*\(/, /setPermissionCheckHandler\s*\(/]
@@ -179,4 +183,40 @@ test('the session’s request and permission handlers are set in guard.ts alone'
       expect(pattern.test(text), `${pattern} appears in ${file}`).toBe(false)
     }
   }
+})
+
+test('a picture of the screen is taken in capture.ts alone', () => {
+  expect(SCREEN.test(readFileSync(CAPTURE, 'utf8'))).toBe(true)
+  for (const file of files(SRC).filter((f) => f !== CAPTURE)) {
+    expect(SCREEN.test(readFileSync(file, 'utf8')), `${SCREEN} appears in ${file}`).toBe(false)
+  }
+})
+
+// The picture goes from capture.ts to result.ts, which the key's press alone runs, and from there to the reading. None of
+// these keeps it, logs it or sends it anywhere: the core is told what was read, never the picture.
+const HOLDS_PICTURE = ['result.ts', 'reader.ts', 'reader-worker.ts', 'reading.ts', ...readdirSync(join(SRC, 'results')).map((n) => join('results', n))]
+const KEEPS: RegExp[] = [
+  /["'](node:)?fs(\/promises)?["']/, /writeFile|createWriteStream/, /toPNG|toJPEG|toDataURL/, /clipboard/, /console\s*\./,
+  /\blog\w*\s*\(/, /\bsend\w*\s*\(/, /setInterval/,
+]
+
+test('the picture is asked for by result.ts alone, and nothing that holds it can keep, log or send it', () => {
+  const askers = files(SRC).filter((f) => f !== CAPTURE && /\btakePicture\b/.test(stripComments(readFileSync(f, 'utf8'))))
+  expect(askers).toEqual([join(SRC, 'result.ts')])
+  for (const name of HOLDS_PICTURE) {
+    const code = stripComments(readFileSync(join(SRC, name), 'utf8'))
+    for (const pattern of KEEPS) expect(pattern.test(code), `${pattern} appears in ${name}`).toBe(false)
+  }
+})
+
+test('main.ts hands the reading over and never has the picture, and result.ts logs two fixed lines alone', () => {
+  const main = stripComments(readFileSync(join(SRC, 'main.ts'), 'utf8'))
+  expect(main.match(/\bread: .*/g)).toEqual(["read: resultReader(join(app.getAppPath(), 'dist', 'reader-worker.js')),"])
+  expect(/readInWorker|workerStarter|\bPicture\b|\bpicture\b/.test(main)).toBe(false)
+  const result = stripComments(readFileSync(join(SRC, 'result.ts'), 'utf8'))
+  expect([...result.matchAll(/\bwarn\b.*/g)].map((found) => found[0].trim())).toEqual([
+    'warn?(text: string): void',
+    'warn?.(`Windows refused the key that reads a result, ${text}; another program may hold it`)',
+    "warn?.('A result could not be handed to the core.')",
+  ])
 })

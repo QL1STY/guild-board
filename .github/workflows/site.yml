@@ -1,7 +1,7 @@
 # Builds Guild Board's site and puts it on GitHub Pages: the page (site/), its fonts, the real interface running on a recording of the
-# demo (demo/) and the screenshots of its tabs (shots/). The recording is made here, by tools/record-site-demo.py, on the demo core's
-# made-up data. The screenshots are not in this branch: they are taken from the real interface by `npm run screens:site` on the
-# maintainer's PC and kept in the branch site-assets, in shots/, which this workflow checks out into the site. A site without its
+# demo (demo/) and its pictures (shots/). The recording is made here, by tools/record-site-demo.py, on the demo core's
+# made-up data. The pictures are not in this branch: they are taken from the real interface by `npm run screens:site` and
+# tools/site-pictures.py on the maintainer's PC and kept in the branch site-assets, in shots/, which this workflow checks out into the site. A site without its
 # pictures is no site, so a missing branch or a missing picture fails the build.
 #
 # The build can read the repository and nothing more. The right to write to Pages is held by the deploy job alone, which runs none
@@ -43,7 +43,7 @@ jobs:
 
       - name: Check out the screenshots
         id: pictures
-        # The branch site-assets holds shots/board.png, achievements.png, pulls.png, stats.png, year.png and overlay.png.
+        # The branch site-assets holds, in shots/, what tools/site-pictures.py makes: the WebP pictures and card.jpg.
         continue-on-error: true
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -55,7 +55,7 @@ jobs:
         if: steps.pictures.outcome == 'failure'
         shell: pwsh
         run: |
-          Write-Output "::error::The branch site-assets does not exist, so the site has no screenshots. Make it with the pictures from npm run screens:site, in a folder shots/, and run this again: a site without its pictures is no site."
+          Write-Output "::error::The branch site-assets does not exist, so the site has no screenshots. Make it with the pictures from npm run screens:site and tools/site-pictures.py, in a folder shots/, and run this again: a site without its pictures is no site."
           exit 1
 
       - name: Install uv

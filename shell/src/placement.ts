@@ -16,6 +16,11 @@ export interface Placement extends Bounds {
 export const GRAB_WIDTH = 100
 export const GRAB_HEIGHT = 100
 
+// The first run's window, with its frame: the size the pages look best in (the player's choice, 2026-12-23). Its page is 1,640
+// pixels wide, at which it draws at its own size (REFERENCE_WIDTH in dashboard.ts).
+const FIRST_WIDTH = 1656
+const FIRST_HEIGHT = 1224
+
 // The window of a start with nothing to place it on (no display at all).
 const FALLBACK: Bounds = { x: 0, y: 0, width: 1440, height: 900 }
 
@@ -64,8 +69,20 @@ function firstRunDisplay(count: number, primary: number): number {
 }
 
 /**
+ * The first run's window on a display: its size in the middle, only as tall as the display is, and maximized where the display is
+ * too narrow for it.
+ */
+function firstRunPlace(area: Bounds): { bounds: Bounds; maximized: boolean } {
+  if (area.width < FIRST_WIDTH) return { bounds: { x: area.x, y: area.y, width: area.width, height: area.height }, maximized: true }
+  const height = Math.min(FIRST_HEIGHT, area.height)
+  const x = area.x + Math.round((area.width - FIRST_WIDTH) / 2)
+  const y = area.y + Math.round((area.height - height) / 2)
+  return { bounds: { x, y, width: FIRST_WIDTH, height }, maximized: false }
+}
+
+/**
  * Where the window opens: the saved place when at least 100 by 100 pixels of it lie on one display, otherwise the
- * first-run place: the first display that is not the main one, maximized.
+ * first-run place, on the first display that is not the main one.
  */
 export function restoredBounds(
   saved: Placement | null,
@@ -77,6 +94,5 @@ export function restoredBounds(
     return { bounds, maximized }
   }
   if (workAreas.length === 0) return { bounds: { ...FALLBACK }, maximized: false }
-  const area = workAreas[firstRunDisplay(workAreas.length, primary)]
-  return { bounds: { x: area.x, y: area.y, width: area.width, height: area.height }, maximized: true }
+  return firstRunPlace(workAreas[firstRunDisplay(workAreas.length, primary)])
 }

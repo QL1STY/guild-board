@@ -53,7 +53,7 @@ def test_the_last_session_is_the_latest_and_not_the_last_that_came(store):
     assert store.last_session().id == latest
 
 
-def test_the_kinds_are_the_eighteen_of_the_outbox():
+def test_the_kinds_are_the_nineteen_of_the_outbox():
     assert [kind.table for kind in KINDS] == OUTBOX_KINDS
     assert all(isinstance(kind, Kind) for kind in KINDS)
     assert all(kind.key for kind in KINDS)
@@ -61,20 +61,21 @@ def test_the_kinds_are_the_eighteen_of_the_outbox():
 
 def test_the_columns_of_the_kinds_are_the_ones_the_migration_watches(store):
     # The key of a kind is the key the triggers of schema 12 name its lines by, or lines and rows would not meet.
-    from guildboard.store import _SYNCED_AT_12
+    from guildboard.store import _SYNCED
 
-    assert [(kind.table, kind.key) for kind in KINDS] == [(table, key) for table, key, _ in _SYNCED_AT_12]
+    assert [(kind.table, kind.key) for kind in KINDS] == [(table, key) for table, key, _ in _SYNCED]
     # And what the migration watches is what a row holds, but for what stays on this PC: a column that is neither would change
     # without a line for it, or leave without a change.
-    for (table, key, changes), kind in zip(_SYNCED_AT_12, KINDS):
-        assert set(store.sync_columns(table)) - set(LOCAL_COLUMNS) == set(key) | set(changes), table
+    for (table, key, changes), kind in zip(_SYNCED, KINDS):
+        local = set(LOCAL_COLUMNS) - set(key)  # map_results is named by its `id`, which goes as the row's key
+        assert set(store.sync_columns(table)) - local == set(key) | set(changes), table
 
 
 def test_every_kind_has_an_event_the_pages_hear():
     assert set(EVENT_OF) == set(OUTBOX_KINDS)
     assert set(EVENT_OF.values()) == {
         "achievements_changed", "timers_changed", "layout_changed", "pulls_changed", "codes_changed", "characters_changed",
-        "state_changed",
+        "state_changed", "results_changed",
     }
 
 

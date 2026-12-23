@@ -13,6 +13,7 @@ __pycache__/
 node_modules/
 web/dist/
 # The site's browser demo: its build, and the recording its answers are read from (tools/record-site-demo.py)
+web/dist-phone/
 web/dist-site/
 web/site-demo/
 _site/
@@ -23,6 +24,7 @@ _site/
 *.db-shm
 token.bin
 cloud.bin
+phone.bin
 
 # The pictures `npm run screens*` take (web/screens/out.ts)
 /screenshots/
@@ -43,3 +45,10 @@ web/memory-results/
 
 # The design system for Claude (tools/design-system/build.mjs)
 /build/design-system/
+
+# The phone app (phone/): its packages, and Android keys, which are never tracked. Build output and this PC's paths
+# are in phone/android/.gitignore.
+phone/node_modules/
+*.jks
+*.keystore
+android-release.pass

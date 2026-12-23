@@ -162,8 +162,10 @@ CALLS: dict[str, Callable[[Core, dict[str, Any]], Any]] = {
     ),
     "map_failed": lambda core, args: core.map_failed(_argument(args, "tab_id", int), _argument(args, "failed", bool)),
     "game_running": lambda core, args: core.tracker.running,
+    "map_result": lambda core, args: core.map_result(args) or {},  # a result the shell read from the screen, or why none
     "overlay_shell": lambda core, args: core.overlay_shell(
-        _argument(args, "displays", list), _argument(args, "hotkey_state", str)
+        _argument(args, "displays", list), _argument(args, "hotkey_state", str),
+        _argument(args, "results_hotkey_state", str, nullable=True) or "none",
     ),
     "offer_invite": lambda core, args: core.online.offer_invite(_argument(args, "code", str)),
     "window_state": lambda core, args: core.window_state(_argument(args, "maximized", bool)),

@@ -75,6 +75,12 @@ The limits are one row of `private.limits`, which only the project's owner can c
 | `player_rows` | the rows one account holds | 20,000 |
 | `player_bytes` | the bytes one account holds, counted as `private.sync_held` counts them | 4,194,304 (4 MiB) |
 | `sync_total_bytes` | what `sync_rows` takes on the disk, all accounts together (the previous section) | 350,000,000 |
+| `phone_seats` | the players with a copy for their phones (the next section) | 60 |
+| `phone_player_bytes` | the bytes one such copy holds, sealed | 4,194,304 (4 MiB) |
+| `phone_total_bytes` | what `private.phone_rows` takes on the disk, all players together | 100,000,000 |
+| `results_top_dps` | the strongest team a result may name (the results section) | 30,000,000 |
+| `results_player_teams` | the teams one player has a result of | 200 |
+| `results_total_bytes` | what `private.results` takes on the disk, all players together | 100,000,000 |
 
 ```sql
 update private.limits set sync_seats = 500;
@@ -93,6 +99,99 @@ select
 from (select distinct user_id from public.sync_rows) as holders
 cross join lateral private.sync_held(holders.user_id) as h;
 ```
+
+## The phone's copy
+
+A player who turns Phone on has a copy of what their pages show in four tables of the `private` schema (`0006_phone.sql`), for the phone app. Their PC seals each row before it leaves, with a key that only the PC and the phones have, and names it by a keyed hash. So the project's owner can see that a player has a copy, how large it is, when it was sent, and the model names of their phones, and nothing of what is in it.
+
+A phone has no account. It asks with 32 random bytes of its own, of which the table keeps the SHA-256, and it got its place with a code from the PC's screen, good for ten minutes and once. The four functions a phone calls (`phone_claim`, `phone_manifest`, `phone_parts`, `phone_leave`) are therefore open to anyone, and each finds one row by such a hash or nothing.
+
+A copy that no PC has renewed for 90 days is deleted by the next push or turning on of any player. `phone_rows` is written over and over, so its dead rows count towards `phone_total_bytes` until autovacuum clears them for reuse. If pushes are refused with `phone_full` and the detail `project_full` while the copies are small, `vacuum full private.phone_rows;` gives the room back.
+
+## The results and their rankings
+
+A player who turns sharing on sends their best result of each team of the map's DPS test (`0007_rankings.sql`): its numbers and what HoYoLAB had for its characters. The six tables are in the `private` schema with no policy, so a player reaches them only through `results_sharing`, `results_put`, `results_drop`, `results_teams` and `results_team`. A player has at most two results of a team, the best with a right check and the best without one. A player reads their own results, those of friends who share with friends, and those shared with everyone whose check was right. No answer holds a user ID or a UID.
+
+**Before `0007` is applied**, read the names of the sign-in providers, which changes nothing:
+
+```sql
+select provider, count(*) from auth.identities group by 1;
+```
+
+The Discord one must be `custom:discord`, as in `private.result_identities`: a block goes by it, and by the user ID alone where no identity has that name.
+
+The server cannot see the game. It refuses numbers that are out of range or out of step with each other, checks the map's 16 digits, and lets one check count for one account. The 16 digits are what stands against invented numbers; the limit of 5 wrong checks a day is a help and no more, as a new account starts its own count. A player's constellations, weapon and "Stats match" are what their PC says, and a changed game has a right check for a false result. The three commands below are for those cases.
+
+### The key of the check
+
+The map's Report page can carry 16 digits made with a key that only the map's server graph and this database hold (`tools/report-check/`). Until a key is in, every result is kept as not checked, and so only friends see it.
+
+1. On your own PC, run `node tools/report-check/make-key.mjs`. It writes `report-check-key.json` (for the map) and `report-check-key.sql` into `.guildboard` in your home folder, and prints neither.
+2. Open `report-check-key.sql`, paste its one statement into the project's SQL editor and run it. Do not send it through a chat, a tool or a file of the repository.
+
+A new key is a new row, and both count while both are in force. To end one, for a leaked key or an old map: `update private.report_keys set until_at = now() where id = 1;`. A check accepted before stays accepted. A check comes with its date: the day of the result must be within a day of its minute.
+
+### Taking a result down
+
+In the SQL editor, by the name and tag the ranking shows:
+
+```sql
+select private.results_remove('Name', '1234', '10000046-10000089');  -- one team's results, which can't be sent again
+select private.results_block('Name', '1234');                        -- all their results, and every one they send from now
+select private.results_unblock('Name', '1234');
+```
+
+A block is kept by the Discord account (its SHA-256, in `private.result_blocks`), so deleting the online account and signing in again does not lift it. A removed result's check is refused under any day. The same Discord account signed in again may send its other checked results again.
+
+The team is in `select team, dps, extra, checked, received_at from private.results where user_id = private.results_player('Name', '1234');`.
+
+### When the room is full
+
+`results_total_bytes` counts what `private.results` takes on the disk: its indexes and the room of dead rows too, not the live rows alone. Once it is reached, a result of a team or a class a player does not hold yet is refused with `too_many`; a better one of a row they hold is still written. Autovacuum lets later writes reuse dead rows' room but does not shrink the file. To give the room back, or to raise the limit:
+
+```sql
+vacuum full private.results;  -- locks the table while it runs
+update private.limits set results_total_bytes = 200000000;
+```
+
+### Undoing 0007
+
+By hand, in the SQL editor. It throws away every shared result, block, removal, used check and the check's key; `0001` to `0006` stay as they were.
+
+```sql
+drop function public.results_sharing(boolean, boolean);
+drop function public.results_put(jsonb);
+drop function public.results_drop(text);
+drop function public.results_teams(text, integer, boolean);
+drop function public.results_team(text, text, integer, boolean);
+drop function private.results_block(text, text);
+drop function private.results_unblock(text, text);
+drop function private.results_remove(text, text, text);
+drop function private.results_player(text, text);
+drop function private.results_reader(text);
+drop function private.results_circle(uuid);
+drop function private.result_characters(jsonb);
+drop function private.result_fits(jsonb, integer, date);
+drop function private.result_id(jsonb);
+drop function private.is_build(jsonb);
+drop function private.is_name(jsonb);
+drop function private.has_keys(jsonb, text[]);
+drop function private.is_whole(jsonb, bigint, bigint);
+drop function private.result_identities(uuid);
+drop function private.results_limits();
+drop function private.report_check(integer[], integer[], integer, integer);
+drop function private.report_words(jsonb);
+drop table private.results, private.result_sharing, private.result_blocks, private.removed_results, private.used_checks, private.report_keys;
+alter table private.limits
+  drop constraint limits_results_fit,
+  drop column results_top_dps,
+  drop column results_player_teams,
+  drop column results_total_bytes;
+```
+
+### What a client can repeat for free
+
+`results_put` answers `kept`, `unchecked`, `lower`, `lower_unchecked` or `wrong_check`. It takes 60 results an hour and 5 wrong checks a day from one player. A call that ends in a refusal is undone as a whole, its own count with it, so a client of its own can repeat `bad_result`, `not_sharing`, `result_taken`, `results_blocked` and `too_many` without a limit. Such a call writes nothing that stays and tells nothing about a check's digits; it costs the database some milliseconds of its time (about 1 to 11 ms on a local test, the most for a body of 1 MB). A wrong check is `results_put`'s answer and not a refusal, so that it is counted. Reading the rankings has no limit of its own, as reading friends has none.
 
 ## Many players
 

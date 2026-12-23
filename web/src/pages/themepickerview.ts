@@ -1,4 +1,4 @@
-import { MOVING_THEMES, type ThemeName, type ThemeSetting } from '../theme.ts'
+import { MOVING_THEMES, SITE_THEME, type ThemeName, type ThemeSetting } from '../theme.ts'
 import { nextIndex } from '../ui/roving.ts'
 
 /** One tile of the theme picker (the themes design, section 2): the value it chooses, its name and its two words. */
@@ -128,6 +128,6 @@ export function choiceGoesTo(siteDemo: boolean): 'setting' | 'site' {
 
 /** The tile that shows as chosen: the setting, or in the site demo the visitor's choice; Parchment when there is none or it is unknown. */
 export function shownTheme(siteDemo: boolean, setting: ThemeSetting | undefined, visitor: ThemeSetting | null): ThemeSetting {
-  const chosen = siteDemo ? visitor : (setting ?? null)
+  const chosen = siteDemo ? (visitor ?? SITE_THEME) : (setting ?? null)
   return THEME_OPTIONS.find((option) => option.value === chosen)?.value ?? 'parchment'
 }

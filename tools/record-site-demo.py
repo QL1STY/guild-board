@@ -1,6 +1,6 @@
 """Records the demo core's answers for the site's browser demo.
 
-    uv run python tools/record-site-demo.py [--out web/site-demo/recording] [--demo-now 2026-10-13T08:00:00+00:00]
+    uv run python tools/record-site-demo.py [--out web/site-demo/recording] [--demo-now 2026-12-22T19:30:00+00:00]
 
 It starts the demo core on a new, empty data folder in the temp folder (with no way to the internet: a dead proxy, and its own
 profile folders), signs in the way the window does (the launch link's cookie), marks the risk statement read, waits for the first
@@ -33,7 +33,7 @@ from guildboard import characters
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "web" / "site-demo" / "recording"
-DEMO_NOW = "2026-10-13T08:00:00+00:00"
+DEMO_NOW = "2026-12-22T19:30:00+00:00"
 PICTURES = ROOT / "src" / "guildboard" / "characters" / "demo" / "pictures.json"
 
 Get = Callable[[str], Any]
@@ -50,6 +50,7 @@ PAGES: dict[str, tuple[str, ...]] = {
         "/api/next-up",  # the Next up widget
         "/api/endgame-resets",  # the Endgame resets widget
         "/api/calendar",  # the Calendar widget
+        "/api/online", "/api/friends",  # the Friends online widget
     ),
     "achievements": ("/api/timers", "/api/commissions"),
     "backlog": tuple(f"/api/backlog?sort={sort}" for sort in ("least", "closest", "game")),
@@ -64,9 +65,11 @@ PAGES: dict[str, tuple[str, ...]] = {
     "plan": ("/api/plan",),
     "codes": ("/api/codes",),
     "gallery": ("/api/gallery",),
+    "results": ("/api/results",),  # the demo's made-up results of the map's DPS test
     "settings": (
         "/api/synclog?limit=50", "/api/overlay", "/api/ledger", "/api/achievements?unlisted=true", "/api/backups",
         "/api/whats-new", "/api/notices", "/api/gallery",
+        "/api/phone",  # Phone, which the demo does not show
     ),
     "overlay": ("/api/overlay", "/api/layouts/overlay", "/api/board", "/api/timers", "/api/commissions", "/api/quick-timers",
                 "/api/next-up", "/api/endgame-resets", "/api/calendar"),
@@ -137,6 +140,16 @@ def _months(get: Get) -> list[str]:
     return [f"/api/stats/month?ym={month['ym']}" for month in get("/api/stats/month")["months"]]
 
 
+def _rankings(get: Get) -> list[str]:
+    """Both rankings of the Results page and each of their teams, as the page asks them with no filter."""
+    routes = []
+    for scope in ("friends", "everyone"):
+        listed = f"/api/results/ranking?scope={scope}&max="
+        routes.append(listed)
+        routes.extend(f"/api/results/ranking/team?scope={scope}&team={team['team']}&max=" for team in get(listed)["teams"])
+    return routes
+
+
 # The routes of the Endgame tab, which the core answers (and the interface asks for) only while the switch that shows it is on
 # (`characters.ENDGAME`, passed on to the core below).
 ENDGAME = ("/api/endgame?after=0", "/api/endgame?after=1")
@@ -153,6 +166,7 @@ EXPANDERS: dict[str, Callable[[Get], list[str]]] = {
     "overlay": _widgets,
     # The first rows of the history's rarity switch (PullsHistory.tsx); Show more's further pages are not recorded.
     "pulls": lambda get: ["/api/pulls/history?rank=4", "/api/pulls/history?rank=5"],
+    "results": _rankings,
     "stats": _stats,
 }
 
@@ -163,6 +177,7 @@ NOT_RECORDED = {
     "/api/art/": "a picture, read by the browser from HoYoverse's address (web/src/sitedemo.ts)",
     "/api/gallery/": "the gallery is off, and its pictures are the player's own",
     "/api/friends/": "a friend's picture, read from an address",
+    "/api/phone/status": "read by the phone app alone, from its own copy (web/src/phone/)",
     "/api/pulls/history": "the next page of the Pulls history: the first hundred rows are in /api/pulls, and the first of each rarity are recorded",
     "/api/commissions": "another day's or region's model that the page has no list of: those of each region are recorded",
 }
@@ -172,8 +187,19 @@ NOT_RECORDED = {
 # browser demo's transport refuses what a page sends (web/src/sitedemo.ts). A test reads the interface's source for any other path.
 WRITE_ONLY = (
     "/api/achievements/counter", "/api/achievements/group", "/api/achievements/stage", "/api/auth/", "/api/codes/redeem",
-    "/api/demo/open", "/api/online/", "/api/profile/pins", "/api/profile/sharing", "/api/sync/pause", "/api/sync/resume",
+    "/api/demo/open", "/api/online/", "/api/profile/pins", "/api/profile/sharing", "/api/results/hide", "/api/results/remove",
+    "/api/sync/pause", "/api/sync/resume",
 )
+
+
+# What the demo's settings are set to before it is recorded: the first run's consent, and both rankings of the results, so
+# that a visitor, who can press nothing, sees them.
+# The look of the site the visitor comes from, on a day of the season without its snow, which would hide what a page shows.
+SETTINGS = {
+    "risk_acknowledged": True, "results_share_friends": True, "results_share_everyone": True, "theme": "slate", "winter_decorations": False,
+}
+# The Board of the site's first picture (web/screens/site.spec.ts), which the visitor finds again in the demo.
+BOARD = ROOT / "tools" / "site-board.json"
 
 
 def recording_key(route: str) -> str:
@@ -343,7 +369,9 @@ def main(argv: list[str] | None = None) -> int:
         core, launch = start_core(data_dir, args.demo_now, shown, characters.VERDICT)
         try:
             get = Reader(launch)
-            get.send("PUT", "/api/settings", {"risk_acknowledged": True})
+            get.send("PUT", "/api/settings", SETTINGS)
+            revision = get("/api/layouts/board")["revision"]
+            get.send("PUT", "/api/layouts/board", {"revision": revision, "widgets": json.loads(BOARD.read_text(encoding="utf-8"))})
             settled(get)
             by_page = record(get, args.out, scrub={str(data_dir): "Guild Board's data folder"}, endgame=shown)
             icons = icon_addresses(data_dir / "guildboard.db")

@@ -108,7 +108,7 @@ export function Plate({ live, status }: { live: Live; status: Status }) {
   const action = view.action
   return (
     <div ref={panel.scope} className="gb-plate-wrap">
-      <div className="gb-plate" data-testid="plate">
+      <div className="gb-plate" data-testid="plate" data-tour="plate">
         {resin !== null && (
           <div className="gb-plate-cell gb-plate-resin" title={resin.title ?? undefined}>
             <Picture src="/api/icon/static.resin" sign="moon" className="gb-plate-ico gb-resin-ico" />
@@ -165,6 +165,7 @@ export function Plate({ live, status }: { live: Live; status: Status }) {
         <Panel
           label="Sync"
           testId="sync-panel"
+          tour="plate"
           className="gb-pop-plate"
           opener={panel.opener}
           scope={panel.scope}

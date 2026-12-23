@@ -67,6 +67,8 @@ def _notes(store: Store, server: str, now: datetime) -> dict[str, Any] | None:
         "read_at": iso(read_at),
         "read_today": read_day == today,  # since the daily reset: the commissions are today's
         "read_this_week": week_start(read_day) == week_start(today),  # since Monday's reset: the boss discounts
+        "resin": int(doc["resin"]),
+        "resin_max": int(doc["resin_max"]),
         "resin_full_at": doc.get("resin_full_at"),
         "expeditions": None if expeditions is None else [_expedition(expedition) for expedition in expeditions],
         "expeditions_max": int(doc.get("expeditions_max", 0)),

@@ -42,6 +42,10 @@ test('the set holds the signs of spec 7.2, each once, and the Pulls widgets\' fi
       ...['next', 'calendar', 'tower'],
       // The widgets polish: the flag of an event in Next up, and the three endgame modes' own signs.
       ...['flag', 'abyss', 'theater', 'stygian'],
+      // Settings' Phone group (the phone plan, Task 9).
+      'phone',
+      // The Results page (results plan, part C): a target.
+      'target',
     ].sort(),
   )
 })

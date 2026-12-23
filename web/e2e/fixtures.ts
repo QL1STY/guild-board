@@ -75,6 +75,8 @@ type Options = {
   mode: 'demo' | 'live'
   /** false marks the risk statement as read, so that a test starts on the dashboard. */
   firstRun: boolean
+  /** The first tour may start by itself, as for a new player. Every other test begins with it seen. */
+  tour: boolean
   /** The instant the demo core starts at; the Characters tests start it on a Sunday morning (2026-10-25). */
   demoNow: string
   /**
@@ -114,6 +116,7 @@ function firstLine(child: ChildProcess): Promise<string> {
 export const test = base.extend<Options & { core: Core; api: Api }>({
   mode: ['demo', { option: true }],
   firstRun: [false, { option: true }],
+  tour: [false, { option: true }],
   demoNow: [DEMO_NOW, { option: true }],
   endgame: [true, { option: true }],
   bigArt: [false, { option: true }],
@@ -171,7 +174,7 @@ export const test = base.extend<Options & { core: Core; api: Api }>({
     }
   },
 
-  api: async ({ context, core, firstRun }, use) => {
+  api: async ({ context, core, firstRun, tour }, use) => {
     const call = async <T>(method: 'get' | 'post' | 'put', route: string, body?: unknown): Promise<T> => {
       const options = body === undefined ? {} : { data: body }
       const response = await context.request[method](core.origin + route, options)
@@ -191,7 +194,7 @@ export const test = base.extend<Options & { core: Core; api: Api }>({
     // The page shares its cookies with these requests: this sets the session for both.
     await context.request.get(core.launch, { maxRedirects: 0 })
     await settled() // the sync that runs at start-up is over before a test begins
-    if (!firstRun) await call('put', '/api/settings', { risk_acknowledged: true })
+    await call('put', '/api/settings', { tour_seen: !tour, ...(firstRun ? {} : { risk_acknowledged: true }) })
     await use({
       get: (route) => call('get', route),
       post: (route, body) => call('post', route, body),

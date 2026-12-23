@@ -19,7 +19,7 @@ import {
   type WindowOptions,
   zoomFor,
 } from '../src/dashboard.js'
-import { readPlacement, type Bounds } from '../src/placement.js'
+import { readPlacement, type Bounds, writePlacement } from '../src/placement.js'
 
 const LINK = 'http://127.0.0.1:51234/?t=made-up-launch-token'
 const ORIGIN = 'http://127.0.0.1:51234'
@@ -220,6 +220,11 @@ afterEach(() => {
   rmSync(folder, { recursive: true, force: true })
 })
 
+/** The window was left maximized on the second display, 2,560 wide. */
+function leftMaximized(): void {
+  writePlacement(join(folder, 'window.json'), { ...WORK[1], maximized: true })
+}
+
 function make(overrides: Partial<DashboardDeps> = {}): Dashboard {
   return new Dashboard({
     link: LINK,
@@ -306,11 +311,11 @@ test('the page cannot change the title', () => {
   expect(event.preventDefault).toHaveBeenCalledOnce()
 })
 
-test('the first time it opens maximized on the second display, then where it was left', () => {
+test('the first time it opens in the usual size on the second display, then where it was left', () => {
   const first = make()
   first.open()
-  expect(windows[0].options).toMatchObject({ x: 3440, y: 0, width: 2560, height: 1400 })
-  expect(windows[0].calls).toContain('maximize')
+  expect(windows[0].options).toMatchObject({ x: 3892, y: 88, width: 1656, height: 1224 })
+  expect(windows[0].calls).not.toContain('maximize')
   expect(windows[0].calls).toContain('show')
   windows[0].normal = { x: 3500, y: 60, width: 1640, height: 1100 }
   windows[0].maximized = false
@@ -332,10 +337,11 @@ test('open brings a minimized window back and focuses it', () => {
 })
 
 test('zoom follows the width on every resize, and after every load', () => {
+  leftMaximized()
   const dashboard = make()
   dashboard.open()
   const win = windows[0]
-  expect(win.webContents.zoomNow).toBeCloseTo(2560 / 1640, 10) // the first-run window is 2,560 wide
+  expect(win.webContents.zoomNow).toBeCloseTo(2560 / 1640, 10) // it is 2,560 wide
   win.width = 2460
   win.emit('resize')
   expect(win.webContents.zoomNow).toBe(1.5)
@@ -401,6 +407,7 @@ function maximizeAgain(win: FakeWindow): void {
 }
 
 test('a window and a maximized window each draw at their own saved size', () => {
+  leftMaximized()
   const { dashboard } = sized(100, 80)
   dashboard.open()
   expect(windows[0].webContents.zoomNow).toBeCloseTo(FULL * 0.8, 12)
@@ -412,6 +419,7 @@ test('a window and a maximized window each draw at their own saved size', () => 
 })
 
 test('the core hears whether the window is maximized: when it is made, and each time that changes', () => {
+  leftMaximized()
   const told: boolean[] = []
   const dashboard = make({ reportMaximized: (maximized) => told.push(maximized) })
   dashboard.open()
@@ -429,6 +437,7 @@ test('the core hears whether the window is maximized: when it is made, and each 
 })
 
 test('a maximized window that is minimized changes nothing: no zoom, no report, no move of the map views', () => {
+  leftMaximized()
   const told: boolean[] = []
   const resized: number[] = []
   const dashboard = make({ reportMaximized: (maximized) => told.push(maximized), pageSize: (maximized) => (maximized ? 80 : 100) })
@@ -462,6 +471,7 @@ test('a maximized window that is minimized changes nothing: no zoom, no report, 
 })
 
 test('a maximize alone, before any resize, takes the other size', () => {
+  leftMaximized()
   const { dashboard } = sized(110, 80)
   dashboard.open()
   windows[0].maximized = false
@@ -473,6 +483,7 @@ test('a maximize alone, before any resize, takes the other size', () => {
 })
 
 test('Ctrl and - in the window makes the page a step smaller at once, keeps the press from the page, and saves it', async () => {
+  leftMaximized()
   const { dashboard, saves } = sized()
   const seen: number[] = []
   dashboard.onResized(() => seen.push(dashboard.zoom()))
@@ -488,6 +499,7 @@ test('Ctrl and - in the window makes the page a step smaller at once, keeps the 
 })
 
 test('a step changes the size of the state the window is in, and leaves the other', async () => {
+  leftMaximized()
   const { dashboard, saved, saves } = sized()
   dashboard.open()
   const contents = windows[0].webContents
@@ -522,6 +534,7 @@ test('another key reaches the page untouched', () => {
 })
 
 test('Ctrl and the mouse wheel step the size as + and - do', async () => {
+  leftMaximized()
   const { dashboard, saves } = sized()
   dashboard.open()
   windows[0].webContents.emit('zoom-changed', {}, 'in')
@@ -531,6 +544,7 @@ test('Ctrl and the mouse wheel step the size as + and - do', async () => {
 })
 
 test('one turn of the wheel is one step, though the engine asks twice for it at once', async () => {
+  leftMaximized()
   const { dashboard, saves } = sized()
   dashboard.open()
   const contents = windows[0].webContents
@@ -547,6 +561,7 @@ test('one turn of the wheel is one step, though the engine asks twice for it at 
 })
 
 test('a step that goes nowhere saves nothing: Ctrl and 0 at 100, Ctrl and - at the smallest', async () => {
+  leftMaximized()
   const { dashboard, saves } = sized()
   dashboard.open()
   windows[0].webContents.emit('before-input-event', { preventDefault: vi.fn() }, press('0', 'Digit0'))
@@ -559,6 +574,7 @@ test('a step that goes nowhere saves nothing: Ctrl and 0 at 100, Ctrl and - at t
 })
 
 test('the saves go one after another, and an older saved size does not take the page back meanwhile', async () => {
+  leftMaximized()
   const { dashboard, saved, saves } = sized()
   dashboard.open()
   const contents = windows[0].webContents
@@ -584,6 +600,7 @@ test('the saves go one after another, and an older saved size does not take the 
 })
 
 test('a size chosen in Settings takes the open window there, and the map views follow', () => {
+  leftMaximized()
   const { dashboard, saved } = sized()
   const seen: number[] = []
   dashboard.onResized(() => seen.push(dashboard.zoom()))
@@ -600,6 +617,7 @@ test('a size chosen in Settings takes the open window there, and the map views f
 })
 
 test('a size chosen while the window is closed is the one it opens at', () => {
+  leftMaximized()
   const { dashboard, saved } = sized()
   saved.maximized = 110
   dashboard.pageSizeChanged()
@@ -608,6 +626,7 @@ test('a size chosen while the window is closed is the one it opens at', () => {
 })
 
 test('a save that fails is told in the log, and the page goes back to the saved size', async () => {
+  leftMaximized()
   const { dashboard, saves, warnings } = sized()
   dashboard.open()
   windows[0].webContents.emit('before-input-event', { preventDefault: vi.fn() }, press('+', 'NumpadAdd'))

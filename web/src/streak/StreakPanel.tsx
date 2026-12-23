@@ -83,6 +83,7 @@ export function StreakCell({ live, status, onOpen }: { live: Live; status: Statu
         <Panel
           label="Commission streak"
           testId="streak-panel"
+          tour="plate"
           className={risk ? 'gb-pop-streak gb-risk' : 'gb-pop-streak'}
           opener={panel.opener}
           scope={scope}

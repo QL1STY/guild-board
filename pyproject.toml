@@ -1,6 +1,6 @@
 [project]
 name = "guildboard"
-version = "2.3.0"
+version = "3.0.0"
 description = "Personal Genshin Impact companion: backlog, stats, goals and pull planning."
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -37,3 +37,5 @@ testpaths = ["tests"]
 pythonpath = ["tests"]
 asyncio_mode = "auto"
 addopts = "-q"
+# A whole run leaves about 2 GB of test folders in Temp, and pytest keeps the last three runs': keep only failed tests'.
+tmp_path_retention_policy = "failed"

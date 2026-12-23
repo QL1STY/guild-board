@@ -146,7 +146,7 @@ describe('where a choice goes', () => {
     expect(shownTheme(false, 'dusk', 'mist')).toBe('dusk')
     expect(shownTheme(false, undefined, null)).toBe('parchment')
     expect(shownTheme(true, 'dusk', 'mist')).toBe('mist')
-    expect(shownTheme(true, 'dusk', null)).toBe('parchment')
+    expect(shownTheme(true, 'dusk', null)).toBe('slate') // the site's own look, until the visitor chooses
   })
 
   it('shows an unknown word as Parchment', () => {

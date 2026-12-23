@@ -80,6 +80,24 @@ def test_the_routes_that_depend_on_an_answer_are_made_from_it(tool):
     assert "/api/stats/year" in stats and "/api/stats/year?year=2025" in stats and "/api/stats/year?year=2026" in stats
 
 
+def test_the_results_page_is_recorded_and_its_changes_are_not(tool):
+    assert tool.PAGES["results"] == ("/api/results",)
+    assert {"/api/results/hide", "/api/results/remove"} <= set(tool.WRITE_ONLY)
+
+
+def test_both_rankings_are_recorded_team_by_team_with_the_switches_on(tool):
+    teams = {"state": "ok", "teams": [{"team": "1-2"}, {"team": "3"}]}
+    get = {
+        "/api/results/ranking?scope=friends&max=": teams, "/api/results/ranking?scope=everyone&max=": teams,
+    }.__getitem__
+    assert tool.routes_of("results", get)[-6:] == [
+        "/api/results/ranking?scope=friends&max=", "/api/results/ranking/team?scope=friends&team=1-2&max=",
+        "/api/results/ranking/team?scope=friends&team=3&max=", "/api/results/ranking?scope=everyone&max=",
+        "/api/results/ranking/team?scope=everyone&team=1-2&max=", "/api/results/ranking/team?scope=everyone&team=3&max=",
+    ]
+    assert tool.SETTINGS["results_share_friends"] is True and tool.SETTINGS["results_share_everyone"] is True
+
+
 def test_the_endgame_is_recorded_only_while_the_core_shows_it(tool):
     get = {"/api/characters": {"entries": []}}.__getitem__
     assert "/api/endgame?after=1" not in tool.routes_of("characters", get, False)
@@ -113,6 +131,7 @@ def _recorded(tool) -> set[str]:
         routes.update(page_routes)
     routes.update(tool.ENDGAME)
     routes.update({"/api/achievements", "/api/commissions", "/api/widgets", "/api/characters", "/api/friends", "/api/map/tabs", "/api/layouts"})
+    routes.update(tool._rankings(lambda path: {"teams": [{"team": "1-2-3-4"}]}))
     return {re.split(r"[?]", route, maxsplit=1)[0] for route in routes}
 
 
@@ -181,9 +200,13 @@ def test_a_recording_holds_every_route_of_every_page_and_nothing_of_this_machine
             json.loads(file.read_text(encoding="utf-8"))
     # The answers a visitor sees first.
     status = json.loads((out / f"{tool.recording_key('/api/status')}.json").read_text(encoding="utf-8"))
-    assert status["mode"] == "demo" and status["now"].startswith("2026-10-13T08:")
+    assert status["mode"] == "demo" and status["now"].startswith("2026-12-22T19:")
     settings = json.loads((out / f"{tool.recording_key('/api/settings')}.json").read_text(encoding="utf-8"))
     assert settings["risk_acknowledged"] is True
+    # The visitor finds the site's own look and Board again.
+    assert settings["theme"] == "slate" and settings["winter_decorations"] is False
+    board = json.loads((out / f"{tool.recording_key('/api/layouts/board')}.json").read_text(encoding="utf-8"))
+    assert [widget["id"] for widget in board["widgets"]] == [widget["id"] for widget in json.loads(tool.BOARD.read_text(encoding="utf-8"))]
     # Pinned, as the Achievements page asks for it once it is on a category, holds the pinned achievements.
     pinned = json.loads((out / f"{tool.recording_key('/api/achievements?view=left&category=0&pinned=true')}.json").read_text(encoding="utf-8"))
     assert pinned["query"]["pinned"] is True and pinned["pinned"] == len(pinned["groups"]) > 0

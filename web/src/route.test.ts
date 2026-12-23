@@ -32,6 +32,9 @@ test('a page has one address', () => {
 test('the Pulls page has its title', () => {
   expect(PAGE_TITLES.pulls).toBe('Pulls')
   expect(PAGE_TITLES.ledger).toBe('Ledger')
+  expect(PAGE_TITLES.results).toBe('Results')
+  expect(pageOf('#/results')).toBe('results')
+  expect(hashOf('results')).toBe('#/results')
 })
 
 test("the Achievements page's special categories have addresses of their own", () => {

@@ -93,7 +93,8 @@ test('the options: 12 hours, seconds, the date and the server change what the st
   await expect(frame).not.toContainText('Server')
   await sheet.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
-  expect((await layoutOf(api)).widgets[0].settings).toEqual({ style: 'digital', twelve: true, seconds: true, date: false, server: false })
+  // Done closes once the core has kept the layout, a moment after the press.
+  await expect.poll(async () => (await layoutOf(api)).widgets[0].settings).toEqual({ style: 'digital', twelve: true, seconds: true, date: false, server: false })
 })
 
 test('a style that cannot show an option greys its switch and says why', async ({ page, api }) => {

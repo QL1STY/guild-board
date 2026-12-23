@@ -42,6 +42,8 @@ import { Overlay, type OverlayWindowLike, type ScreenLike } from './overlay.js'
 import { appIconPath, dataFolder, coreCommand } from './paths.js'
 import { aliveByTasklist, imageNameOf, pidFile, readPid, removePidIfMine, tryWritePid } from './pid.js'
 import type { CallName, CoreEvent, Settings } from './protocol.js'
+import { resultReader } from './reader.js'
+import { ResultKey } from './result.js'
 import { themeOf, themeSourceOf } from './theme.js'
 import { errorName, ShellLog } from './shelllog.js'
 import { applyStartWithWindows, isStandardFolder, startupShortcut, type StartupDeps } from './startup.js'
@@ -124,6 +126,7 @@ async function main(): Promise<void> {
   let dashboardWindow: BrowserWindow | null = null
   let mapHost: MapHost | null = null
   let overlay: Overlay | null = null
+  let resultKey: ResultKey | null = null
   let tray: Tray | null = null
   let trayMenu: TrayMenu | null = null
   let notifier: Notifier | null = null
@@ -213,6 +216,7 @@ async function main(): Promise<void> {
     if (ending) return
     ending = true // before the alert: it is modal, and the core's end can arrive while it is open
     try {
+      guarded('result key stop', () => resultKey?.stop())
       guarded('overlay stop', () => overlay?.stop())
       guarded('window close', () => dashboard?.destroy())
       guarded('map close', () => mapHost?.dispose())
@@ -365,7 +369,13 @@ async function main(): Promise<void> {
         if (previous === null || previous.start_with_windows !== settings.start_with_windows) {
           applyStartWithWindows(settings.start_with_windows, standardFolder, startupDeps)
         }
-        overlay?.applySettings(settings)
+        const next = settings
+        // The key that reads a result lets go before the overlay asks for its own, so the two can change places.
+        if (resultKey === null) overlay?.applySettings(next)
+        else {
+          resultKey.apply(next, () => overlay?.applySettings(next))
+          overlay?.tellCore() // always: what the overlay said between the two had the key let go of
+        }
         dashboard?.pageSizeChanged()
         // The dark looks (Midnight, Slate, Dusk and the dark nations) darken the title bar; the other settings leave it to Windows.
         nativeTheme.themeSource = themeSourceOf(settings.theme)
@@ -506,29 +516,42 @@ async function main(): Promise<void> {
       () => warn('The map tabs could not be read.'),
     )
 
-    // The overlay is for the game, and so is its hotkey: a demo takes no key from the player.
+    // The overlay is for the game, and so are its hotkey and the key that reads a result: a demo takes no key from the
+    // player, and so takes no picture of the screen.
     if (!args.demo) {
-      const hotkey = new Hotkey(
-        (accelerator, cb) => globalShortcut.register(accelerator, cb),
-        (accelerator) => globalShortcut.unregister(accelerator),
-      )
+      const newHotkey = (): Hotkey =>
+        new Hotkey(
+          (accelerator, cb) => globalShortcut.register(accelerator, cb),
+          (accelerator) => globalShortcut.unregister(accelerator),
+        )
       overlay = new Overlay(
         {
           createWindow: (options) => new BrowserWindow(options) as unknown as OverlayWindowLike,
           icon: appIcon,
           screen: screen as unknown as ScreenLike,
-          hotkey,
+          hotkey: newHotkey(),
           report: (displays, hotkeyState) => {
-            call('overlay_shell', { displays, hotkey_state: hotkeyState }).catch(() => warn('The overlay’s report could not be told to the core.'))
+            call('overlay_shell', { displays, hotkey_state: hotkeyState, results_hotkey_state: resultKey?.state ?? 'none' }).catch(() => warn('The overlay’s report could not be told to the core.'))
           },
           anyWindowFocused: () => BaseWindow.getFocusedWindow() !== null,
           openExternal: (url) => void shell.openExternal(url),
+          readResult: () => resultKey?.press(),
           warn,
         },
         link,
       )
       if (settings !== null) overlay.applySettings(settings)
       overlay.start()
+      const over = overlay
+      resultKey = new ResultKey({
+        hotkey: newHotkey(),
+        hideOverlay: () => over.hideForPicture(),
+        display: () => over.display(),
+        read: resultReader(join(app.getAppPath(), 'dist', 'reader-worker.js')),
+        call,
+        warn,
+      })
+      if (settings !== null && resultKey.apply(settings)) overlay.tellCore()
       game.attach((running) => overlay?.setGameRunning(running)) // what a `game` event said before the overlay existed
       call('game_running').then(
         (running) => game.answered(running === true), // an event heard meanwhile is newer

@@ -135,6 +135,8 @@ export type Settings = {
   start_with_windows: boolean
   risk_acknowledged: boolean
   tray_hint_shown: boolean
+  /** The first tour was shown on this PC, or was not needed. A core or recording from before 3.0 lacks it. */
+  tour_seen?: boolean
   /** The region the Daily commissions open on. */
   commission_region: Region
   fishing_rule: FishingRule
@@ -142,6 +144,12 @@ export type Settings = {
   notifications: boolean
   /** The overlay's hotkey as text, such as "Ctrl+Alt+G" (spec 14.1). */
   overlay_hotkey: string
+  /** Reading a result from the screen, and its key (the Results plan, R4). A core or recording from before lacks both. */
+  results_enabled: boolean
+  results_hotkey: string
+  /** Results shared with friends and with everyone (contract Q4). A core or recording from before lacks both. */
+  results_share_friends?: boolean
+  results_share_everyone?: boolean
   /** The name of the display the overlay covers; "" is the main display. */
   overlay_display: string
   /** How opaque the pinned widgets are over the game, from 50 to 100. */
@@ -535,6 +543,9 @@ export type BoardModel = {
     read_today: boolean
     /** Read since Monday's reset: the boss discounts are this week's. */
     read_this_week: boolean
+    /** As read, and it may be above the maximum. How much there is now is the status's to say, and on the phone resinView's. */
+    resin: number
+    resin_max: number
     resin_full_at: string | null
     /** Null for notes read before plan 2A-3 kept them. */
     expeditions: null | { icon: string | null; back_at: string | null }[]
@@ -1297,3 +1308,19 @@ export type CalendarModel = {
   /** The wiki the upcoming dates came from, for the foot, where an event has them. */
   upcoming_from: string | null
 }
+
+/** `GET /api/phone` (phone/service.py): Settings' Phone group, hidden where `shown` is false. */
+export type PhoneView = {
+  shown: boolean
+  state: 'off' | 'on' | 'paused' | 'signed_out'
+  phones: { id: string; name: string; since: string; last_seen: string | null }[]
+  sent_at: string | null
+  bytes: number | null
+  waiting: boolean
+  message: string | null
+  /** The account's copy is another PC's: turning Phone on here asks first. */
+  elsewhere: boolean
+}
+
+/** `POST /api/phone/connect`: the text of the QR code, which holds the copy's key, when it stops working, and the ids of the phones there before it. */
+export type PhoneCode = { code: string; until: string; phones: string[] }

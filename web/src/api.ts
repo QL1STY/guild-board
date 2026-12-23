@@ -37,13 +37,13 @@ export const ANSWER_WITHIN_MS = 15_000
 
 /**
  * How long the page waits where the core's answer waits on the internet or on a large file: the online account's requests
- * (online, profile, friends), the check for a new achievement list, the claim of the daily check-in and a restore. The core's
+ * (online, phone, profile, friends), the check for a new achievement list, the claim of the daily check-in and a restore. The core's
  * own requests there give up after 20 to 30 seconds a step (netpolicy.py), and a sync takes several steps, so the core says
  * why first.
  */
 export const SLOW_ANSWER_WITHIN_MS = 120_000
 
-const SLOW_PATHS = /^\/api\/(online|profile|friends|achievements\/list\/check|checkin\/claim|backup\/restore)(?=[/?]|$)/
+const SLOW_PATHS = /^\/api\/(online|phone|profile|friends|achievements\/list\/check|checkin\/claim|backup\/restore)(?=[/?]|$)/
 
 /** How long the page waits for the answer to a request to `path`. */
 export function answerWithin(path: string): number {

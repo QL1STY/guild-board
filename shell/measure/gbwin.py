@@ -237,6 +237,9 @@ class Demo:
         arguments = launch_arguments(RUNS / f"electron-{name}", switches)
         self.started = time.time()
         (RUNS / f"electron-{name}").mkdir(parents=True, exist_ok=True)
+        settings = RUNS / f"electron-{name}" / "settings.json"
+        if not settings.exists():
+            settings.write_text('{"tour_seen": true}', encoding="utf-8")  # the first tour would lie over what is measured
         self.process = subprocess.Popen(
             [str(APP), *arguments],
             cwd=APP.parent, env=_clean_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

@@ -1,15 +1,19 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import '../styles/overlay.css'
-import { type Live, useModel } from '../live.ts'
+import { type HeardResult, type Live, useModel } from '../live.ts'
+import type { Results } from '../resultstypes.ts'
 import type { OverlayStatus, Widget } from '../types.ts'
 import { Refusal } from '../ui/changes.tsx'
 import { Sign } from '../ui/Sign.tsx'
 import { widgetType } from '../widgets/registry.ts'
 import { type Arrangement, ArrangementGrid, HELP, useArrangement } from './Arrangement.tsx'
 import { OverlayLines } from './OverlayLines.tsx'
+import { facesOf, ResultToast } from './results/ResultToast.tsx'
+import { said } from './results/resultsview.ts'
 
 /** The closed overlay's address, which Close and Escape set: the shell watches it and lets the clicks through again. */
 const CLOSED = '#/overlay'
+const READ = '#/overlay/read' // the shell closes the overlay, takes one picture of the screen and reads the result in it
 /** What the pin says when the pointer rests on it, in Edit and on a pinned widget's heading. */
 const PIN_TIP = 'Shows over the game while the overlay is closed'
 
@@ -29,6 +33,12 @@ function PinTool({ widget, arrangement }: { widget: Widget; arrangement: Arrange
       <Sign name="pin" />
     </button>
   )
+}
+
+/** What a reading gave (the Results plan, R6), with the team's faces as the results have them. */
+function Read({ live, result, hotkey }: { live: Live; result: HeardResult; hotkey: string }) {
+  const { data } = useModel<Results>('/api/results', live.version)
+  return <ResultToast said={said(result)} team={facesOf(result.characters, data?.teams ?? [])} keys={data?.hotkey ?? hotkey} />
 }
 
 /** The pin sign after a pinned widget's name, while the overlay is open. */
@@ -57,7 +67,8 @@ export function Overlay({ live, open }: { live: Live; open: boolean }) {
   const arrangement = useArrangement('overlay', live, area, { editable: open, bounded: true })
   const status = useModel<OverlayStatus>('/api/overlay', live.version)
   const { current, editing, startEdit, done, stopEdit, saving } = arrangement
-  useEffect(() => {
+  // With the draw that ends Edit, not after it: an Escape pressed as the bar comes back would be lost.
+  useLayoutEffect(() => {
     if (!open || editing) return undefined
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
@@ -94,6 +105,11 @@ export function Overlay({ live, open }: { live: Live; open: boolean }) {
               </div>
             ) : (
               <div className="ov-buttons">
+                {settings.results_enabled === true && (
+                  <button type="button" className="gb-btn quiet" onClick={() => (window.location.hash = READ)}>
+                    Read result
+                  </button>
+                )}
                 <button type="button" className="gb-btn quiet" aria-disabled={current === null} onClick={startEdit}>
                   Edit
                 </button>
@@ -110,6 +126,9 @@ export function Overlay({ live, open }: { live: Live; open: boolean }) {
             <Refusal text={arrangement.refusal} />
           </section>
         )}
+        <div role="status">
+          {live.mapResult && <Read live={live} result={live.mapResult} hotkey={settings.results_hotkey ?? 'Ctrl+Alt+R'} />}
+        </div>
         {settings.overlay_lines && <OverlayLines lines={live.lines} />}
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">

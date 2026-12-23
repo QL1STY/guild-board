@@ -42,7 +42,7 @@ def test_the_readme_says_fan_made_links_the_download_the_site_and_the_demo_and_s
     # The pictures are the site's, taken from the demo's made-up account; none is kept in this repository.
     pictures = re.findall(r'<img src="([^"]+)"', text)
     assert pictures and all(picture.startswith(SHOTS) for picture in pictures), pictures
-    assert {"board.png", "pulls.png", "achievements.png", "stats.png", "overlay.png"} <= {p.removeprefix(SHOTS) for p in pictures}
+    assert {"board-slate.webp", "results-slate.webp", "pulls-slate.webp", "achievements-slate.webp", "ledger-slate.webp", "overlay.webp"} <= {p.removeprefix(SHOTS) for p in pictures}
     for name in ("LICENSE", "PRIVACY.md", "THIRD-PARTY-NOTICES.txt", "CONTRIBUTING.md", "docs/ARCHITECTURE.md"):
         assert f"]({name})" in text, name
         assert (ROOT / name).is_file(), name

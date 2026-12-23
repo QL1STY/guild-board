@@ -35,7 +35,8 @@ if (!existsSync(join(core, 'guildboard-core.exe'))) {
   console.error(`${core} holds no guildboard-core.exe.`)
   process.exit(2)
 }
-if (!existsSync(join(shellRoot, 'dist', 'main.js'))) {
+// The thread that reads a result, and the reader the build copies in from the interface, go into the asar with dist/.
+if (!['main.js', 'reader-worker.js', join('results', 'report.js')].every((file) => existsSync(join(shellRoot, 'dist', file)))) {
   console.error('shell/dist is not built. Run npm run build in shell first.')
   process.exit(2)
 }

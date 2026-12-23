@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The rail's slate of web/src/styles/tokens.css: the icon, the splash and the ground before the page is drawn. -->
+    <color name="gb_slate">#3B4255</color>
+</resources>

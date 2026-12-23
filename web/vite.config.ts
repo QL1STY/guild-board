@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vitest/config'
 
@@ -27,8 +28,32 @@ function wideViewport(): Plugin {
   }
 }
 
+/**
+ * The phone app (`npm run build:phone`, mode `phone`): web/phone.html alone, into dist-phone, whose page is index.html, as
+ * Capacitor wants it. No other build holds any of src/phone/. Beside it goes old.html, the page a phone shows whose Android
+ * System WebView is too old for the app (phone/capacitor.config.ts); it is written here so that nothing newer gets into it.
+ */
+function phonePage(): Plugin {
+  return {
+    name: 'phone-page',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const page = bundle['phone.html']
+      if (page) page.fileName = 'index.html'
+      this.emitFile({ type: 'asset', fileName: 'old.html', source: readFileSync('src/phone/old.html', 'utf8') })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const site = mode === 'site-demo'
+  if (mode === 'phone') {
+    return {
+      plugins: [react(), phonePage()],
+      base: '/',
+      build: { outDir: 'dist-phone', emptyOutDir: true, assetsInlineLimit: 0, modulePreload: { polyfill: false }, rollupOptions: { input: 'phone.html' } },
+    }
+  }
   return {
     plugins: site ? [react(), noReferrer(), wideViewport()] : [react()],
     base: site ? SITE_DEMO_BASE : '/',

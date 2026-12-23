@@ -1,0 +1,65 @@
+{
+  "about": "Test vectors of the phone copy (plan C1 and C4), made with Node. The key is 00 01 02 ... 1f and is used nowhere else.",
+  "nist": [
+    {
+      "name": "GCM spec test case 14",
+      "key": "0000000000000000000000000000000000000000000000000000000000000000",
+      "nonce": "000000000000000000000000",
+      "aad": "",
+      "plain": "00000000000000000000000000000000",
+      "sealed": "cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919"
+    },
+    {
+      "name": "GCM spec test case 16",
+      "key": "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308",
+      "nonce": "cafebabefacedbaddecaf888",
+      "aad": "feedfacedeadbeeffeedfacedeadbeefabaddad2",
+      "plain": "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+      "sealed": "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f66276fc6ece0f4e1768cddf8853bb2d551b"
+    }
+  ],
+  "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "content": "c1b01934ce2a66e58d3b234c8fc416aa123499d3d04d017d486a819d67061768",
+  "names": "4375212f67ee8c4be988109e6d5f1ba76217195123e5054fe15213cc7fa6a61e",
+  "routes": [
+    {
+      "route": "/api/board",
+      "name": "154c76662d3a59dfcaa1dc6490ac63852b2bce259c0e4305735eb5cbbc464afa"
+    },
+    {
+      "route": "/api/characters/10000089",
+      "name": "d969840550825a506df5bb7e155b492ff46e7da1f9d2595e24f969935f9f4fb0"
+    }
+  ],
+  "sealed": [
+    {
+      "about": "154c76662d3a59dfcaa1dc6490ac63852b2bce259c0e4305735eb5cbbc464afa",
+      "value": {
+        "answer": {
+          "resin": 108,
+          "name": "Łucja ✦"
+        }
+      },
+      "packed": "H4sIAAAAAAAACqtWSswrLk8tUrKqVipKLc7MU7IyNLDQUcpLzE1VslI62lianJWo8GjOMqXaWgAiQx4BLAAAAA==",
+      "sha256": "f756dc6115aa8fc706fead0c79471538f87abb99ca289718c697ea24eb65d408",
+      "nonce": "0102030405060708090a0b0c",
+      "sealed": "AQIDBAUGBwgJCgsMdWD+S1It+AdrWsKJjW0kYTximPGGPpZUnEaMxpMlb1QYoxIAl6n4a8Lkk9EnZiLEMOwTBbD56uzbQWb+aeAYacrbB4DBc5pMQgXfI+rz/PY="
+    },
+    {
+      "about": "manifest:7",
+      "value": {
+        "format": 1,
+        "number": 7,
+        "parts": {}
+      },
+      "packed": "H4sIAAAAAAAACqtWSssvyk0sUbIy1FHKK81NSi1SsjLXUSpILCopVrKqrq0FAHFaDX4iAAAA",
+      "sha256": "bd113ebe2127f8a1104d412e1d946b1a5774a060b5691662c6501b7bc5cf7369",
+      "nonce": "1112131415161718191a1b1c",
+      "sealed": "ERITFBUWFxgZGhscY524YElKNffwBvePoPD/k8wcGjHtxklZ0i7zceru5QMakDB3aU90E4Bk53WpMZsTjn+ctH0dYdOvAPRxseIF1TA+GsLXYA=="
+    }
+  ],
+  "pair": {
+    "code": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0",
+    "text": "GB1:P:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh___v38-_r5-Pf29fTz8vHw7-7t7Ovq6ejn5uXk4-Lh4A"
+  }
+}

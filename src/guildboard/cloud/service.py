@@ -19,6 +19,7 @@ from guildboard.cloud.models import (
     NOT_A_FRIEND, NOT_CHANGED, NOT_READ, SENTENCES, SIGN_IN_AGAIN, SIGN_IN_FIRST, UID_TAKEN, OnlineRefused, age_of,
     build_compare, build_friends, check_pins, refusal,
 )
+from guildboard.cloud.results import Results, ResultsSeam, empty_team, empty_teams
 from guildboard.cloud.session import CloudSession, CloudStore
 from guildboard.cloud.signin import FALLBACK_NAME, WaitingSignIn, discord_name, tag_name
 from guildboard.cloud.sync import Sync, SyncSeam, events_of
@@ -31,6 +32,11 @@ log = logging.getLogger(__name__)
 
 NO_BROWSER = "The browser could not be opened. Try again."
 NOT_FINISHED = "Signing in did not finish. Try again."
+# A switch of the results that could not be turned off (the plan of the Results page, part 2): it stays on, and says why.
+NOT_TAKEN = "Your results were not taken down. Try again later."
+NOT_TAKEN_OFFLINE = "Your results were not taken down, because the server could not be reached. Try again later."
+NOT_TAKEN_SIGNED_OUT = "Your results were not taken down, because you are signed out. Sign in first."
+NOT_TAKEN_LOST = "Your results were not taken down. Sign in again first."
 NOT_DELETED = "Your online data was not deleted. Try again later."
 NOT_DELETED_OFFLINE = "Your online data was not deleted, because the server could not be reached. Try again later."
 NOT_DELETED_LOST = "Your online data was not deleted. Sign in again first."
@@ -69,6 +75,7 @@ class Local:
     server: Callable[[], str] = str
     today: Callable[[], date] = date.today  # the game day, which the server's reset begins
     sync: SyncSeam | None = None  # the player's own data (cloud/sync.py); None where there is none, as in the demo
+    results: ResultsSeam | None = None  # the map's results and the two switches that share them (cloud/results.py)
 
 
 def _name_and_tag(row: Any) -> tuple[str, str] | None:
@@ -146,6 +153,10 @@ class Online:
         self._invite: dict[str, Any] | None = None  # who it is from, once the server has said
         self._sync = Sync(local.sync, self._client, clock.now) if local.sync is not None else None
         self._sync_wake = asyncio.Event()  # a sign-in starts the look at what waits to go up
+        self._results = Results(
+            local.results, self._client.rpc, self._now, lambda: bus.publish("results_changed"),
+        ) if local.results is not None else None
+        self._results_wake = asyncio.Event()  # a result or a switch changed
         self._next_pull = 0.0  # when the account's rows are next due
         self._push_seen: tuple[int, int | None] | None = None  # the outbox as it was at the last look: its count and newest line
         self._push_seen_at = 0.0  # since when it has been so
@@ -155,8 +166,22 @@ class Online:
         self._sync_lock = asyncio.Lock()  # one look, one answer to the question or one Sync now at a time
         self._usage: dict[str, Any] | None = None  # the room the copy takes, as sync_usage last said (0005)
         self._usage_due = True  # read after a sync that moved rows and at the start of a session, and on no timer of its own
+        # What else lives on this session, which the core sets: the phone's copy (phone/service.py). The first may refuse
+        # the sign-out with a sentence; the second hears that the account and its data are gone.
+        self.before_leaving: Callable[[], Awaitable[None]] | None = None
+        self.after_delete: Callable[[], None] | None = None
         store.load()  # the tokens are masked in the log from here on
         self._shown = self.view()
+
+    @property
+    def client(self) -> CloudClient:
+        """The one client of this session: a refresh token works once, so nothing else may refresh it."""
+        return self._client
+
+    @property
+    def lost(self) -> bool:
+        """Whether the server refused the session for good."""
+        return self._lost
 
     # ------------------------------------------------------------------ what the pages read
     def view(self) -> dict[str, Any]:
@@ -285,6 +310,8 @@ class Online:
         self._next_pull = self._push_seen_at = self._push_retry_at = self._look_retry_at = 0.0  # the next session reads at once
         self._push_seen = self._push_refused = None
         self._usage, self._usage_due = None, True
+        if self._results is not None:
+            self._results.forget()
 
     def _forget(self) -> None:
         self._store.delete()
@@ -293,7 +320,10 @@ class Online:
         self._message = self._invite_code = self._invite = None
 
     async def sign_out(self) -> None:
-        """The server is told when it can be reached; either way, the session on this PC ends."""
+        """The server is told when it can be reached; either way, the session on this PC ends. But Phone is turned off
+        first, and while the server cannot be told of that the player stays signed in (OnlineRefused)."""
+        if self.before_leaving is not None and self._store.load() is not None:
+            await self.before_leaving()
         if self._store.load() is not None:
             try:
                 await self._client.sign_out()
@@ -306,6 +336,7 @@ class Online:
         """Delete my online data. Only an answer that it was done ends the session: until then the data is still there,
         and the player needs the session to try again."""
         self._message = None
+        session = self._store.load()
         try:
             await self._client.rpc("delete_my_account")
         except CloudOffline:
@@ -317,6 +348,10 @@ class Online:
             self._message = NOT_DELETED_LOST if self._lost else NOT_DELETED
         else:
             self._forget()
+            if self._results is not None and session is not None:
+                self._results.forget_account(session.user_id)
+            if self.after_delete is not None:
+                self.after_delete()
         self._changed()
 
     # ------------------------------------------------------------------ what a player shares
@@ -325,6 +360,10 @@ class Online:
         if session is None:
             raise OnlineRefused(SIGN_IN_FIRST)
         return session
+
+    def session_lost(self, lost: SessionLost) -> None:
+        """A request made beside this object, on the same session, was refused for good."""
+        self._session_lost(lost)
 
     def _session_lost(self, lost: SessionLost | None = None) -> None:
         """The server refused the session for good. A refusal of a session that is no longer the one kept, as a request of the
@@ -631,12 +670,14 @@ class Online:
         else:
             if due:
                 self._next_pass = now + EVERY_SECONDS
+            await self.results_turn()
         self._changed()
 
     async def run(self) -> None:
         """The core's task: nothing at all until the player signs in, and then a turn each minute until the session ends. Sync
         has a loop of its own beside it, which looks every few seconds at what waits to go up."""
         syncing = asyncio.create_task(self._run_sync()) if self._sync is not None else None
+        sharing = asyncio.create_task(self._run_results()) if self._results is not None else None
         try:
             while True:
                 if self._store.load() is None or self._lost:
@@ -648,9 +689,10 @@ class Online:
                     log.exception("An online turn failed; the next one goes on.")
                 await self._sleep(TURN_SECONDS)
         finally:
-            if syncing is not None:
-                syncing.cancel()
-                await asyncio.gather(syncing, return_exceptions=True)
+            for task in (syncing, sharing):
+                if task is not None:
+                    task.cancel()
+                    await asyncio.gather(task, return_exceptions=True)
 
     async def _run_sync(self) -> None:
         while True:
@@ -662,6 +704,162 @@ class Online:
             except Exception:  # a look that fails must not end the loop, which nothing would start again
                 log.exception("A look at what waits to sync failed; the next one goes on.")
             await self._sleep(LOOK_SECONDS)
+
+    # ------------------------------------------------------------------ the map's results in the rankings
+    async def _run_results(self) -> None:
+        """A result or a switch that changed goes at once, not at the next turn."""
+        while True:
+            await self._results_wake.wait()
+            self._results_wake.clear()
+            try:
+                await self.results_turn()
+            except Exception:  # as the other loops: nothing would start it again
+                log.exception("The results could not be brought to the server; the next change goes on.")
+
+    def result_taken_back(self, team: str) -> None:
+        if self._results is not None:
+            self._results.taken_back(team)
+
+    def result_gained_a_check(self, ident: str, team: str) -> None:
+        if self._results is not None:
+            self._results.gained_a_check(ident, team)
+
+    def results_kick(self) -> None:
+        self._results_wake.set()
+
+    async def results_turn(self) -> None:
+        """What is on the server is brought to what should be there. Nothing at all signed out, with the server away, or
+        with both switches off and the server never told otherwise."""
+        results = self._results
+        session = self._store.load()
+        if results is None or session is None or self._lost or self._quiet() or not results.has_work(session.user_id):
+            return
+        if self._own is None and not await self._guarded(self._read_profile):
+            return
+        session = self._store.load()
+        if session is None or self._lost:
+            return
+        try:
+            sent = await results.reconcile(session.user_id, self._own is not None and not self._account_differs())
+        except CloudOffline:
+            self._away()
+        except SessionLost as lost:
+            self._session_lost(lost)
+        except CloudRefused:  # not_signed_in, the one refusal that is not dealt with there: an account deleted elsewhere
+            self._session_lost()
+        except Exception:
+            log.exception("The results could not be brought to the server.")
+        else:
+            if sent:
+                self._back()
+        self._changed()
+
+    def sharing_model(self) -> dict[str, Any]:
+        """`sharing` of GET /api/results."""
+        friends, everyone = self._local.results.switches() if self._local.results is not None else (False, False)
+        session = self._store.load()
+        if session is None or self._lost:
+            state = "signed_out"
+        else:
+            state = "on" if friends or everyone else "off"
+        said = self._results if state == "on" else None
+        user = session.user_id if session is not None else ""
+        return {
+            "state": state, "friends": friends, "everyone": everyone,
+            "refused": said.refused(user) if said is not None else [], "unchecked": said.unchecked(user) if said is not None else [],
+        }
+
+    async def set_result_sharing(self, friends: bool, everyone: bool, save: Callable[[], Any]) -> Any:
+        """The player changed a switch. One that goes off is told to the server first, which takes the results down: when
+        that cannot be done, nothing is saved and the player is told (OnlineRefused). One that comes on goes with the next
+        turn, which is now. `save` keeps the settings."""
+        results = self._results
+        if results is None:
+            return save()
+        async with results.lock:
+            session = self._store.load()
+            # An account that is not signed in now hears of it at its next sign-in: this session has no say over it.
+            told_friends, told_everyone = results.told(session.user_id) if session is not None else results.told_any()
+            if (told_friends and not friends) or (told_everyone and not everyone):
+                if session is None:
+                    raise OnlineRefused(NOT_TAKEN_SIGNED_OUT)
+                if self._lost:
+                    raise OnlineRefused(NOT_TAKEN_LOST)
+                try:
+                    await results.tell(session.user_id, friends, everyone)
+                except CloudOffline:
+                    self._away()
+                    self._changed()
+                    raise OnlineRefused(NOT_TAKEN_OFFLINE, 503) from None
+                except SessionLost as lost:
+                    self._session_lost(lost)
+                    raise OnlineRefused(NOT_TAKEN_LOST) from None
+                except CloudRefused:
+                    raise OnlineRefused(NOT_TAKEN) from None
+                self._back()
+            saved = save()
+        self.results_kick()
+        return saved
+
+    async def _ranking(
+        self, scope: str, empty: Callable[[str], dict[str, Any]], read: Callable[[str], Awaitable[dict[str, Any]]],
+    ) -> dict[str, Any]:
+        session = self._store.load()
+        if self._results is None or self._local.results is None or session is None or self._lost:
+            return empty("signed_out")
+        friends, everyone = self._local.results.switches()
+        if not (friends if scope == "friends" else everyone):
+            return empty("not_sharing")  # a ranking is read only by who shares in it
+        if not self._quiet():
+            await self.results_turn()  # the player's own result is in what is read
+        if self._lost:
+            return empty("signed_out")
+        if self._quiet():
+            return empty("offline")
+        try:
+            answer = await read(session.user_id)
+        except CloudOffline:
+            self._away()
+            self._changed()
+            return empty("offline")
+        except SessionLost as lost:
+            self._session_lost(lost)
+            return empty("signed_out")
+        except CloudRefused as refused:
+            if refused.code == "not_signed_in":
+                self._session_lost()
+                return empty("signed_out")
+            if refused.code == "not_sharing":
+                self._results.turned_off_elsewhere(session.user_id, scope)
+                return empty("not_sharing")
+            log.warning("The online server refused a read of the rankings.")  # a server without them, among others
+            return empty("offline")
+        self._back()
+        self._changed()
+        return answer
+
+    async def results_ranking(self, scope: str, max_extra: int | None, matched: bool = False) -> dict[str, Any]:
+        async def read(user: str) -> dict[str, Any]:
+            assert self._results is not None
+            return await self._results.teams(user, scope, max_extra, matched)
+
+        return await self._ranking(scope, empty_teams, read)
+
+    async def results_ranking_team(
+        self, scope: str, team: str, max_extra: int | None, matched: bool = False,
+    ) -> dict[str, Any]:
+        async def read(user: str) -> dict[str, Any]:
+            assert self._results is not None
+            return await self._results.team(user, scope, team, max_extra, matched)
+
+        return await self._ranking(scope, lambda state: empty_team(state, team), read)
+
+    async def result_place(self, team: str) -> tuple[int, int] | None:
+        """The player's place among everyone with this team and how many players there are, once what is new has gone up;
+        None when that cannot be said."""
+        answer = await self.results_ranking_team("everyone", team, None)
+        place = answer.get("my_place")
+        return (place, answer["players"]) if answer["state"] == "ok" and place is not None else None
 
     # ------------------------------------------------------------------ the player's own data
     def _sync_ready(self) -> bool:

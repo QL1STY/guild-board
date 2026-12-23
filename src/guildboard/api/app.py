@@ -31,6 +31,7 @@ from guildboard import characters, notices
 from guildboard.cloud import SHARE_KEYS
 from guildboard.cloud.demo import STATES as DEMO_ONLINE_STATES
 from guildboard.cloud.models import NOT_A_FRIEND, OnlineRefused
+from guildboard.cloud.results import SCOPES
 from guildboard.characters.art import DISPLAY_SIZES
 from guildboard.characters.service import NO_SUCH_CHARACTER, CharactersRefused, UnknownCharacter
 from guildboard.config import REGIONS
@@ -41,6 +42,7 @@ from guildboard.events import EventBus
 from guildboard.gallery import VIDEO_CHUNK, PictureMissing, RangeNotSatisfiable, VideoFile, byte_range
 from guildboard.places import launch_target
 from guildboard.ledger import KINDS as LEDGER_KINDS
+from guildboard.phone import parts as phone_parts
 from guildboard.pulls import POOLS
 from guildboard.pulls.importer import ImportBusy, ImportNotReady
 from guildboard.pulls.planner import (
@@ -99,6 +101,7 @@ MAX_CODE_CHARS = 40  # a gift code is about a dozen letters
 # A player's id as the server gives it, and nothing else: it goes into the address of a request to the server.
 PLAYER_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 ISO_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")  # a game day, as the commission streak names one
+PHONE_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")  # as the server names a phone
 LEDGER_ROWS = 50  # the Ledger history's page
 MAX_LEDGER_ROWS = 100
 NO_OFFSET = "Give the time with its offset, for example 2026-10-20T10:00:00+02:00."
@@ -206,6 +209,14 @@ def _sse(kind: str, data: Any) -> str:
 def _share_keys(value: Any) -> list[str] | None:
     """The switches or pins a page sent, when they are a list of keys a player can share."""
     return value if isinstance(value, list) and all(isinstance(key, str) and key in SHARE_KEYS for key in value) else None
+
+
+_TEAM = re.compile(r"[0-9]{1,9}(-[0-9]{1,9}){0,3}")  # a team's key (the plan of the Results page, R2)
+
+
+def _fits_max(text: str) -> bool:
+    """The `max` of a ranking's request: nothing for any, or a count of extra copies."""
+    return text == "" or (text.isascii() and text.isdigit() and len(text) <= 3)
 
 
 def _player(user: str) -> str:
@@ -343,6 +354,9 @@ async def sse_stream(bus: EventBus, hello: Callable[[], dict[str, Any]]) -> Asyn
             yield _sse(event["type"], event)
     finally:
         bus.unsubscribe(queue)
+
+
+NO_SUCH_RESULT = "That result is not there any more."
 
 
 def create_app(core: "Core", port: int, web_dir: Path | None = None) -> FastAPI:
@@ -551,6 +565,44 @@ def create_app(core: "Core", port: int, web_dir: Path | None = None) -> FastAPI:
     async def status() -> dict[str, Any]:
         return core.status()
 
+    @app.get("/api/phone/status")
+    async def phone_status() -> dict[str, Any]:
+        """What the phone shows of the status (phone/parts.py); a part of the copy that goes to it."""
+        return phone_parts.phone_status(core)
+
+    # The copy the phone reads (phone/service.py). Each answers as GET /api/phone does, but for a code.
+    @app.get("/api/phone")
+    async def phone() -> dict[str, Any]:
+        await core.phone.look_if_stale()
+        return core.phone.view()
+
+    @app.post("/api/phone/on")
+    async def phone_on(body: dict[str, Any] = Body(...)) -> Response:
+        take = body.get("take")
+        if not isinstance(take, bool):
+            return _error(422, UNEXPECTED_REQUEST)
+        return JSONResponse(await core.phone.turn_on(take))
+
+    @app.post("/api/phone/off")
+    async def phone_off() -> dict[str, Any]:
+        return await core.phone.turn_off()
+
+    @app.post("/api/phone/connect")
+    async def phone_connect() -> Response:
+        """A code for one phone, which holds the copy's key: the one answer that carries it, kept by nothing."""
+        return JSONResponse(await core.phone.connect(), headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/phone/stop")
+    async def phone_stop() -> dict[str, Any]:
+        return await core.phone.stop()
+
+    @app.post("/api/phone/forget")
+    async def phone_forget(body: dict[str, Any] = Body(...)) -> Response:
+        phone_id = body.get("id")
+        if not isinstance(phone_id, str) or PHONE_ID.fullmatch(phone_id) is None:
+            return _error(422, UNEXPECTED_REQUEST)
+        return JSONResponse(await core.phone.forget(phone_id))
+
     @app.get("/api/notices")
     async def open_source_notices() -> Response:
         """The text of THIRD-PARTY-NOTICES.txt, for Settings' About group."""
@@ -740,7 +792,7 @@ def create_app(core: "Core", port: int, web_dir: Path | None = None) -> FastAPI:
     @app.put("/api/settings")
     async def put_settings(changes: dict[str, Any] = Body(...)) -> Response:
         try:
-            return JSONResponse(core.update_settings(changes).to_dict())
+            return JSONResponse((await core.change_settings(changes)).to_dict())
         except SettingRefused as error:
             # In `detail`, where the Overlay settings read why a hotkey is refused; nothing of the request was saved.
             return JSONResponse({"detail": str(error)}, status_code=422)
@@ -749,6 +801,50 @@ def create_app(core: "Core", port: int, web_dir: Path | None = None) -> FastAPI:
     async def overlay() -> dict[str, Any]:
         """What the Overlay settings show beside the settings: the shell's displays and the state of the hotkey."""
         return core.overlay_status()
+
+    # ------------------------------------------------------------------ the map's results (the plan of the Results page, R5)
+    @app.get("/api/results")
+    async def results() -> dict[str, Any]:
+        return core.results_model()
+
+    @app.post("/api/results")
+    async def results_add(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
+        """A report the page read from a screenshot, answered with what became of it (R3's message). The picture is never
+        sent: only what was read in it."""
+        return await core.with_place(core.keep_result(body))
+
+    @app.get("/api/results/ranking")
+    async def results_ranking(scope: str = "", max_extra: str = Query("", alias="max"), matched: str = "") -> Response:
+        if scope not in SCOPES or not _fits_max(max_extra) or matched not in ("", "1"):
+            return _error(422, UNEXPECTED_REQUEST)
+        wanted = int(max_extra) if max_extra else None
+        return JSONResponse(await core.online.results_ranking(scope, wanted, matched == "1"))
+
+    @app.get("/api/results/ranking/team")
+    async def results_ranking_team(scope: str = "", team: str = "", max_extra: str = Query("", alias="max"), matched: str = "") -> Response:
+        if scope not in SCOPES or _TEAM.fullmatch(team) is None or not _fits_max(max_extra) or matched not in ("", "1"):
+            return _error(422, UNEXPECTED_REQUEST)
+        wanted = int(max_extra) if max_extra else None
+        return JSONResponse(await core.online.results_ranking_team(scope, team, wanted, matched == "1"))
+
+    @app.post("/api/results/hide")
+    async def results_hide(body: dict[str, Any] = Body(...)) -> Response:
+        ident, hidden = body.get("id"), body.get("hidden")
+        if not isinstance(ident, str) or not isinstance(hidden, bool):
+            return _error(422, "Say which result, and whether it is hidden.")
+        if not core.hide_result(ident, hidden):
+            return _error(404, NO_SUCH_RESULT)
+        return JSONResponse({"id": ident, "hidden": hidden})
+
+    @app.post("/api/results/remove")
+    async def results_remove(body: dict[str, Any] = Body(...)) -> Response:
+        """Takes a result out of the history. There is no undo: the page asks first."""
+        ident = body.get("id")
+        if not isinstance(ident, str):
+            return _error(422, "Say which result.")
+        if not core.remove_result(ident):
+            return _error(404, NO_SUCH_RESULT)
+        return JSONResponse({"removed": ident})
 
     async def _ask_window(kind: str) -> Response:
         if not core.request_window(kind):

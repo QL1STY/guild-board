@@ -19,7 +19,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Coroutine, Mapping
 
-from guildboard import __version__, characters, endgame_cycles, netpolicy
+from guildboard import __version__, characters, endgame_cycles, mapresults, mapresults_demo, netpolicy
+from guildboard import phone as phone_package
 from guildboard.achievements import importers
 from guildboard.achievements.catalog import bundled_raw
 from guildboard.achievements.commissions import Commissions
@@ -39,8 +40,9 @@ from guildboard.codes import (
     KEPT_RESULTS, NO_CODE, RESULT_TEXT, SETTLED, CodeBook, is_code, nothing_sent, skipped_sentence, skipped_words,
     split_codes,
 )
-from guildboard.clock import Clock, ShiftedClock, SystemClock
+from guildboard.clock import AsOfClock, Clock, ShiftedClock, SystemClock
 from guildboard.cloud.demo import DemoOnline
+from guildboard.cloud.results import ResultsSeam
 from guildboard.cloud.service import Local, Online
 from guildboard.cloud.session import CloudStore
 from guildboard.cloud.stats import collect_stats, profile_facts
@@ -62,6 +64,10 @@ from guildboard.hotkeys import hotkey_problem, parse_hotkey
 from guildboard.logging_setup import register_secret
 from guildboard.maptabs import MapTabs
 from guildboard.metrics import Label
+from guildboard.phone import SHOWN_META, parts as phone_parts
+from guildboard.phone.demo import DemoPhone
+from guildboard.phone.keep import KeepStore
+from guildboard.phone.service import Made, Phone
 from guildboard.ledger import api as ledger_api
 from guildboard.ledger.demo import demo_history_links, demo_ledger_pages, demo_ledger_user, seed_ledger
 from guildboard.characters import demo as characters_demo
@@ -84,7 +90,7 @@ from guildboard.sources.demo import (
     seed_timers, seed_wishes,
 )
 from guildboard.sources.fandom_events import FandomEvents, live_fetchers
-from guildboard.store import Store, StoreError, iso, valid_text
+from guildboard.store import MapResultRow, Store, StoreError, iso, valid_text
 from guildboard.streak import restore_of, with_restore
 from guildboard.sync.policy import DAILY_CAP, MIN_GAP
 from guildboard.sync.runner import SyncRunner
@@ -102,6 +108,7 @@ from guildboard.views.backlog import build_backlog
 from guildboard.views.ledger import build_commission_streak, build_history, build_ledger
 from guildboard.views.nextup import build_next_up
 from guildboard.views.primogems import build_primogems
+from guildboard.views.results import FIELDS as RESULT_FIELDS, build_results, message as results_message
 from guildboard.views.calendar import build_calendar
 from guildboard.views.endgame_resets import build_endgame_resets
 from guildboard.views import months, wrapped
@@ -113,13 +120,19 @@ log = logging.getLogger(__name__)
 DEFAULT_SERVER = "os_euro"
 DEFAULT_ADVENTURE_RANK = 60  # what the announcements are asked for before any overview has been read
 EDITABLE_SETTINGS = (
-    "in_session_interval_min", "start_with_windows", "risk_acknowledged", "tray_hint_shown",
+    "in_session_interval_min", "start_with_windows", "risk_acknowledged", "tray_hint_shown", "tour_seen",
     "commission_region", "fishing_rule", "notifications",
     "overlay_hotkey", "overlay_display", "overlay_opacity", "overlay_pinned", "overlay_lines", "overlay_size",
-    "overlay_full_screen", "gallery_enabled", "gallery_folder", "spending_currency", "spending_prices", "picture_quality",
+    "overlay_full_screen", "results_enabled", "results_hotkey", "results_share_friends", "results_share_everyone",
+    "gallery_enabled", "gallery_folder", "spending_currency", "spending_prices", "picture_quality",
     "sync_my_data", "page_size", "page_size_maximized", "theme", "ledger_spent_hidden",
     "streak_on_plate", "streak_in_profile", "winter_decorations", "winter_snow",
 )
+SHARE_SWITCHES = ("results_share_friends", "results_share_everyone")  # the two of the rankings (part 2, Q4)
+PLACE_WAIT = 2.0  # seconds: how long the message of a result waits for the player's place among everyone
+# The two keys the shell holds: each is refused when it is the other (the plan of the Results page, R4).
+KEY_TAKEN = {"results_hotkey": "That key opens the overlay. Choose another key.",
+             "overlay_hotkey": "That key reads a result. Choose another key."}
 # The commission streak's restores (the winter design, 7.3): a refusal says why in plain words, and nothing is written.
 NOT_RESTORABLE = "That day can no longer be restored."
 NOTHING_TO_UNDO = "There is nothing to undo."
@@ -258,7 +271,7 @@ def in_winter(day: date) -> bool:
 def _as_kept(name: str, value: Any) -> Any:
     """A value asked for as it is kept, to tell a value that was kept from one that was rejected: a hotkey is kept as
     its canonical text."""
-    hotkey = parse_hotkey(value) if name == "overlay_hotkey" and isinstance(value, str) else None
+    hotkey = parse_hotkey(value) if name in KEY_TAKEN and isinstance(value, str) else None
     return hotkey.text if hotkey is not None else value
 
 
@@ -280,7 +293,8 @@ class Core:
         self.paths = paths
         self.demo = demo
         # Demo mode runs on a clock that tests can start at a chosen instant and move forward.
-        self.clock: Clock = clock or (ShiftedClock(demo_now) if demo else SystemClock())
+        # It can also be asked about a later moment, for the frames of the phone's copy.
+        self.clock = AsOfClock(clock or (ShiftedClock(demo_now) if demo else SystemClock()))
         # First of all: a restore the player staged replaces the database and the settings, before either is read.
         restored = apply_pending(paths, self.clock.now())
         self.settings: Settings = load_settings(paths.settings_path)
@@ -395,6 +409,7 @@ class Core:
         # What the shell reported about the overlay, by overlay_shell: its displays and the state of its hotkey. None
         # while there is no shell.
         self._overlay_report: tuple[list[dict[str, Any]], str] | None = None
+        self._results_hotkey_state = "none"  # the key that reads a result, as the shell reports it with the overlay's
         # Whether Guild Board's window is maximized, as the shell reports it (window_state): the Board then shows its
         # arrangement for a maximized window. False while there is no shell.
         self._window_maximized = False
@@ -523,6 +538,7 @@ class Core:
         )
         if demo:
             characters_demo.seed(self.store, DEMO_ACCOUNT.uid, self.clock.now())
+            mapresults_demo.seed(self.store, DEMO_ACCOUNT.uid, self.today())
         self._endgame_cycles_at_start()
         self._banners_task: asyncio.Task[None] | None = None
         self._fandom_task: asyncio.Task[None] | None = None
@@ -550,7 +566,14 @@ class Core:
             added=demo_added(paths.data_dir / DEMO_EXTRA_FOLDER, self.clock.now) if demo else added_folders,
         )
         # The online account (the online design): nothing happens until the player signs in, and the demo has no client.
-        self.online: Online | DemoOnline = DemoOnline(self.bus, self.clock) if demo else Online(
+        self._place_tasks: set[asyncio.Task[Any]] = set()  # asks for a result's place that are still under way
+        results_seam = ResultsSeam(
+            meta=self.store.meta, set_meta=self.store.set_meta, drop_meta=self.store.drop_meta,
+            rows=lambda: self.store.map_results(self._result_uids()),
+            switches=lambda: (self.settings.results_share_friends, self.settings.results_share_everyone),
+            character=self._result_character, scope=self.characters.scope, turned_off=self._sharing_turned_off,
+        )
+        self.online: Online | DemoOnline = DemoOnline(self.bus, self.clock, results_seam) if demo else Online(
             CloudStore(paths.cloud_path), self.bus, self.clock, fetch=cloud_fetch, open_browser=open_browser,
             local=Local(
                 stats=lambda: collect_stats(self),
@@ -558,6 +581,7 @@ class Core:
                 game=lambda: (self.tracker.running, self.tracker.session_started_at),
                 server=self.server,
                 today=self.today,
+                results=results_seam,
                 sync=SyncSeam(
                     store=self.store, on=lambda: self.settings.sync_my_data, setting=lambda name: getattr(self.settings, name),
                     apply_setting=self.apply_synced_setting, changed=self._synced_changed, uid=self._account_uid,
@@ -568,7 +592,34 @@ class Core:
             sleep=sleep,
         )
         self._online_task: asyncio.Task[None] | None = None
+        # The copy the phone reads (the phone app's design): off until the player turns it on, on the online account's own
+        # session. The demo's is made up and sends nothing.
+        self.phone: Phone | DemoPhone
+        if isinstance(self.online, Online):
+            self.phone = Phone(
+                KeepStore(paths.phone_path), self.online.client, self.clock, self.bus, self._phone_copy,
+                shown=self._phone_shown, lost=lambda: self.online.lost, on_lost=self.online.session_lost,
+            )
+            self.online.before_leaving = self.phone.before_sign_out
+            self.online.after_delete = self.phone.account_deleted
+        else:
+            self.phone = DemoPhone(
+                self.bus, self.clock, shown=self._phone_shown,
+                signed_in=lambda: self.online.view()["state"] != "signed_out",
+            )
+        self._phone_task: asyncio.Task[None] | None = None
         self._streak_kept: tuple[tuple[Any, ...], dict[str, Any]] | None = None  # the streak and what it was counted from
+
+    # ------------------------------------------------------------------ the phone
+    def _phone_shown(self) -> bool:
+        """Whether Settings shows Phone: in a release, only on a PC where `guildboard --show-phone` said so."""
+        return phone_package.SHOWN or self.store.meta(SHOWN_META) is not None
+
+    async def _phone_copy(self) -> Made:
+        """What a push to the phone's copy is made from."""
+        built = await phone_parts.build_between(self)
+        last_ok = self.store.last_ok_at()
+        return Made(built, iso(last_ok) if last_ok is not None else None, self.settings.theme)
 
     # ------------------------------------------------------------------ the endgame's cycles (the Stats design, 3.5)
     def _endgame_cycles_at_start(self) -> None:
@@ -992,11 +1043,34 @@ class Core:
         self._settings_changed()
 
     def update_settings(self, changes: Mapping[str, Any]) -> Settings:
-        hotkey = changes.get("overlay_hotkey")
-        problem = hotkey_problem(hotkey) if isinstance(hotkey, str) else None
-        if problem is not None:
-            raise SettingRefused(problem)  # before anything of the request is saved
-        return self._save_settings_of(changes, EDITABLE_SETTINGS)
+        asked = {name: changes[name] for name in KEY_TAKEN if isinstance(changes.get(name), str)}
+        for hotkey in asked.values():
+            problem = hotkey_problem(hotkey)
+            if problem is not None:
+                raise SettingRefused(problem)  # before anything of the request is saved
+        keys = {name: parse_hotkey(asked.get(name, getattr(self.settings, name))) for name in KEY_TAKEN}
+        if asked and keys["overlay_hotkey"] == keys["results_hotkey"]:
+            raise SettingRefused(KEY_TAKEN["results_hotkey" if "results_hotkey" in asked else "overlay_hotkey"])
+        shared = [getattr(self.settings, name) for name in SHARE_SWITCHES]
+        settings = self._save_settings_of(changes, EDITABLE_SETTINGS)
+        if [getattr(settings, name) for name in SHARE_SWITCHES] != shared:
+            self.results_changed()
+        return settings
+
+    def _sharing_turned_off(self, friends: bool, everyone: bool) -> None:
+        """The player turned a switch of the rankings off on another PC: off here too, never on."""
+        now = (friends and self.settings.results_share_friends, everyone and self.settings.results_share_everyone)
+        self.update_settings(dict(zip(SHARE_SWITCHES, now)))
+
+    async def change_settings(self, changes: Mapping[str, Any]) -> Settings:
+        """PUT /api/settings. A change of a switch of the rankings reaches the server first where it takes results down,
+        and nothing is saved when that cannot be done (OnlineRefused)."""
+        if not any(isinstance(changes.get(name), bool) for name in SHARE_SWITCHES):
+            return self.update_settings(changes)
+        friends, everyone = (
+            changes[name] if isinstance(changes.get(name), bool) else getattr(self.settings, name) for name in SHARE_SWITCHES
+        )
+        return await self.online.set_result_sharing(friends, everyone, lambda: self.update_settings(changes))
 
     def _save_settings_of(self, changes: Mapping[str, Any], names: tuple[str, ...]) -> Settings:
         """Save the changes to the settings `names`, each kept only as a value the settings accept, leave a line for sync
@@ -1058,6 +1132,8 @@ class Core:
                 self.characters_changed()
             elif event == "codes_changed":
                 self.codes_changed()
+            elif event == "results_changed":
+                self.results_changed()
             elif event == "state_changed":
                 self.scheduler.publish_state()
             elif event == "settings_changed":
@@ -1323,9 +1399,9 @@ class Core:
 
     def advance_demo_clock(self, seconds: float) -> datetime:
         """Demo mode only: move the demo clock forward, to show and test what the passing of time changes."""
-        if not self.demo or not isinstance(self.clock, ShiftedClock):
+        if not self.demo or not isinstance(self.clock.base, ShiftedClock):
             raise RuntimeError("only the demo clock can be moved")
-        self.clock.advance(seconds)
+        self.clock.base.advance(seconds)
         self.scheduler.publish_state()
         self.reminders.wake()  # timers may be ready now
         return self.clock.now()
@@ -1954,14 +2030,155 @@ class Core:
             except Exception:  # one listener's failure must not stop the others, or the watch of the game
                 log.exception("a game listener failed")
 
-    def overlay_shell(self, displays: list[dict[str, Any]], hotkey_state: str) -> None:
+    def overlay_shell(
+        self, displays: list[dict[str, Any]], hotkey_state: str, results_hotkey_state: str = "none"
+    ) -> None:
         """What the shell reports about the overlay: the displays it found, each as {name, label, primary}, and
-        whether the hotkey is "held" by the shell, "taken" by another program or "none". The Overlay settings show
-        them, so the pages are told."""
-        if hotkey_state not in HOTKEY_STATES:
+        whether the hotkey is "held" by the shell, "taken" by another program or "none", and the same of the key that
+        reads a result. The Overlay settings and the Results page show them, so the pages are told."""
+        if hotkey_state not in HOTKEY_STATES or results_hotkey_state not in HOTKEY_STATES:
             raise ValueError(f"The hotkey's state is {', '.join(HOTKEY_STATES[:-1])} or {HOTKEY_STATES[-1]}.")
         self._overlay_report = ([dict(display) for display in displays], hotkey_state)
+        self._results_hotkey_state = results_hotkey_state
         self.bus.publish("overlay_changed")
+
+    # ------------------------------------------------------------------ the map's results (the plan of the Results page)
+    def _result_uids(self) -> tuple[int, ...] | None:
+        """The accounts whose results are shown: the account's own and those read before a login was. All while no
+        account is known."""
+        uid = self._account_uid()
+        return None if uid is None else (uid, 0)
+
+    def _builds(self) -> Any:
+        """HoYoLAB's builds as the store holds them, or None: nothing is asked for."""
+        doc = self.store.latest_doc("characters")
+        held = doc[1].get("builds") if doc is not None else None
+        return held.get("builds") if isinstance(held, dict) else None
+
+    def _build_of(self, card: Mapping[str, Any], records: Any) -> dict[str, Any] | None:
+        try:
+            return mapresults.build_for(card, records)
+        except Exception:  # a result is kept whatever HoYoLAB's record holds
+            log.warning("A character's build could not be read for a result.", exc_info=True)
+            return None
+
+    def keep_result(self, value: Any) -> dict[str, Any]:
+        """Keep a report the shell or the page read, and say what became of it (R3). Nothing of a report that does not
+        fit is kept."""
+        report = mapresults.check_report(value)
+        if report is None:
+            return results_message("unreadable")
+        uids, team, ident = self._result_uids(), mapresults.team_of(report), mapresults.result_id(report)
+        said = {"dps": report["dps"], "characters": [card["id"] for card in report["characters"]]}
+        best = self.store.map_team_best(team, uids)
+        known = self.store.map_result(ident)
+        if known is not None:
+            if report["check"] is not None and known.check_digits is None:  # read from the page with its check this time
+                self.store.set_map_result_check(ident, report["minute"], report["check"])
+                self.online.result_gained_a_check(ident, team)
+                self.results_changed()
+            return results_message("known", **said, best=best, at=known.read_at)
+        records = self._builds()
+        self.store.keep_map_result(MapResultRow(
+            id=ident, uid=self._account_uid() or 0, read_at=self.clock.now(), team=team, hidden=False,
+            characters=[{**card, "build": self._build_of(card, records)} for card in report["characters"]],
+            check_digits=report["check"], **{name: report[name] for name in RESULT_FIELDS},
+        ))
+        self.results_changed()
+        if not mapresults.counts(report["window"], report["targets"], report["whole"], report["own"]):
+            return results_message("not_ranked", **said, best=best)
+        if best is None or report["dps"] > best:
+            return results_message("record", **said, by=None if best is None else report["dps"] - best, best=report["dps"])
+        return results_message("kept", **said, by=best - report["dps"], best=best)
+
+    def map_result(self, args: Mapping[str, Any]) -> None:
+        """R3, the shell's call: a report it read, or why it has none. The message goes to the pages, the overlay's among
+        them."""
+        problem = args.get("problem")
+        if problem is not None:
+            said = results_message(problem if problem in ("no_report", "no_picture") else "unreadable")
+        else:
+            said = self.keep_result(args.get("report"))
+        if self._wants_place(said):  # the shell's call is not held: the message follows within PLACE_WAIT
+            async def say() -> None:
+                self.bus.publish("map_result", **await self.with_place(said))
+
+            task = self._spawn(say())
+            if task is not None:
+                self._place_tasks.add(task)
+                task.add_done_callback(self._place_tasks.discard)
+                return
+        self.bus.publish("map_result", **said)
+
+    def _wants_place(self, said: Mapping[str, Any]) -> bool:
+        """Whether this result, or the best it is under, can have a place among everyone: one with a check alone has."""
+        if said["outcome"] not in ("record", "kept") or not self.settings.results_share_everyone:
+            return False
+        team = "-".join(str(ident) for ident in sorted(said["characters"]))
+        checked = [row.dps for row in self.store.map_results(self._result_uids()) if row.team == team and row.check_digits is not None]
+        return bool(checked) and (said["outcome"] == "kept" or max(checked) == said["dps"])
+
+    async def with_place(self, said: dict[str, Any]) -> dict[str, Any]:
+        """R3's message with the player's place among everyone with this team, after the put. The message is never held
+        back for the server: past PLACE_WAIT it goes without, and what is under way goes on."""
+        if not self._wants_place(said):
+            return said
+        team = "-".join(str(ident) for ident in sorted(said["characters"]))
+        task = asyncio.create_task(self.online.result_place(team))
+        self._place_tasks.add(task)
+        task.add_done_callback(self._place_tasks.discard)
+        done, _ = await asyncio.wait({task}, timeout=PLACE_WAIT)
+        if not done or task.exception() is not None or task.result() is None:
+            return said
+        place, players = task.result()
+        return {**said, "place": place, "players": players}
+
+    def _result_character(self, ident: int) -> dict[str, Any]:
+        """What a team's card shows of a character: the same name, element, rarity and picture as the Characters pages.
+        One they cannot name (the Traveler before HoYoLAB is read) keeps the map's name."""
+        try:
+            char = self.characters.char(mapresults.key_of(ident))
+        except Exception:  # an odd record of HoYoLAB's costs a card its picture, never the page
+            log.warning("A character of a result could not be read.", exc_info=True)
+            char = None
+        if char is None:
+            return {"id": ident, "name": mapresults.NAMES.get(ident, ""), "element": "", "rarity": 5, "icon": None}
+        return {
+            "id": ident, "name": char.name, "element": char.element, "rarity": char.rarity,
+            "icon": self.characters.address(char.icon),
+        }
+
+    def results_model(self) -> dict[str, Any]:
+        """GET /api/results (R5)."""
+        with self.characters.scope():  # what the store gives is read once for all the cards
+            return build_results(
+                self.store.map_results(self._result_uids()), enabled=self.settings.results_enabled,
+                hotkey=self.settings.results_hotkey, hotkey_state=self._results_hotkey_state,
+                character=self._result_character, sharing=self.online.sharing_model(),
+            )
+
+    def hide_result(self, ident: str, hidden: bool) -> bool:
+        """Keep a result to the player, or not; False when there is none."""
+        row = self.store.map_result(ident)
+        found = self.store.set_map_result_hidden(ident, hidden)
+        if found and hidden and row is not None:
+            self.online.result_taken_back(row.team)
+        if found:
+            self.results_changed()
+        return found
+
+    def remove_result(self, ident: str) -> bool:
+        row = self.store.map_result(ident)
+        found = self.store.remove_map_result(ident)
+        if found and row is not None:
+            self.online.result_taken_back(row.team)
+        if found:
+            self.results_changed()
+        return found
+
+    def results_changed(self) -> None:
+        self.bus.publish("results_changed")
+        self.online.results_kick()  # a result kept, hidden, shown or removed changes what the rankings should hold
 
     def window_state(self, maximized: bool) -> None:
         """Whether Guild Board's window is maximized, as the shell reports it each time it changes: the Board shows its
@@ -1996,6 +2213,7 @@ class Core:
         self._codes_watch = asyncio.create_task(self._watch_codes())
         self._characters_task = asyncio.create_task(self.characters.run())
         self._online_task = asyncio.create_task(self.online.run())
+        self._phone_task = asyncio.create_task(self.phone.run())  # real waits, as the reminders have
         self.scheduler.start()
         self._refresh_task = asyncio.create_task(self._login_refreshes())  # after the start's sync is asked for
         if self._make_source is not None:  # the live source loads in a thread, and its first users wait for that
@@ -2008,7 +2226,8 @@ class Core:
             self._watch_task, self._reminders_task, self._banners_task, self._icons_task, self._auto_task,
             self._last_auto_task, self._update_task, self._codes_watch, self._codes_send,
             self._live_look, self._refresh_task, self._characters_task, self._online_task, self._daily_task,
-            self._import_task, self._endgame_art_task, self._warm_task, self._fandom_task,
+            self._import_task, self._endgame_art_task, self._warm_task, self._fandom_task, self._phone_task,
+            *self._place_tasks,
         )
         for task in tasks:
             if task is not None:
@@ -2017,8 +2236,9 @@ class Core:
         self._watch_task = self._reminders_task = self._banners_task = self._icons_task = None
         self._auto_task = self._last_auto_task = self._update_task = self._codes_watch = self._codes_send = self._live_look = None
         self._refresh_task = self._characters_task = self._online_task = self._daily_task = self._import_task = None
-        self._endgame_art_task = self._warm_task = self._fandom_task = None
+        self._endgame_art_task = self._warm_task = self._fandom_task = self._phone_task = None
         await self.checkin.stop()
+        await self.phone.close()
         await self.online.stop()
         await self.characters.stop()
         await self.updater.stop()

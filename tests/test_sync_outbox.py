@@ -1,5 +1,6 @@
 """Schema 12: every change the player makes leaves a line for sync (the online plan, Task C2). SQLite triggers fill the outbox, so no
 write site of the store changes its call; the triggers are off while a row that another PC sent is being kept."""
+import json
 import sqlite3
 import time
 from dataclasses import replace
@@ -18,11 +19,16 @@ UID = 700000001
 KINDS = [
     "achievement_progress", "achievement_parts", "achievement_counters", "commission_log", "timers", "quick_timers", "layouts",
     "widget_data", "pulls_accounts", "wishlist", "gift_codes", "sessions", "char_focus", "char_plans", "char_card_edits",
-    "char_ticks", "char_held", "char_theater",
+    "char_ticks", "char_held", "char_theater", "map_results",
 ]
 # Tables whose rows are numbered by this PC alone, and are named across PCs by a key of their own.
 KEYED = ["timers", "quick_timers", "wishlist", "sessions"]
 
+# One character's card, as a result keeps it.
+MAP_CARDS = json.dumps([{
+    "id": 10000133, "name": "Sandrone", "damage": 600, "dps": 10, "biggest_hit": 50, "crits": 1, "hits": 2, "crit_rate": 70.0,
+    "crit_dmg": 180.0, "atk": 2000, "max_hp": 20000, "energy_recharge": 120.0, "build": None,
+}])
 # A row of each kind: the statement that makes it (as it stands in schema 11, which has no sync_key), one that changes a column
 # that syncs, one that deletes it, and its key across PCs (None where the key is the row's sync_key, which is drawn).
 CASES: dict[str, tuple[str, str, str, str | None]] = {
@@ -136,6 +142,13 @@ CASES: dict[str, tuple[str, str, str, str | None]] = {
         f"DELETE FROM char_theater WHERE uid = {UID} AND month = '2026-10'",
         f'[{UID},"2026-10"]',
     ),
+    "map_results": (
+        "INSERT INTO map_results (id, uid, day, read_at, window, targets, whole, own, seconds, damage, dps, crits, hits, team, "
+        f"characters) VALUES ('r1', {UID}, '2026-10-01', '{STAMP}', 60, 1, 1, 1, 60.0, 600, 10, 1, 2, '10000133', '{MAP_CARDS}')",
+        "UPDATE map_results SET hidden = 1 WHERE id = 'r1'",
+        "DELETE FROM map_results WHERE id = 'r1'",
+        '["r1"]',
+    ),
 }
 
 
@@ -161,15 +174,16 @@ def _old_database(path, rows: bool) -> None:
     old = sqlite3.connect(path)
     old.executescript("".join(MIGRATIONS[:11]))
     if rows:
-        for insert, *_ in CASES.values():
-            old.execute(insert)
+        for kind, (insert, *_) in CASES.items():
+            if kind != "map_results":  # its table is newer (schema 18)
+                old.execute(insert)
     old.execute("PRAGMA user_version = 11")
     old.commit()
     old.close()
 
 
-def test_the_eighteen_kinds_are_the_plans():
-    assert len(KINDS) == 18 and len(set(KINDS)) == 18
+def test_the_nineteen_kinds_are_the_plans():
+    assert len(KINDS) == 19 and len(set(KINDS)) == 19
     assert set(CASES) == set(KINDS)
 
 
@@ -494,7 +508,8 @@ def test_the_migration_leaves_the_outbox_empty(tmp_path):
         assert store.sync_outbox(1000) == []
         assert store._conn.execute("SELECT applying FROM sync_gate").fetchone()[0] == 0
         for kind in KINDS:
-            assert store._conn.execute(f"SELECT COUNT(*) FROM {kind}").fetchone()[0] == 1, kind
+            there = 0 if kind == "map_results" else 1  # its table is newer (schema 18), and starts empty
+            assert store._conn.execute(f"SELECT COUNT(*) FROM {kind}").fetchone()[0] == there, kind
         store._conn.execute(CASES["layouts"][1])  # and the triggers are on
         assert len(store.sync_outbox(10)) == 1
     finally:
@@ -533,4 +548,4 @@ def test_a_fresh_database_has_the_sync_tables(store):
     tables = {name for (name,) in store._conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert {"sync_outbox", "sync_gate"} <= tables
     assert store._conn.execute("SELECT id, applying FROM sync_gate").fetchall() == [(1, 0)]
-    assert store._conn.execute("PRAGMA user_version").fetchone()[0] == len(MIGRATIONS) == 17
+    assert store._conn.execute("PRAGMA user_version").fetchone()[0] == len(MIGRATIONS) == 19

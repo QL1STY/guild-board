@@ -315,3 +315,20 @@ def test_the_restores_sync_and_the_switches_stay_on_this_pc():
     assert "streak_restores" in SYNCED_SETTINGS and "streak_restores" not in EDITABLE_SETTINGS
     for name in ("streak_on_plate", "streak_in_profile", "winter_decorations", "winter_snow"):
         assert name in EDITABLE_SETTINGS and name not in SYNCED_SETTINGS
+
+
+def test_the_tour_is_for_a_new_player_and_a_player_from_before_it_has_seen_it():
+    assert settings_from_dict({}).tour_seen is False
+    assert settings_from_dict({"risk_acknowledged": False}).tour_seen is False
+    assert settings_from_dict({"risk_acknowledged": True}).tour_seen is True
+    assert settings_from_dict({"risk_acknowledged": True, "tour_seen": False}).tour_seen is False
+    assert settings_from_dict({"risk_acknowledged": False, "tour_seen": True}).tour_seen is True
+
+
+def test_the_tour_is_kept_by_each_pc_for_itself():
+    from guildboard.backups import PC_SETTINGS
+    from guildboard.cloud.sync import SYNCED_SETTINGS
+    from guildboard.core import EDITABLE_SETTINGS
+
+    assert "tour_seen" in PC_SETTINGS and "tour_seen" in EDITABLE_SETTINGS
+    assert "tour_seen" not in SYNCED_SETTINGS

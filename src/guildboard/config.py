@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
-from guildboard.hotkeys import DEFAULT as DEFAULT_HOTKEY, hotkey_problem, parse_hotkey
+from guildboard.hotkeys import DEFAULT as DEFAULT_HOTKEY, RESULTS_DEFAULT as DEFAULT_RESULTS_HOTKEY, hotkey_problem, parse_hotkey
 from guildboard.ledger.reasons import CURRENCIES, PACK_IDS
 
 log = logging.getLogger(__name__)
@@ -56,6 +56,10 @@ class AppPaths:
         return self.data_dir / "cloud.bin"
 
     @property
+    def phone_path(self) -> Path:
+        return self.data_dir / "phone.bin"
+
+    @property
     def settings_path(self) -> Path:
         return self.data_dir / "settings.json"
 
@@ -96,6 +100,7 @@ class Settings:
     start_with_windows: bool = False
     risk_acknowledged: bool = False
     tray_hint_shown: bool = False
+    tour_seen: bool = False  # the first tour (web/src/tour) was shown on this PC, or was not needed: settings_from_dict
     commission_region: str = "liyue"  # the region the player chose in the game, which HoYoLAB does not report
     fishing_rule: str = "3_days"
     notifications: bool = True  # Windows notifications when a timer is ready
@@ -108,6 +113,14 @@ class Settings:
     # The game runs in full screen, which minimizes it whenever it loses the focus: the open overlay then takes the
     # clicks but never the focus. Off, it takes both, as a game in a window or borderless allows.
     overlay_full_screen: bool = False
+    # Reading a result of the map from the screen (the plan of the Results page, R4): off until the player turns it on.
+    # Both stay on this PC.
+    results_enabled: bool = False
+    results_hotkey: str = DEFAULT_RESULTS_HOTKEY  # takes the one picture, kept as Hotkey.text
+    # Whether the best result of each team goes to the online rankings (the plan of the Results page, part 2, Q4): each off
+    # until the player turns it on, and both stay on this PC.
+    results_share_friends: bool = False
+    results_share_everyone: bool = False
     # How large the window's page draws, in percent of its size for the window: one of PAGE_SIZES. One size for a window and
     # one for a maximized window, so that a full screen can draw smaller than the usual window.
     page_size: int = 100
@@ -216,7 +229,7 @@ def _coerce(name: str, value: Any, default: Any) -> Any:
         return value if isinstance(value, bool) else default
     if name in CHOICES:
         return value if isinstance(value, str) and value in CHOICES[name] else default
-    if name == "overlay_hotkey":
+    if name in ("overlay_hotkey", "results_hotkey"):
         return parse_hotkey(value).text if isinstance(value, str) and hotkey_problem(value) is None else default
     if name == "last_seen_version":
         return value if isinstance(value, str) and len(value) <= 40 and _writable(value) else default
@@ -253,6 +266,8 @@ def settings_from_dict(data: Any) -> Settings:
     for field in fields(Settings):
         if field.name in data:
             setattr(settings, field.name, _coerce(field.name, data[field.name], getattr(settings, field.name)))
+    if "tour_seen" not in data:
+        settings.tour_seen = settings.risk_acknowledged  # a player from before the tour knows their way: it does not start by itself
     return settings
 
 

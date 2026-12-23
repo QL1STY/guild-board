@@ -45,6 +45,7 @@ function ImportButton({ running, press }: { running: boolean; press: () => Promi
     <button
       type="button"
       className="gb-btn"
+      data-tour="pulls-import"
       aria-disabled={running}
       title="Import: reads your history with your HoYoLAB login, or, without one, from the link the game writes when you open Wish → History."
       onClick={() => void press()}

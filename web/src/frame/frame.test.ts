@@ -48,6 +48,7 @@ test('each page of the rail has its sign in front of its name', () => {
     ['Stats', 'bars'],
     ['Pulls', 'star'],
     ['Ledger', 'scroll'],
+    ['Results', 'target'],
     ['Friends', 'people'],
     ['Settings', 'gear'],
   ]
@@ -64,12 +65,12 @@ test('the Plan page is in the rail after Characters, and Your week is not', () =
 
 test('the signs are drawn for the eye alone, so the links keep their names', () => {
   const links = [...rail().matchAll(/<a [^>]*>([\s\S]*?)<\/a>/g)].map((link) => link[1].replace(/<svg[\s\S]*?<\/svg>/g, ''))
-  expect(links).toEqual(['Board', 'Achievements', 'Characters', 'Plan', 'Backlog', 'Map', 'Stats', 'Pulls', 'Ledger', 'Friends', 'Settings'])
+  expect(links).toEqual(['Board', 'Achievements', 'Characters', 'Plan', 'Backlog', 'Map', 'Stats', 'Pulls', 'Ledger', 'Results', 'Friends', 'Settings'])
 })
 
 test('every page of the rail is a link to its address, Pulls among them (the Pulls plan, calls item 18)', () => {
   const addresses = [...rail().matchAll(/<a [^>]*href="([^"]*)"/g)].map((link) => link[1])
-  expect(addresses).toEqual(['#/board', '#/achievements', '#/characters', '#/plan', '#/backlog', '#/map', '#/stats', '#/pulls', '#/ledger', '#/friends', '#/settings'])
+  expect(addresses).toEqual(['#/board', '#/achievements', '#/characters', '#/plan', '#/backlog', '#/map', '#/stats', '#/pulls', '#/ledger', '#/results', '#/friends', '#/settings'])
   expect(rail()).not.toContain('aria-disabled') // no page is shown as one for later
 })
 

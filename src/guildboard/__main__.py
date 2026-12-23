@@ -16,11 +16,13 @@ import uvicorn
 
 from guildboard import characters, netpolicy
 from guildboard.api.app import create_app
+from guildboard.clock import SystemClock
 from guildboard.cloud import invite_code
 from guildboard.config import AppPaths, default_data_dir
 from guildboard.core import Core
 from guildboard.logging_setup import setup_logging, shutdown_logging
-from guildboard.store import StoreError
+from guildboard.phone import SHOWN_META
+from guildboard.store import Store, StoreError, iso
 
 
 _TLS_READY = False
@@ -135,6 +137,17 @@ def _run_for_shell(paths: AppPaths, *, demo: bool, demo_now: datetime | None) ->
             pass
 
 
+def _show_phone(paths: AppPaths, *, demo: bool) -> None:
+    """Keep in the database of this data folder that Settings shows Phone (`phone.SHOWN` is False in a release)."""
+    now = SystemClock().now()
+    store = Store.open(paths.db_path, paths.backups_dir, now)
+    try:
+        store.claim("demo" if demo else "live")
+        store.set_meta(SHOWN_META, iso(now))
+    finally:
+        store.close()
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     use_the_windows_store()
     parser = argparse.ArgumentParser(prog="guildboard", description="Guild Board")
@@ -164,11 +177,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--verdict", action="store_true",
         help="accepted and does nothing: the planner's verdict has been on since 2.2.0 (kept so older scripts still start)",
     )
+    parser.add_argument(
+        "--show-phone", action="store_true",
+        help="show Phone in this data folder's Settings, which is hidden while no one else can get the app",
+    )
     args = parser.parse_args(argv)
     if args.shell and args.no_shell:
         print("--shell and --no-shell cannot be used together.")
         return 2
-    if not args.shell and not args.no_shell:
+    if not args.shell and not args.no_shell and not args.show_phone:
         # The window is the Electron shell's, and it starts the core itself with --shell. A start with neither switch has
         # no window to show, and makes nothing: not even the data folder.
         print(NO_SHELL_TEXT)
@@ -201,6 +218,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     paths = AppPaths(args.data_dir or default_data_dir(demo=args.demo))
     paths.ensure()
     try:
+        if args.show_phone:
+            _show_phone(paths, demo=args.demo)
+            if not args.shell and not args.no_shell:
+                print("Settings now shows Phone, under Online.")
+                return 0
         if args.shell:
             return _run_for_shell(paths, demo=args.demo, demo_now=demo_now)
         setup_logging(paths.logs_dir)

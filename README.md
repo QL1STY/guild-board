@@ -17,7 +17,7 @@ Resin, commissions, achievements, wishes, primogems and your characters' plans, 
 
 <br>
 
-<img src="https://ql1sty.github.io/guild-board/shots/board.png" alt="The Board on a made-up account: timers, commissions, resin, resets, expeditions, pinned achievements, a clock and notes" width="900">
+<img src="https://ql1sty.github.io/guild-board/shots/board-slate.webp" alt="The Board on a made-up account: Resin, expeditions, the commission streak, a calendar of banners and events, what comes next, pity, savings, endgame resets and friends" width="900">
 
 <sub>The Board, on a made-up account. Every card is a widget you can move, resize, add or remove.</sub>
 
@@ -35,37 +35,45 @@ Guild Board reads your HoYoLAB account, with the login you give it, and keeps wh
 
 Widgets for **timers**, **today's commissions**, **Resin** and when it is full, **daily and weekly resets**, **expeditions**, **pinned achievements**, **notes**, a **clock** on server time, a **quick timer**, the **daily check-in** and six for your pulls. Press **Edit** to drag, resize and add. When a timer is ready you get a Windows notification, and while you play, a short line over the game.
 
+### 🎯 Results: test your team and see where it stands
+
+Hit the dummy for 60 seconds in **Perygeum DPS Lab**, a Miliastra Wonderland map (Stage GUID **29093341033**, Europe server), and press **Ctrl+Alt+R** on its results page. Guild Board reads the numbers from that one picture of the screen, keeps every test and your best of each team, and lets go of the picture. It is off until you turn it on in Settings. If you like, your best results join the **rankings** of your friends or of everyone, where a filter sets you beside the players with as few extra copies as you.
+
+<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/results-slate.webp" alt="The Results page: a team among all players, a dot each, and the ranking under it" width="860"></p>
+
 ### ✦ Pulls: pity, savings and a plan
 
 Your wish history, the **pity** of every banner, your **luck** against a typical player, a **savings ledger** of the pulls you hold and the ones the next version gives, and a **planner** that says how likely you are to get the characters you want. **Import** reads the history with your HoYoLAB login, so you don't have to open the game first.
 
-<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/pulls.png" alt="The Pulls page: the banners running now, the pity of each banner, the savings ledger and the planner" width="860"></p>
+<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/pulls-slate.webp" alt="The Pulls page: the banners running now, the pity of each banner, the savings ledger and the planner" width="860"></p>
 
 ### 🏆 Achievements
 
 The full list with progress counters, stages and **pins** for the ones you are working on. Tick them off by hand, or check Paimon.moe's public list for new ones when you ask. The primogems still to earn are counted for you.
 
-<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/achievements.png" alt="The Achievements page: categories on the left, achievement cards with their progress on the right" width="860"></p>
+<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/achievements-slate.webp" alt="The Achievements page: categories on the left, achievement cards with their progress on the right" width="860"></p>
 
 ### 📊 Stats and the Ledger
 
 Chests, achievements, play time, days played and primogems, each against the period before: a **play-time calendar**, **when you play** by the hour, and **primogems by source** each day and month. The Ledger keeps the game's own history of primogems, crystals, resin and artifacts. Every chart can be shown as a table.
 
-<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/stats.png" alt="The Stats page: summary tiles, a play-time calendar and charts of primogems and play time" width="860"></p>
+<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/ledger-slate.webp" alt="The Ledger: the primogems of the month as a line, where they came from and where they went" width="860"></p>
 
 The **Year** tab shows your year as Wrapped, which you can save as a picture to share.
 
-<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/year.png" alt="The Year page: your year as Wrapped, with the character of the year and cards of your numbers" width="860"></p>
+<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/year-slate.webp" alt="The Year page: your year as Wrapped, with the character of the year and cards of your numbers" width="860"></p>
 
 ### 🗡 Characters
 
-A page for every character you own, built from your account: stats, weapon, artifacts with what to keep or replace, talents, constellations, and a **planner** that works out what each one needs for the levels you choose.
+A page for every character you own, built from your account: stats, weapon, artifacts with what to keep or replace, talents, constellations, and a **planner** that works out what each one needs for the levels you choose. Change an artifact or a weapon there, and it says whether the build **hits harder**.
+
+<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/simulator-slate.webp" alt="The planner with a changed goblet: hits harder, by 4.3 percent" width="860"></p>
 
 ### 🖥 The overlay
 
 Press **Ctrl+Alt+G** and a panel of your widgets appears over the game: timers, commissions, a quick timer, whatever you pinned. Press it again and it is gone. It is a window of Guild Board's own, laid over the screen, not a hook into the game.
 
-<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/overlay.png" alt="The overlay open over the game's screen, with a quick timer, timers, commissions and a clock" width="860"></p>
+<p align="center"><img src="https://ql1sty.github.io/guild-board/shots/overlay.webp" alt="The overlay open over a dimmed Snezhnaya: Resin and expeditions on the left, what comes next on the right" width="860"></p>
 
 ### 🔧 And the rest
 
@@ -73,6 +81,7 @@ Press **Ctrl+Alt+G** and a panel of your widgets appears over the game: timers, 
 - **The interactive map**: HoYoLAB's official Teyvat map inside Guild Board, in tabs you can name and keep.
 - **Gift codes**: paste one or several and redeem them, with a note when a new livestream code appears.
 - **Friends**: optional, with a Discord sign-in. Compare stats and see who is in game. Friends never see that Guild Board is open or when your PC is on.
+- **Rankings of your DPS tests**: optional, off at first. Turn on Share with friends or Share with everyone, and your best result of each team goes to Guild Board's server with what HoYoLAB had for its characters (constellation, level, weapon, sets), where others see it beside your name and tag.
 - **Screenshot gallery**, **backups** you can move to another PC, **start with Windows**, and **updates** that install with one button and keep your data.
 
 ## Download
@@ -102,8 +111,8 @@ Everything stays in one folder on your PC, `%LOCALAPPDATA%\GuildBoard`. Nothing 
 ## What it never does
 
 - It never changes, adds or deletes anything in the game's folder or in the game's Windows settings. The only things it reads there are the game's log and the history links in its web cache, read-only, and only when you press Import on the Pulls or Ledger page and your HoYoLAB login cannot be used for it.
-- It never opens the game's process, reads or writes its memory, or hooks into it. All it learns about the game is whether it is running.
-- It never sends keys or clicks to the game and never captures its screen.
+- It never opens the game's process, reads or writes its memory, or hooks into it. All it learns about the game by itself is whether it is running.
+- It never sends keys or clicks to the game. It looks at your screen only when you press the key that reads a test result, and only with that turned on in Settings: one picture, held in memory until it is read, never saved and never sent anywhere.
 - Your HoYoLAB login is kept only on this PC, encrypted for your Windows user. It is never written to a log and never sent anywhere but to HoYoverse. A wish-history link's key is kept in memory only, never on disk: for the import, and for up to a day after it to fetch new wishes.
 - It talks to HoYoverse's own sites: hoyolab.com, hoyoverse.com and mihoyo.com. Beyond them, it downloads Paimon.moe's public achievement list from GitHub only when you ask to check for new achievements, checks GitHub for a new version of Guild Board, and talks to Guild Board's own server only after you sign in to an online account. It may also download public pictures from other sites, such as the Endgame headers, and sends nothing of yours with them.
 - It only reads your account, except to redeem a gift code that you typed, pasted or clicked to redeem, and to claim the daily check-in reward when you press Claim. It never posts, claims or changes anything else for you.
@@ -111,7 +120,7 @@ Everything stays in one folder on your PC, `%LOCALAPPDATA%\GuildBoard`. Nothing 
 - It reads your wish history and your game's own history pages (primogems, crystals, resin, artifacts) with a read-only key HoYoverse gives your HoYoLAB login, kept in memory only (or, without a login, the link the game writes when you open Feedback), and only reads.
 - With the gallery on, it looks at the pictures in the game's ScreenShot folder and never moves, changes or deletes one.
 
-`tests/test_handsoff.py` checks these rules against the code. It is only ever tightened, except when the maintainer changes a rule in `CLAUDE.md`, as on 2026-11-06 to allow public pictures from outside HoYoverse.
+`tests/test_handsoff.py` checks these rules against the code. It is only ever tightened, except when the maintainer changes a rule in `CLAUDE.md`, as on 2026-11-06 to allow public pictures from outside HoYoverse and on 2026-12-22 to read a test result from the screen when the player asks.
 
 ## The risk
 

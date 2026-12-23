@@ -3,7 +3,9 @@ import type { DisplayEntry } from '../src/displays.js'
 import { Hotkey, type HotkeyState } from '../src/hotkey.js'
 import {
   CLOSED,
+  HIDE_MS,
   OPEN,
+  READ,
   Overlay,
   type OverlayContentsLike,
   type OverlayDeps,
@@ -179,6 +181,7 @@ interface Rig {
   focused: { value: boolean }
   warnings: string[]
   external: string[]
+  reads: boolean[]
   win(): FakeWindow
 }
 
@@ -190,6 +193,7 @@ function rig(options: { settings?: Partial<OverlaySettings>; hotkeyFree?: boolea
   const focused = { value: false }
   const warnings: string[] = []
   const external: string[] = []
+  const reads: boolean[] = [] // whether the overlay was open as each was asked for
   const register = vi.fn((accelerator: string, cb: () => void) => {
     if (options.hotkeyFree === false) return false
     shortcuts.set(accelerator, cb)
@@ -207,13 +211,14 @@ function rig(options: { settings?: Partial<OverlaySettings>; hotkeyFree?: boolea
     anyWindowFocused: () => focused.value,
     warn: (text) => warnings.push(text),
     openExternal: (url) => external.push(url),
+    readResult: () => reads.push(overlay.isOpen),
     icon: ICON,
     ...(options.realDefer === true ? {} : { defer: (cb: () => void) => cb() }),
   }
-  const overlay = new Overlay(deps, LINK)
+  const overlay: Overlay = new Overlay(deps, LINK)
   overlay.applySettings({ ...SETTINGS, ...options.settings })
   if (options.start !== false) overlay.start()
-  return { overlay, windows, screen, reports, shortcuts, register, focused, warnings, external, win: () => windows[0] }
+  return { overlay, windows, screen, reports, shortcuts, register, focused, warnings, external, reads, win: () => windows[0] }
 }
 
 /** A rig whose overlay has loaded its page and shows closed. */
@@ -241,6 +246,24 @@ afterEach(() => {
 test('the fragments are the page’s', () => {
   expect(CLOSED).toBe('#/overlay')
   expect(OPEN).toBe('#/overlay/open')
+  expect(READ).toBe('#/overlay/read')
+})
+
+test('Read result, on the open overlay: it closes, and then the result is asked for, once', () => {
+  const r = opened()
+  r.win().webContents.pageGoes(READ)
+  expect(r.reads).toEqual([false]) // closed by then, with the game in front again
+  expect(r.overlay.isOpen).toBe(false)
+  expect(r.win().webContents.hashes.at(-1)).toBe(CLOSED)
+  r.win().webContents.pageGoes(CLOSED)
+  expect(r.reads).toHaveLength(1)
+})
+
+test('a closed overlay asks for no result, whatever its address says', () => {
+  const r = shown()
+  r.win().webContents.pageGoes(READ)
+  r.win().webContents.pageGoes(OPEN)
+  expect(r.reads).toEqual([])
 })
 
 test('no window is made until the overlay is first shown', () => {
@@ -860,4 +883,104 @@ test('the focus check closes the overlay when the tick finds no window of ours w
   expect(r.overlay.isOpen).toBe(true)
   vi.advanceTimersByTime(0)
   expect(r.overlay.isOpen).toBe(false)
+})
+
+// ---------------------------------------------------------------- off the screen for a picture of it (a result's key)
+
+/** Takes the overlay off for a picture, past the wait for Windows to draw without it. */
+async function off(r: Rig): Promise<() => void> {
+  const asked = r.overlay.hideForPicture()
+  await vi.advanceTimersByTimeAsync(HIDE_MS)
+  return asked
+}
+
+test('a closed overlay is hidden for a picture, given time to be gone, and shown inactive again', async () => {
+  const r = shown()
+  const mark = r.win().calls.length
+  let back: (() => void) | null = null
+  void r.overlay.hideForPicture().then((restore) => (back = restore))
+  expect(r.win().since(mark)).toEqual(['hide'])
+  await vi.advanceTimersByTimeAsync(HIDE_MS - 1)
+  expect(back).toBeNull()
+  await vi.advanceTimersByTimeAsync(1)
+  back!()
+  expect(r.win().since(mark)).toEqual(['hide', 'showInactive'])
+  expect(r.win().ignore).toBe(true)
+})
+
+test('an open overlay comes back open, with the focus, and the focus it loses meanwhile does not close it', async () => {
+  const r = opened()
+  const mark = r.win().calls.length
+  const restore = await off(r)
+  r.win().emit('blur')
+  r.overlay.windowBlurred()
+  expect(r.overlay.isOpen).toBe(true)
+  restore()
+  expect(r.win().since(mark)).toEqual(['hide', 'show', 'focus'])
+  expect(r.overlay.isOpen).toBe(true)
+  expect(r.win().webContents.hashes.at(-1)).toBe(OPEN)
+})
+
+test('over a game in full screen the open overlay comes back without the focus', async () => {
+  const r = opened({ settings: { overlay_full_screen: true } })
+  const mark = r.win().calls.length
+  ;(await off(r))()
+  expect(r.win().since(mark)).toEqual(['hide', 'showInactive'])
+})
+
+test('nothing shows the window while the picture is taken; what was asked meanwhile is what comes back', async () => {
+  const r = shown()
+  const mark = r.win().calls.length
+  const restore = await off(r)
+  r.overlay.toggle() // the overlay's own key, pressed during the picture
+  r.overlay.showClosed()
+  r.overlay.open()
+  expect(r.win().since(mark)).not.toContain('show')
+  expect(r.win().since(mark)).not.toContain('showInactive')
+  expect(r.win().visible).toBe(false)
+  restore()
+  expect(r.win().since(mark).slice(-2)).toEqual(['show', 'focus'])
+})
+
+test('an open overlay closed during the picture comes back closed', async () => {
+  const r = opened()
+  const restore = await off(r)
+  r.overlay.close()
+  expect(r.win().visible).toBe(false)
+  restore()
+  expect(r.win().visible).toBe(true)
+  expect(r.win().calls.at(-1)).toBe('showInactive')
+})
+
+test('an overlay that was not on the screen is not put there', async () => {
+  const unmade = rig()
+  ;(await off(unmade))()
+  expect(unmade.windows).toHaveLength(0)
+  const hidden = shown()
+  hidden.overlay.hide()
+  const mark = hidden.win().calls.length
+  ;(await off(hidden))()
+  expect(hidden.win().since(mark)).toEqual([])
+})
+
+test('the game that stops during the picture leaves the overlay hidden', async () => {
+  const r = shown()
+  const restore = await off(r)
+  r.overlay.setGameRunning(false)
+  restore()
+  expect(r.win().visible).toBe(false)
+})
+
+test('the display is the one the settings name', () => {
+  expect(rig().overlay.display()?.id).toBe(11)
+  expect(rig({ settings: { overlay_display: '22' } }).overlay.display()?.id).toBe(22)
+})
+
+test('the core is told again when asked, and not before the start', () => {
+  const r = rig({ start: false })
+  r.overlay.tellCore()
+  expect(r.reports).toHaveLength(0)
+  r.overlay.start()
+  r.overlay.tellCore()
+  expect(r.reports).toHaveLength(2)
 })

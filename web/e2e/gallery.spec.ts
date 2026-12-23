@@ -108,16 +108,44 @@ test.describe('with the gallery on', () => {
     await expect(view).toHaveCount(0)
   })
 
+  test('a favourite stays when a look at the folder that began before it ends after it', async ({ page }) => {
+    let release = () => {}
+    const held = new Promise<void>((go) => (release = go))
+    await page.route('**/api/gallery/rescan', async (route) => {
+      const answer = await route.fetch() // the folder as it was, with no favourite in it
+      await held
+      await route.fulfill({ response: answer })
+    })
+    const looked = page.waitForRequest('**/api/gallery/rescan')
+    await page.getByRole('button', { name: 'Look again' }).click()
+    await looked
+    await page.waitForTimeout(500) // the core has answered it, and the page has not heard
+    const tile = page.getByTestId('gallery-tile').first()
+    await tile.click()
+    const favourite = page.getByTestId('gallery-view').getByRole('button', { name: /Favourite/ })
+    const kept = page.waitForResponse((answer) => answer.request().method() === 'PUT' && answer.url().endsWith('/favourite'))
+    await favourite.click()
+    await kept
+    const answered = page.waitForResponse('**/api/gallery/rescan')
+    release()
+    await answered
+    await expect(page.getByRole('button', { name: 'Look again' })).toBeEnabled()
+    await expect(favourite).toHaveAttribute('aria-pressed', 'true')
+  })
+
   test('favourite persists after reload', async ({ page }) => {
     const second = page.getByTestId('gallery-tile').nth(1)
     const id = await second.getAttribute('data-id')
     await second.click()
     const favourite = page.getByTestId('gallery-view').getByRole('button', { name: /Favourite/ })
     await expect(favourite).toHaveAttribute('aria-pressed', 'false')
+    // The star shows at once, before the core has kept it: a reload sooner than its answer would call the request off.
+    const kept = page.waitForResponse((answer) => answer.request().method() === 'PUT' && answer.url().endsWith('/favourite'))
     await favourite.click()
     await expect(favourite).toHaveAttribute('aria-pressed', 'true')
     await page.keyboard.press('Escape')
     await expect(page.locator(`[data-id="${id}"] .ga-star`)).toBeVisible()
+    expect((await kept).ok()).toBe(true)
     await page.reload()
     // The reloaded page lists the folder again, which takes a moment with other cores running.
     await expect(page.locator(`[data-id="${id}"] .ga-star`)).toBeVisible({ timeout: 20_000 })

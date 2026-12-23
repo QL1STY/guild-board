@@ -26,7 +26,7 @@ async function clipboardOf(page: Page): Promise<string> {
 
 test('Friends sits between Ledger and Settings in the rail, and lists the friends in game, then offline', async ({ page }) => {
   const names = await page.getByRole('navigation', { name: 'Pages' }).locator('.gb-nav').allTextContents()
-  expect(names.indexOf('Friends')).toBe(names.indexOf('Ledger') + 1)
+  expect(names.indexOf('Friends')).toBe(names.indexOf('Results') + 1) // Results stands between Ledger and Friends
   expect(names.indexOf('Settings')).toBe(names.indexOf('Friends') + 1)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Friends')
   await expect(page.getByRole('link', { name: 'Friends', exact: true })).toHaveAttribute('aria-current', 'page')

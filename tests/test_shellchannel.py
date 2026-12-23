@@ -292,7 +292,7 @@ def test_the_calls_are_the_channels_table():
         "hello", "login", "login_text", "sync_now", "set_paused", "update_settings", "backup_file_name",
         "export_backup", "picture_offer", "save_picture", "drop_picture", "verify_cookies", "verification_done",
         "map_snapshot", "map_session", "map_role", "map_seen", "map_failed", "game_running", "overlay_shell",
-        "offer_invite", "log", "shutdown", "window_state",
+        "offer_invite", "log", "shutdown", "window_state", "map_result",
     }
 
 

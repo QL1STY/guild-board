@@ -5,7 +5,7 @@
 It copies `site/` (the page: index.html, site.css, site.js), the fonts the page names (Alegreya Sans, from the interface's own
 npm package, so nothing is read from Google), and, when given, the browser demo's build as `demo/` and the screenshots as `shots/`.
 The screenshots are never kept in this repository: they come from the `site-assets` branch (.github/workflows/site.yml) or from
-`npm run screens:site` (the ignored `screenshots/` folder). The folder `--out` must be new or empty (`_site` in the repository is ignored by git).
+`npm run screens:site` and `tools/site-pictures.py` (the ignored `screenshots/` folder). The folder `--out` must be new or empty (`_site` in the repository is ignored by git).
 
     cd web && npm run build:site-demo      (after tools/record-site-demo.py; see CONTRIBUTING.md)
     uv run python tools/assemble-site.py --out ../site-out --demo web/dist-site --shots screenshots/site
@@ -24,7 +24,14 @@ FONT_PACKAGE = ROOT / "web" / "node_modules" / "@fontsource" / "alegreya-sans"
 WEIGHTS = (400, 500, 700, 800)
 SUBSETS = ("latin", "latin-ext")
 PAGES = ("index.html", "site.css", "site.js")
-SHOTS = ("board.png", "achievements.png", "pulls.png", "stats.png", "year.png", "overlay.png")
+LOOKS = ("slate", "parchment")
+# The pictures tools/site-pictures.py makes: each page of the app in the site's two looks, in three widths, the overlay in its one,
+# the ranking's team, and what a link to the site shows.
+SHOTS = tuple(
+    [f"{page}-{look}{size}.webp" for page in ("board", "board-empty", "results", "simulator", "pulls", "ledger", "achievements", "year")
+     for look in LOOKS for size in ("", "-mid", "-half")]
+    + ["overlay.webp", "overlay-mid.webp", "overlay-half.webp"] + [f"team-{look}.webp" for look in LOOKS] + ["card.jpg"]
+)
 
 
 def font_files() -> list[str]:
@@ -74,7 +81,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Assemble Guild Board's site.")
     parser.add_argument("--out", type=Path, required=True, help="a new or empty folder outside the repository")
     parser.add_argument("--demo", type=Path, help="the browser demo's build (web/dist-site)")
-    parser.add_argument("--shots", type=Path, help="a folder with board.png, achievements.png, pulls.png, stats.png, year.png, overlay.png")
+    parser.add_argument("--shots", type=Path, help="the folder tools/site-pictures.py writes")
     parser.add_argument("--require-all", action="store_true", help="fail when the demo or a picture is missing")
     args = parser.parse_args()
     out = args.out.resolve()

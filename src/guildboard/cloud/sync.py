@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import sqlite3
 import uuid
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ from guildboard.board.layouts import MAX_DATA_CHARS, parse_widgets, with_timers
 from guildboard.cloud.client import CloudClient, CloudRefused, CloudTooLarge
 from guildboard.cloud.models import DAY, MONTH
 from guildboard.store import OutboxRow, Store, iso, parse_iso
+from guildboard.mapresults import is_check, is_minute, stored_characters
 from guildboard.timers.rules import parse_rule
 
 log = logging.getLogger(__name__)
@@ -36,6 +38,7 @@ SYNCED_SETTINGS = (
 )
 SETTINGS = "settings"
 FIRST = "sync_first"  # how the first sync of this PC with this account stands: "asking" or "done"; nothing before it is settled
+PASSED_OVER = "sync_passed_over"  # the kinds whose rows the cursor passed before this PC knew them, with spaces between
 PUSH_BATCH = 200  # rows to a call up
 PUSH_BATCHES = 50  # calls to a push at most: a row edited all the time cannot hold a push for ever
 PULL_PAGE = 500  # rows to a read down
@@ -74,6 +77,8 @@ KINDS: tuple[Kind, ...] = (
     Kind("char_ticks", ("uid", "day", "task"), "characters_changed"),
     Kind("char_held", ("uid", "material"), "characters_changed"),
     Kind("char_theater", ("uid", "month"), "characters_changed"),
+    # The DPS tests read from the player's map: the same page read on two PCs has one id, and is one row.
+    Kind("map_results", ("id",), "results_changed"),
 )
 BY_TABLE = {kind.table: kind for kind in KINDS}
 EVENT_OF = {kind.table: kind.event for kind in KINDS}
@@ -161,6 +166,10 @@ def read_row(store: Store, kind: str, row_key: str) -> dict[str, Any] | None:
         data[CLEARED] = _cleared_of(store, row["id"])
     if found.table == "layouts":
         data["widgets"] = _timers_by_key(store, data["widgets"])
+    if found.table == "map_results":
+        # What HoYoLAB had for each character of a result is made of its answers, and none of those goes to the account
+        # (CLAUDE.md): another PC has the page's numbers alone.
+        data["characters"] = json.dumps([{**card, "build": None} for card in json.loads(data["characters"])])
     return data
 
 
@@ -304,6 +313,18 @@ def _points(value: str) -> str:
     return value
 
 
+def _minute(value: int) -> int:
+    if not is_minute(value):
+        raise ValueError("A test's minute is a count of minutes since 1970.")
+    return value
+
+
+def _check_digits(value: str) -> str:
+    if not is_check(value):
+        raise ValueError("A check is 16 digits.")
+    return value
+
+
 # How the columns that this PC's readers parse are written (the audit's CLD-1): a row with a value of another form would make
 # that reader fail, and the page or the loop that calls it, until a restore. A time is kept as the store writes it; the others
 # are kept as they came. A column that is not named takes any value of its type, a key column as much as another.
@@ -325,18 +346,22 @@ FORMATS: dict[str, dict[str, Callable[[str], str]]] = {
     "char_ticks": {"day": _day, "done_at": _time},
     "char_held": {"set_at": _time},
     "char_theater": {"month": _month, "elements": _texts, "set_at": _time},
+    "map_results": {
+        "day": _day, "read_at": _time, "characters": stored_characters, "minute": _minute, "check_digits": _check_digits,
+    },
 }
 
 
 def _fitted(table: str, values: Mapping[str, Any], types: Mapping[str, str]) -> dict[str, Any]:
-    """A row's values as this PC's readers read them: a column made for numbers holds a whole number and one made for text a
+    """A row's values as this PC's readers read them: a column made for whole numbers holds one, one made for numbers a number, and one made for text a
     text, or nothing, where the table lets it be empty; and a column of FORMATS holds a value of its form. ValueError for a
     value that does not fit, and the row is left out."""
     formats = FORMATS.get(table, {})
     fitted: dict[str, Any] = {}
     for column, value in values.items():
         if value is not None:
-            if isinstance(value, bool) or not isinstance(value, int if types[column] == "INTEGER" else str):
+            wanted = {"INTEGER": int, "REAL": (int, float)}.get(types[column], str)
+            if isinstance(value, bool) or not isinstance(value, wanted) or (isinstance(value, float) and not math.isfinite(value)):
                 raise ValueError("A column holds a value of the type it was made for.")
             if column in formats:
                 value = formats[column](value)
@@ -369,6 +394,8 @@ def _apply(store: Store, row: Mapping[str, Any], kind: Kind, parts: list[str | i
     values = _fitted(kind.table, values, types)
     cleared = _cleared_sent(data) if kind.table == "timers" else None
     current = store.sync_row(kind.table, kind.key, parts)
+    if kind.table == "map_results" and current is not None:
+        values["characters"] = current["characters"]  # the same numbers, for the id is made of them, with this PC's builds
     if kind.table == "layouts":
         # A page that holds a layout is refused when it saves over a newer one, by its number; this PC counted its own, so a
         # layout from another is newer than any this PC had, whatever the other PC counted.
@@ -549,10 +576,12 @@ class Sync:
         return sent
 
     # ------------------------------------------------------------------ down
-    def _query(self, device: str | None, since: str | None, limit: int, skip: int = 0) -> str:
+    def _query(self, device: str | None, since: str | None, limit: int, skip: int = 0, kind: str | None = None) -> str:
         parts = ["select=kind,row_key,data,deleted,edited_at,received_at,device_id"]
         if device is not None:
             parts.append(f"device_id=neq.{device}")
+        if kind is not None:
+            parts.append(f"kind=eq.{kind}")
         parts += ["order=received_at.asc,kind.asc,row_key.asc", f"limit={limit}"]
         if skip:
             parts.append(f"offset={skip}")
@@ -560,8 +589,8 @@ class Sync:
             parts.append("received_at=gte." + quote(since, safe=""))
         return "&".join(parts)
 
-    async def _pages(self, device: str | None, since: str | None) -> AsyncIterator[list[Any]]:
-        """The account's rows from `since`, a page at a time, as many as there are. A page that is full of rows that arrived
+    async def _pages(self, device: str | None, since: str | None, kind: str | None = None) -> AsyncIterator[list[Any]]:
+        """The account's rows from `since`, of one kind or of all, a page at a time, as many as there are. A page that is full of rows that arrived
         together cannot move the read on: it is read again with room (0003_sync.sql says why one call holds fewer rows than that).
         A page that is larger than an answer may be (a row may hold 256 KB) is read again in halves, down to one row, which
         always fits, and the smaller pages stay for the rest of the read; with them, the rows that arrived together that a page
@@ -569,7 +598,7 @@ class Sync:
         limit, skip, shrunk = PULL_PAGE, 0, False
         while True:
             try:
-                rows = await self._client.select("sync_rows", self._query(device, since, limit, skip))
+                rows = await self._client.select("sync_rows", self._query(device, since, limit, skip, kind))
             except CloudTooLarge:
                 if limit == 1:
                     raise
@@ -653,6 +682,11 @@ class Sync:
         device = self.device_id()
         kinds: set[str] = set()
         deletes, copied = 0, False
+        # The kinds this PC did not know while the cursor passed their rows (a migration names them): from the start, once.
+        for name in (self._store.meta(PASSED_OVER) or "").split():
+            async for rows in self._pages(device, None, name):
+                kinds |= self._keep(rows, device)
+        self._store.drop_meta(PASSED_OVER)
         async for rows in self._pages(device, self._start()):
             deletes += self._deletes_here(rows, device)
             if deletes > MANY_DELETES and not copied:
@@ -749,9 +783,11 @@ class Sync:
         everything = [row for rows in pages for row in rows if isinstance(row, Mapping)]
         self._store.backup_before("auto-sync", self._now())
         self._seam.keep_settings()
+        results = self._store.map_results()
         with self._store.applying_sync():
             self._store.sync_wipe()
             kinds = apply_rows(self._store, [row for row in everything if row.get("kind") != SETTINGS])
+            self._store.put_back_builds(results)  # which the account never has (`read_row`)
             if self._keep_settings([row for row in everything if row.get("kind") == SETTINGS]):
                 kinds.add(SETTINGS)
             newest = self._newer(everything)
